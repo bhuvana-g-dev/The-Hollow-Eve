@@ -1,0 +1,257 @@
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import type * as THREE from 'three'
+import { useGame } from '../state/store'
+import { INTERACT_POS, WORLD } from '../core/content'
+import { flickerFactor } from './fx'
+import { GlowMat } from './Glow'
+import { Marker } from './Marker'
+import { tex } from './textures'
+import { Desk, Shelf, Wardrobe } from './Furniture'
+
+const W = 6
+const D = 5
+const H = 2.8
+
+const WAIN = 0.95 // wainscot height
+
+/** One wall: wallpaper above, dark wood panelling below, chair rail and skirting. */
+function Wall({ pos, rot, len }: { pos: [number, number, number]; rot: number; len: number }) {
+  return (
+    <group position={pos} rotation={[0, rot, 0]}>
+      <mesh position={[0, H / 2, 0]}>
+        <planeGeometry args={[len, H]} />
+        <meshStandardMaterial map={tex('wallpaper', len / 1.3, H / 1.3)} roughness={1} />
+      </mesh>
+      <mesh position={[0, WAIN / 2, 0.02]}>
+        <planeGeometry args={[len, WAIN]} />
+        <meshStandardMaterial map={tex('panel', len / 1.0, 1)} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, WAIN, 0.04]}>
+        <boxGeometry args={[len, 0.07, 0.06]} />
+        <meshStandardMaterial color="#3a2414" roughness={0.7} />
+      </mesh>
+      <mesh position={[0, 0.07, 0.04]}>
+        <boxGeometry args={[len, 0.14, 0.05]} />
+        <meshStandardMaterial color="#2e1c10" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, H - 0.06, 0.04]}>
+        <boxGeometry args={[len, 0.12, 0.06]} />
+        <meshStandardMaterial color="#3a2414" roughness={0.8} />
+      </mesh>
+    </group>
+  )
+}
+
+/** A picture frame hung on a wall (or leaning on the floor). */
+function Frame({ pos, ry, w, h, tilt = 0, shade = '#2c2620' }: { pos: [number, number, number]; ry: number; w: number; h: number; tilt?: number; shade?: string }) {
+  return (
+    <group position={pos} rotation={[tilt, ry, (tilt ? 0 : 0.02)]}>
+      <mesh>
+        <boxGeometry args={[w, h, 0.05]} />
+        <meshStandardMaterial color="#6a4e24" metalness={0.4} roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 0, 0.03]}>
+        <planeGeometry args={[w - 0.12, h - 0.12]} />
+        <meshStandardMaterial color={shade} roughness={0.9} />
+      </mesh>
+    </group>
+  )
+}
+
+export function Room() {
+  const flags = useGame((s) => s.flags)
+  const lamp = useRef<THREE.PointLight>(null!)
+  const bulb = useRef<THREE.PointLight>(null!)
+  const win = useRef<THREE.PointLight>(null!)
+  const props = WORLD.room.props
+  const mapPos = INTERACT_POS.old_map
+  const letterPos = INTERACT_POS.letter_pick
+  const open = !!flags.trunk_open
+
+  useFrame(({ clock }) => {
+    const { fx, reduceMotion } = useGame.getState()
+    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceMotion)
+    lamp.current.intensity = 10 * k
+    bulb.current.intensity = 9 * k
+    // A soft, rare flash outside the window, and a strong one as a task reaction.
+    const t = clock.elapsedTime % 14
+    const since = performance.now() - fx.thunderAt
+    if (since < 900) {
+      win.current.intensity = reduceMotion ? 3 : since < 120 || (since > 260 && since < 360) ? 30 : 2
+    } else {
+      win.current.intensity = !reduceMotion && t > 13.5 && t < 13.65 ? 8 : 2
+    }
+  })
+
+  return (
+    <>
+      <color attach="background" args={['#0b0d14']} />
+      <hemisphereLight args={['#c4cde6', '#5a4532', 1.4]} />
+      <ambientLight intensity={0.35} />
+      {/* ceiling bulb */}
+      <pointLight ref={bulb} position={[0, 2.45, 0.2]} color="#ffd9a8" intensity={9} distance={12} decay={1.4} />
+      <mesh position={[0, 2.6, 0.2]}>
+        <sphereGeometry args={[0.08, 12, 10]} />
+        <meshBasicMaterial color="#ffe2b0" toneMapped={false} />
+      </mesh>
+      <pointLight ref={lamp} position={[2.4, 1.15, 0.2]} color="#ffb066" intensity={10} distance={7} decay={1.6} />
+      <pointLight ref={win} position={[-0.4, 1.6, -2.0]} color="#8ea8e0" intensity={2} distance={8} decay={1.5} />
+
+      {/* floor, ceiling with beams, four walls */}
+      <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[W, D]} />
+        <meshStandardMaterial map={tex('floor', 2.5, 2.2)} roughness={0.8} />
+      </mesh>
+      <mesh position={[0, H, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[W, D]} />
+        <meshStandardMaterial map={tex('boards', 4, 2)} color="#6a5a4a" roughness={1} />
+      </mesh>
+      {[-1.6, 0, 1.6].map((z) => (
+        <mesh key={z} position={[0, H - 0.1, z]}>
+          <boxGeometry args={[W, 0.2, 0.18]} />
+          <meshStandardMaterial map={tex('boards', 4, 0.2)} color="#5a4636" roughness={1} />
+        </mesh>
+      ))}
+      <Wall pos={[0, 0, -D / 2]} rot={0} len={W} />
+      <Wall pos={[0, 0, D / 2]} rot={Math.PI} len={W} />
+      <Wall pos={[-W / 2, 0, 0]} rot={Math.PI / 2} len={D} />
+      <Wall pos={[W / 2, 0, 0]} rot={-Math.PI / 2} len={D} />
+
+      {/* frames on the walls, one leaning on the floor */}
+      <Frame pos={[-2.1, 1.75, -D / 2 + 0.04]} ry={0} w={0.55} h={0.7} shade="#3a2e26" />
+      <Frame pos={[1.0, 1.85, -D / 2 + 0.04]} ry={0} w={0.4} h={0.5} />
+      <Frame pos={[W / 2 - 0.04, 1.7, -1.2]} ry={-Math.PI / 2} w={0.7} h={0.55} shade="#30342c" />
+      <Frame pos={[W / 2 - 0.04, 1.75, 1.6]} ry={-Math.PI / 2} w={0.45} h={0.6} />
+      <Frame pos={[-W / 2 + 0.04, 1.8, 0.2]} ry={Math.PI / 2} w={0.5} h={0.65} shade="#2e2a34" />
+      <Frame pos={[1.6, 1.7, D / 2 - 0.04]} ry={Math.PI} w={0.6} h={0.8} />
+      <Frame pos={[2.8, 0.4, 2.15]} ry={-Math.PI / 2 - 0.3} w={0.6} h={0.75} tilt={-0.2} shade="#3a3028" />
+
+      {/* a couple of loose broken boards on the floor */}
+      <mesh position={[1.4, 0.03, 1.4]} rotation={[0, 0.5, 0]}>
+        <boxGeometry args={[0.16, 0.04, 1.1]} />
+        <meshStandardMaterial map={tex('boards', 0.2, 1)} roughness={1} />
+      </mesh>
+      <mesh position={[1.6, 0.05, 1.2]} rotation={[0, -0.3, 0.1]}>
+        <boxGeometry args={[0.14, 0.04, 0.8]} />
+        <meshStandardMaterial map={tex('boards', 0.2, 1)} roughness={1} />
+      </mesh>
+
+      {/* window on the north wall */}
+      <mesh position={[-0.4, 1.55, -D / 2 + 0.01]}>
+        <planeGeometry args={[1.3, 1.1]} />
+        <meshBasicMaterial color="#2a3c5c" />
+      </mesh>
+      {[
+        [-0.4, 1.55, 1.38, 0.05],
+        [-0.4, 1.55, 0.05, 1.18],
+      ].map(([x, y, w, h], i) => (
+        <mesh key={i} position={[x, y, -D / 2 + 0.03]}>
+          <boxGeometry args={[w, h, 0.04]} />
+          <meshStandardMaterial color="#2a1d14" />
+        </mesh>
+      ))}
+
+      {/* panelled door on the south wall (closed, decor) */}
+      <group position={[-1.7, 0, D / 2 - 0.05]} rotation={[0, Math.PI, 0]}>
+        <mesh position={[0, 1.08, 0]}>
+          <boxGeometry args={[1.0, 2.16, 0.06]} />
+          <meshStandardMaterial map={tex('boards', 0.6, 1)} color="#c8b090" roughness={0.9} />
+        </mesh>
+        {[[-0.22, 1.6], [0.22, 1.6], [-0.22, 0.6], [0.22, 0.6]].map(([x, y], i) => (
+          <mesh key={i} position={[x, y, 0.04]}>
+            <boxGeometry args={[0.34, i < 2 ? 0.75 : 0.65, 0.03]} />
+            <meshStandardMaterial map={tex('boards', 0.3, 0.6)} color="#a89070" roughness={0.9} />
+          </mesh>
+        ))}
+        <mesh position={[0.38, 1.0, 0.07]}>
+          <sphereGeometry args={[0.04, 10, 8]} />
+          <meshStandardMaterial color="#b08a40" metalness={0.8} roughness={0.3} />
+        </mesh>
+      </group>
+
+      {/* rug */}
+      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.6, 1.8]} />
+        <meshStandardMaterial color="#7a2e2e" roughness={1} />
+      </mesh>
+      <mesh position={[0, 0.011, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2.8, 2.0]} />
+        <meshStandardMaterial color="#c8a060" roughness={1} />
+      </mesh>
+
+      {/* furniture: searchable pieces open up to show what is inside */}
+      {props.map((p) => {
+        if (p.id === 'wardrobe') return <Wardrobe key={p.id} p={p} />
+        if (p.id === 'desk') return <Desk key={p.id} p={p} />
+        if (p.id === 'shelf') return <Shelf key={p.id} p={p} />
+        return (
+          <mesh key={p.id} position={[p.x, p.h / 2, p.z]}>
+            <boxGeometry args={[p.w, p.h, p.d]} />
+            <meshStandardMaterial map={tex('boards', p.w, p.h)} color={p.color} roughness={0.85} />
+          </mesh>
+        )
+      })}
+
+      {/* bed details */}
+      <mesh position={[-2.0, 0.62, -2.05]}>
+        <boxGeometry args={[0.8, 0.14, 0.4]} />
+        <meshStandardMaterial color="#d8d0c4" roughness={1} />
+      </mesh>
+      <mesh position={[-2.0, 0.57, -0.95]}>
+        <boxGeometry args={[1.62, 0.06, 1.3]} />
+        <meshStandardMaterial color="#7a3a42" roughness={1} />
+      </mesh>
+
+      {/* trunk lid: opens when searched */}
+      <group position={[0.4, 0.55, 2.375]} rotation={[open ? 1.15 : 0, 0, 0]}>
+        <mesh position={[0, 0.03, -0.275]}>
+          <boxGeometry args={[1.02, 0.07, 0.57]} />
+          <meshStandardMaterial color="#6a4a30" roughness={1} />
+        </mesh>
+      </group>
+
+      {/* old belongings and the letter, visible once the trunk is open */}
+      {open && (
+        <group position={[letterPos.x, letterPos.y, letterPos.z]}>
+          <mesh position={[-0.3, 0.03, 0.05]} rotation={[0, 0.3, 0]}>
+            <boxGeometry args={[0.25, 0.06, 0.2]} />
+            <meshStandardMaterial color="#8a7a66" />
+          </mesh>
+          <mesh position={[0.32, 0.04, -0.05]}>
+            <boxGeometry args={[0.2, 0.08, 0.16]} />
+            <meshStandardMaterial color="#5a4a6a" />
+          </mesh>
+          {!flags.found_letter && (
+            <group rotation={[0, -0.2, 0]}>
+              <mesh position={[0, 0.02, 0]}>
+                <boxGeometry args={[0.3, 0.012, 0.2]} />
+                <GlowMat color="#f2e6c8" glow="#ffe2a0" strength={1.4} />
+              </mesh>
+              <mesh position={[0, 0.032, 0]}>
+                <cylinderGeometry args={[0.025, 0.025, 0.01, 12]} />
+                <meshStandardMaterial color="#8a0b0b" />
+              </mesh>
+            </group>
+          )}
+        </group>
+      )}
+
+      {/* old map: a rolled paper on the bed */}
+      {!flags.found_map && (
+        <group position={[mapPos.x, mapPos.y + 0.02, mapPos.z]} rotation={[0, 0.4, 0]}>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.065, 0.065, 0.55, 14]} />
+            <GlowMat color="#e0c890" />
+          </mesh>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.07, 0.07, 0.05, 14]} />
+            <meshStandardMaterial color="#8a0b0b" />
+          </mesh>
+        </group>
+      )}
+
+      <Marker />
+    </>
+  )
+}

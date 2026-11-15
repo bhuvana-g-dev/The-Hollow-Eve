@@ -1,0 +1,229 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { useGame } from '../state/store'
+import { WORLD, ZONES } from '../core/content'
+import { boxFromCentre, expand, move, segmentEnter } from '../core/collision'
+import { findInteractable, isAvailable } from '../core/flags'
+import { candidatesFor, pickTarget } from '../core/targeting'
+import { HeroAvatar, type Motion, type Rig } from './Hero'
+import { flickerFactor } from './fx'
+
+const RADIUS = 0.3
+const WALK = 2.0
+const RUN = 3.6
+const SENS = 0.0025
+const MIN_PITCH = -0.15
+const MAX_PITCH = 1.1
+
+/** Camera rig per scene: distance behind the hero and the height it looks at. */
+const CAM = {
+  room: { dist: 2.2, look: 1.3, ceiling: 2.6, lantern: 3 },
+  village: { dist: 3.8, look: 1.4, ceiling: 99, lantern: 9 },
+} as const
+
+function requestLock(el: HTMLElement) {
+  try {
+    const r = el.requestPointerLock() as unknown as Promise<void> | undefined
+    r?.catch?.(() => {})
+  } catch {
+    /* the pause overlay asks the player to click again */
+  }
+}
+
+/** Shortest signed angle from a to b. */
+function angleDelta(a: number, b: number) {
+  return Math.atan2(Math.sin(b - a), Math.cos(b - a))
+}
+
+/** Third-person controller: hero, walking animation, follow camera, targeting and zones. */
+export function Player() {
+  const { camera, gl } = useThree()
+  const sceneId = useGame((s) => s.scene)
+  const modal = useGame((s) => s.modal)
+  const heroKind = useGame((s) => s.hero)
+
+  const body = useRef({ x: 0, z: 0, heading: 0, yaw: 0, pitch: 0.35, phase: 0, amp: 0 })
+  const keys = useRef(new Set<string>())
+  const root = useRef<THREE.Group>(null!)
+  const lantern = useRef<THREE.PointLight>(null!)
+  const rig = useRef<Rig>({ lArm: null, rArm: null, lLeg: null, rLeg: null })
+  const motion = useRef<Motion>({ moving: false, running: false })
+
+  const world = WORLD[sceneId]
+  const boxes = useMemo(
+    () => world.props.filter((p) => p.solid).map((p) => boxFromCentre(p.x, p.z, p.w, p.d)),
+    [world],
+  )
+  // Only tall things can block the camera.
+  const camBlockers = useMemo(
+    () => world.props.filter((p) => p.solid && p.h > 1.2).map((p) => expand(boxFromCentre(p.x, p.z, p.w, p.d), 0.2)),
+    [world],
+  )
+  const cands = useMemo(() => candidatesFor(sceneId), [sceneId])
+
+  useEffect(() => {
+    const sp = WORLD[sceneId].spawn
+    Object.assign(body.current, { x: sp.x, z: sp.z, heading: sp.yaw, yaw: sp.yaw, pitch: 0.35 })
+  }, [sceneId])
+
+  useEffect(() => {
+    const el = gl.domElement
+    const g = useGame.getState
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (g().phase !== 'playing') return
+      if (e.code === 'Tab') e.preventDefault()
+      if (e.repeat) return
+      keys.current.add(e.code)
+      const s = g()
+      switch (e.code) {
+        case 'KeyE':
+          if (s.modal === 'none' && s.target) s.interact(s.target)
+          break
+        case 'Tab':
+          s.modal === 'inventory' ? s.closeModal() : s.openModal('inventory')
+          break
+        case 'KeyM':
+          if (s.inventory.includes('map')) s.modal === 'map' ? s.closeModal() : s.openModal('map')
+          break
+        case 'KeyJ':
+          s.togglePanel()
+          break
+        case 'Escape':
+          if (s.modal !== 'none') s.closeModal()
+          break
+      }
+    }
+    const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
+    const onMouseMove = (e: MouseEvent) => {
+      if (document.pointerLockElement !== el) return
+      const b = body.current
+      b.yaw -= e.movementX * SENS
+      b.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, b.pitch + e.movementY * SENS))
+    }
+    const onLockChange = () => {
+      const locked = document.pointerLockElement === el
+      g().setLocked(locked)
+      if (!locked) keys.current.clear()
+    }
+    const onClick = () => {
+      const s = g()
+      if (s.phase === 'playing' && s.modal === 'none' && !s.locked) requestLock(el)
+    }
+    const onBlur = () => keys.current.clear()
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('mousemove', onMouseMove)
+    window.addEventListener('blur', onBlur)
+    document.addEventListener('pointerlockchange', onLockChange)
+    el.addEventListener('click', onClick)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('mousemove', onMouseMove)
+      window.removeEventListener('blur', onBlur)
+      document.removeEventListener('pointerlockchange', onLockChange)
+      el.removeEventListener('click', onClick)
+    }
+  }, [gl])
+
+  useEffect(() => {
+    if (modal === 'none' && useGame.getState().phase === 'playing') requestLock(gl.domElement)
+  }, [modal, gl])
+
+  useFrame((_, rawDt) => {
+    const g = useGame.getState()
+    if (g.phase !== 'playing') return
+    const b = body.current
+    const dt = Math.min(rawDt, 0.05)
+    const canMove = g.modal === 'none' && !g.fade
+    const cam = CAM[sceneId]
+    let moving = false
+    let running = false
+
+    if (canMove) {
+      const k = keys.current
+      let f = 0
+      let r = 0
+      if (k.has('KeyW') || k.has('ArrowUp')) f += 1
+      if (k.has('KeyS') || k.has('ArrowDown')) f -= 1
+      if (k.has('KeyD') || k.has('ArrowRight')) r += 1
+      if (k.has('KeyA') || k.has('ArrowLeft')) r -= 1
+      if (f !== 0 || r !== 0) {
+        moving = true
+        running = k.has('ShiftLeft') || k.has('ShiftRight')
+        const len = Math.hypot(f, r)
+        const step = (running ? RUN : WALK) * dt
+        const sin = Math.sin(b.yaw)
+        const cos = Math.cos(b.yaw)
+        const dx = ((-sin * f + cos * r) / len) * step
+        const dz = ((-cos * f - sin * r) / len) * step
+        const p = move(b, dx, dz, RADIUS, boxes, world.bounds)
+        b.x = p.x
+        b.z = p.z
+        const want = Math.atan2(-dx, -dz)
+        b.heading += angleDelta(b.heading, want) * Math.min(1, dt * 12)
+      }
+      for (const z of ZONES) {
+        if (z.scene !== sceneId || g.flags[z.flag]) continue
+        if (Math.hypot(b.x - z.x, b.z - z.z) < z.r) g.setFlag(z.flag)
+      }
+    }
+
+    // walking animation
+    b.amp += ((moving ? 1 : 0) - b.amp) * Math.min(1, dt * 8)
+    if (moving) b.phase += dt * (running ? 11 : 7.5)
+    motion.current.moving = moving
+    motion.current.running = running
+    const swing = Math.sin(b.phase) * b.amp
+    const R = rig.current
+    if (R.lLeg) R.lLeg.rotation.x = swing * 0.6
+    if (R.rLeg) R.rLeg.rotation.x = -swing * 0.6
+    if (R.lArm) R.lArm.rotation.x = -swing * 0.5
+    if (R.rArm) R.rArm.rotation.x = swing * 0.2
+    root.current.position.set(b.x, g.reduceMotion ? 0 : Math.abs(swing) * 0.03, b.z)
+    root.current.rotation.y = b.heading
+
+    // lantern light, flickers with the room lamp during reactions
+    lantern.current.intensity = cam.lantern * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceMotion)
+
+    // follow camera, pulled in when a wall or tall object is in the way
+    const horiz = cam.dist * Math.cos(b.pitch)
+    let cx = b.x + Math.sin(b.yaw) * horiz
+    let cz = b.z + Math.cos(b.yaw) * horiz
+    let cy = cam.look + cam.dist * Math.sin(b.pitch)
+    let t = 1
+    for (const box of camBlockers) t = Math.min(t, segmentEnter(b.x, b.z, cx, cz, box))
+    if (t < 1) {
+      t = Math.max(0.12, t - 0.04)
+      cx = b.x + (cx - b.x) * t
+      cz = b.z + (cz - b.z) * t
+      cy = cam.look + (cy - cam.look) * Math.max(t, 0.6)
+    }
+    const bd = world.bounds
+    cx = Math.min(bd.maxX - 0.15, Math.max(bd.minX + 0.15, cx))
+    cz = Math.min(bd.maxZ - 0.15, Math.max(bd.minZ + 0.15, cz))
+    cy = Math.min(cam.ceiling, Math.max(0.4, cy))
+    camera.position.set(cx, cy, cz)
+    camera.lookAt(b.x, cam.look, b.z)
+
+    // nearest thing in front of the hero
+    let id: string | null = null
+    if (canMove) {
+      id = pickTarget(b.x, b.z, -Math.sin(b.heading), -Math.cos(b.heading), cands, (cid) => {
+        const def = findInteractable(cid)
+        return !!def && isAvailable(def, g.flags)
+      })
+    }
+    if (id !== g.target) g.setTarget(id)
+  })
+
+  return (
+    <group ref={root}>
+      <HeroAvatar kind={heroKind} rig={rig} motion={motion} />
+      <pointLight ref={lantern} position={[0.3, 1.1, -0.25]} color="#ffb765" intensity={6} distance={10} decay={1.6} />
+    </group>
+  )
+}

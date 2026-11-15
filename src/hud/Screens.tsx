@@ -1,0 +1,117 @@
+import { INTERACTABLES } from '../core/content'
+import { useGame } from '../state/store'
+import { Paper } from './Paper'
+
+export function ContentWarning() {
+  const accept = useGame((s) => s.acceptWarning)
+  return (
+    <div className="screen dark">
+      <Paper seed={5} className="sheet narrow" label="Content warning">
+        <h1 className="blood title">Before you begin</h1>
+        <p className="blood">This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
+        <p className="blood">Headphones are recommended. You can turn off flicker and motion with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
+        <button className="btn" onClick={accept} autoFocus>I understand</button>
+      </Paper>
+    </div>
+  )
+}
+
+export function StartScreen() {
+  const begin = useGame((s) => s.begin)
+  const hero = useGame((s) => s.hero)
+  const setHero = useGame((s) => s.setHero)
+  return (
+    <div className="screen dark">
+      <Paper seed={9} className="sheet narrow" label="Start">
+        <h1 className="blood title big">Kiroween Village</h1>
+        <div className="row hero-pick" role="radiogroup" aria-label="Choose your character">
+          {(['girl', 'boy'] as const).map((h) => (
+            <button
+              key={h}
+              className={`btn ${hero === h ? 'danger' : ''}`}
+              role="radio"
+              aria-checked={hero === h}
+              onClick={() => setHero(h)}
+            >
+              {h === 'girl' ? 'Girl' : 'Boy'}
+            </button>
+          ))}
+        </div>
+        <ul className="keys blood">
+          <li><kbd>W A S D</kbd> move</li>
+          <li><kbd>Mouse</kbd> camera</li>
+          <li><kbd>Shift</kbd> run</li>
+          <li><kbd>E</kbd> interact</li>
+          <li><kbd>Tab</kbd> belongings</li>
+          <li><kbd>M</kbd> map</li>
+          <li><kbd>J</kbd> objectives</li>
+          <li><kbd>Esc</kbd> pause</li>
+        </ul>
+        <button className="btn" onClick={begin} autoFocus>Begin</button>
+      </Paper>
+    </div>
+  )
+}
+
+/** Shown while the mouse is not captured (start, after Esc). */
+export function PausePrompt() {
+  const phase = useGame((s) => s.phase)
+  const locked = useGame((s) => s.locked)
+  const modal = useGame((s) => s.modal)
+  const fade = useGame((s) => s.fade)
+  const muted = useGame((s) => s.muted)
+  const toggleMute = useGame((s) => s.toggleMute)
+  if (phase !== 'playing' || locked || modal !== 'none' || fade) return null
+  // Small and out of the way: the hero can still walk while the mouse is free.
+  return (
+    <div className="cam-hint blood">
+      <span>Click the scene to turn the camera with the mouse</span>
+      <button className="btn small-btn" onClick={toggleMute}>
+        Sound: {muted ? 'off' : 'on'}
+      </button>
+    </div>
+  )
+}
+
+export function EndCard() {
+  const phase = useGame((s) => s.phase)
+  const restart = useGame((s) => s.restart)
+  if (phase !== 'ended') return null
+  return (
+    <div className="screen dark">
+      <Paper seed={77} className="sheet narrow" label="To be continued">
+        <h1 className="blood title big">To be continued</h1>
+        <p className="blood">Stage 5: The House</p>
+        <button className="btn" onClick={restart} autoFocus>Play again</button>
+      </Paper>
+    </div>
+  )
+}
+
+export function Prompt() {
+  const target = useGame((s) => s.target)
+  const modal = useGame((s) => s.modal)
+  if (!target || modal !== 'none') return null
+  const def = INTERACTABLES.find((i) => i.id === target)
+  if (!def) return null
+  return (
+    <div className="prompt blood" aria-live="polite">
+      <kbd>E</kbd> {def.label}
+    </div>
+  )
+}
+
+export function Caption() {
+  const caption = useGame((s) => s.caption)
+  if (!caption) return null
+  return (
+    <div className="caption blood" key={caption.id} role="status">
+      {caption.text}
+    </div>
+  )
+}
+
+export function Fade() {
+  const fade = useGame((s) => s.fade)
+  return <div className={`fade ${fade ? 'on' : ''}`} aria-hidden="true" />
+}

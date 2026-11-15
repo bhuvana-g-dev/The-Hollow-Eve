@@ -1,0 +1,156 @@
+import { useEffect, useRef } from 'react'
+import { ITEMS, LETTER } from '../core/content'
+import { useGame } from '../state/store'
+import { Paper } from './Paper'
+
+function useEscapeToClose() {
+  const close = useGame((s) => s.closeModal)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+  }, [])
+  return { ref, close }
+}
+
+export function InventoryModal() {
+  const inventory = useGame((s) => s.inventory)
+  const openModal = useGame((s) => s.openModal)
+  const { ref, close } = useEscapeToClose()
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Inventory">
+      <Paper seed={101} className="sheet">
+        <h2 className="blood title">Belongings</h2>
+        {inventory.length === 0 && <p className="blood">Nothing yet.</p>}
+        <ul className="inv">
+          {inventory.map((id) => (
+            <li key={id} className="blood">
+              <div>
+                <strong>{ITEMS[id].name}</strong>
+                <div className="small">{ITEMS[id].description}</div>
+              </div>
+              {id === 'letter' && <button className="btn" onClick={() => openModal('letter')}>Read</button>}
+              {id === 'map' && <button className="btn" onClick={() => openModal('map')}>Open</button>}
+            </li>
+          ))}
+        </ul>
+        <button className="btn close" onClick={close}>Close <kbd>Tab</kbd></button>
+      </Paper>
+    </div>
+  )
+}
+
+export function LetterModal() {
+  const side = useGame((s) => s.letterSide)
+  const flip = useGame((s) => s.flipLetter)
+  const { ref, close } = useEscapeToClose()
+  const lines = side === 'front' ? LETTER.front : LETTER.back
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Letter">
+      <Paper seed={202} className="sheet letter">
+        <div className="letter-text">
+          {lines.map((l, i) => (
+            <p key={i} className="blood">{l || '\u00a0'}</p>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn" onClick={flip}>{side === 'front' ? 'Turn it over' : 'Turn it back'}</button>
+          <button className="btn" onClick={close}>Put it away <kbd>Esc</kbd></button>
+        </div>
+      </Paper>
+    </div>
+  )
+}
+
+export function MapModal() {
+  const flags = useGame((s) => s.flags)
+  const setFlag = useGame((s) => s.setFlag)
+  const travel = useGame((s) => s.travel)
+  const { ref, close } = useEscapeToClose()
+  const located = !!flags.located_village
+  const examined = !!flags.examined_map
+  const marked = !!flags.found_mark
+  const route = 'M96 330 C 170 300, 210 250, 270 235 S 380 200, 420 150 S 470 118, 486 96'
+
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Map">
+      <Paper seed={303} className="sheet map-sheet">
+        <svg viewBox="0 0 600 420" className="map" role="img" aria-label="Old hand-drawn map">
+          {/* hills, forest and river */}
+          <g fill="none" stroke="#3a2a1a" strokeWidth="2" opacity=".55">
+            <path d="M40 90 q18 -26 36 0 q18 -26 36 0" />
+            <path d="M150 60 q20 -28 40 0 q20 -28 40 0" />
+            <path d="M330 330 q16 -22 32 0 q16 -22 32 0" />
+            <path d="M20 200 C 90 170, 120 240, 190 210 S 300 140, 330 70" stroke="#2a3a4a" strokeWidth="5" opacity=".5" />
+          </g>
+          <g fill="#2d2a1a" opacity=".45">
+            {[[420, 300], [440, 318], [404, 322], [460, 296], [500, 330], [520, 300], [60, 270], [80, 292], [44, 300]].map(([x, y], i) => (
+              <path key={i} d={`M${x} ${y} l7 -16 l7 16z`} />
+            ))}
+          </g>
+
+          {/* route */}
+          <path
+            d={route}
+            fill="none"
+            stroke={examined ? '#7a0a0a' : '#5a4a3a'}
+            strokeWidth={examined ? 4 : 2}
+            strokeDasharray="10 9"
+            opacity={examined ? 0.95 : 0.35}
+            className={examined ? 'route-live' : ''}
+          />
+
+          {/* home */}
+          <g transform="translate(96 330)">
+            <rect x="-12" y="-10" width="24" height="18" fill="#3a2a1a" />
+            <path d="M-16 -10 L0 -26 L16 -10z" fill="#2a1a10" />
+            <text y="30" textAnchor="middle" className="map-text">Home</text>
+          </g>
+
+          {/* village */}
+          <g
+            transform="translate(486 90)"
+            onClick={() => setFlag('located_village')}
+            className={`village ${located ? 'located' : ''}`}
+            data-hot
+            role="button"
+            aria-label="Village"
+          >
+            <circle r="44" fill="transparent" />
+            {[[-16, 6], [0, -6], [16, 8], [-2, 16], [10, -14]].map(([x, y], i) => (
+              <g key={i} transform={`translate(${x} ${y})`}>
+                <rect x="-6" y="-5" width="12" height="10" fill="#2b1d12" />
+                <path d="M-8 -5 L0 -13 L8 -5z" fill="#1b1008" />
+              </g>
+            ))}
+            {located && <text y="-30" textAnchor="middle" className="map-text blood">the village</text>}
+          </g>
+
+          {/* marked location */}
+          {examined && (
+            <g
+              transform="translate(420 150)"
+              onClick={() => setFlag('found_mark')}
+              data-hot
+              role="button"
+              aria-label="Marked location"
+              className={`mark ${marked ? 'found' : ''}`}
+            >
+              <circle r="22" fill="transparent" />
+              <path d="M-10 -10 L10 10 M10 -10 L-10 10" stroke="#8a0b0b" strokeWidth="5" strokeLinecap="round" />
+            </g>
+          )}
+        </svg>
+
+        <div className="row">
+          {located && !examined && (
+            <button className="btn" onClick={() => setFlag('examined_map')}>Follow the route</button>
+          )}
+          {marked && (
+            <button className="btn danger" onClick={travel}>Travel to the village</button>
+          )}
+          <button className="btn" onClick={close}>Fold it up <kbd>Esc</kbd></button>
+        </div>
+      </Paper>
+    </div>
+  )
+}
