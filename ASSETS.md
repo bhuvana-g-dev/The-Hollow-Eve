@@ -6,7 +6,10 @@ Every third-party asset used by the game, with its license.
 | --- | --- | --- | --- |
 | Reenie Beanie font | Blood handwriting in all UI | Google Fonts via `@fontsource/reenie-beanie` | SIL Open Font License 1.1 |
 | Pirata One font | Title card lettering (The Hollow Eve) | Google Fonts via `@fontsource/pirata-one` | SIL Open Font License 1.1 |
+| `terrifying_hooded_horror_woman.glb` | Ghost on the loading screen (`public/models/`) | Source and author not recorded yet (looks like a Sketchfab download) | **License to be confirmed.** Add credit here if CC-BY |
 
+| `hero_girl.glb` (from `lady_doc.glb`) | Girl player character (`src/assets/models/`) | ["Lady Doc"](https://sketchfab.com/3d-models/lady-doc-17b50974a70a4de8a7a651b27cbadd8d) by pragneshmali99, Sketchfab | CC-BY 4.0. Credit required |
+| `hero_boy.glb` (from `mr_man_walking.glb`) | Boy player character (`src/assets/models/`) | ["Mr Man Walking"](https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed) by Instinto Ideal Studio, Sketchfab. Materials converted from spec-gloss to metal-rough with `@gltf-transform/cli metalrough` | CC-BY 4.0. Credit required |
 Generated in code (no third-party files):
 
 - All built-in 3D shapes (room, furniture, village, trees, characters, shadow figure)

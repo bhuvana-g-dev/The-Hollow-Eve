@@ -1,0 +1,120 @@
+/* ---------------------------------------------------------- loading */
+/* A small ghost in a purple haze. `.calm` (reduce motion) removes bob, drift, twinkle and pulses. */
+
+.loading {
+  background: radial-gradient(circle at 50% 42%, #2b1250 0%, #120728 45%, #04020a 85%);
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity 0.7s ease;
+}
+.loading.out { opacity: 0; }
+
+/* ---- haze and sparkles */
+.ld-haze {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  pointer-events: none;
+}
+.ld-haze-1 {
+  left: -10%; bottom: -18%; width: 70%; height: 55%;
+  background: radial-gradient(ellipse, rgba(150, 70, 255, 0.45), transparent 70%);
+  animation: ld-drift-a 16s ease-in-out infinite alternate;
+}
+.ld-haze-2 {
+  right: -12%; top: -10%; width: 60%; height: 50%;
+  background: radial-gradient(ellipse, rgba(220, 90, 220, 0.3), transparent 70%);
+  animation: ld-drift-b 20s ease-in-out infinite alternate;
+}
+.ld-sparks { position: absolute; inset: 0; pointer-events: none; }
+.ld-sparks i {
+  position: absolute;
+  border-radius: 50%;
+  background: #e9d4ff;
+  box-shadow: 0 0 8px 2px rgba(200, 150, 255, 0.8);
+  opacity: 0;
+  animation: ld-twinkle ease-in-out infinite;
+}
+
+/* ---- ghost */
+.ld-center {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  transform: translateY(-9vh);
+}
+.ld-ring-box {
+  position: relative;
+  width: min(44vmin, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.ld-fly {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  animation: ld-fly 5s linear 0.3s both;
+}
+.ld-ghost {
+  width: 52%;
+  filter: drop-shadow(0 0 22px rgba(190, 110, 255, 0.85));
+  animation: ld-bob 3.6s ease-in-out infinite;
+}
+.ld-ghost-svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 90%; animation: ld-boing 0.9s ease-out 5.3s both; }
+.ld-shadow { transform-box: fill-box; transform-origin: center; animation: ld-shadow 3.6s ease-in-out infinite; }
+.ld-eye { transform-box: fill-box; transform-origin: center; animation: ld-blink 5.5s infinite; }
+
+/* ---- credits */
+.ld-paper {
+  position: absolute;
+  bottom: 8vh;
+  text-align: center;
+  opacity: 0;
+  animation: ld-text 1.4s ease 5.9s both;
+}
+.ld-paper .ld-line1 { margin: 0; letter-spacing: 0.04em; text-transform: uppercase; }
+.ld-paper .ld-line2 { margin: 0.2em 0 0; letter-spacing: 0.3em; text-transform: uppercase; }
+
+/* ---- keyframes */
+@keyframes ld-appear { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: none; } }
+@keyframes ld-bob { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-5%) rotate(1.5deg); } }
+@keyframes ld-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.7; } 50% { transform: scaleX(0.85); opacity: 0.45; } }
+/* A wandering flight: the ghost drifts through every side of the screen, tilting into each turn,
+   changes size as if moving nearer and further, overshoots the middle and settles. */
+@keyframes ld-fly {
+  0%   { opacity: 0; transform: translate(-40vw, 24vh) scale(0.45) rotate(0deg); animation-timing-function: ease-out; }
+  10%  { opacity: 1; transform: translate(-30vw, 14vh) scale(0.55) rotate(14deg); animation-timing-function: ease-in-out; }
+  22%  { transform: translate(-8vw, -26vh) scale(0.7) rotate(10deg); animation-timing-function: ease-in-out; }
+  36%  { transform: translate(30vw, -20vh) scale(0.6) rotate(-12deg); animation-timing-function: ease-in-out; }
+  50%  { transform: translate(38vw, 12vh) scale(0.8) rotate(-14deg); animation-timing-function: ease-in-out; }
+  64%  { transform: translate(10vw, 26vh) scale(0.9) rotate(6deg); animation-timing-function: ease-in-out; }
+  78%  { transform: translate(-26vw, 4vh) scale(0.85) rotate(12deg); animation-timing-function: ease-in-out; }
+  90%  { transform: translate(-5vw, -9vh) scale(1.06) rotate(-5deg); animation-timing-function: ease-out; }
+  100% { opacity: 1; transform: translate(0, 0) scale(1) rotate(0deg); }
+}
+@keyframes ld-boing {
+  0%   { transform: scale(1.12, 0.84); }
+  35%  { transform: scale(0.94, 1.1); }
+  65%  { transform: scale(1.03, 0.97); }
+  100% { transform: scale(1, 1); }
+}
+@keyframes ld-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.1); } }
+@keyframes ld-twinkle { 0%, 100% { opacity: 0; transform: scale(0.6); } 50% { opacity: 0.9; transform: scale(1); } }
+@keyframes ld-drift-a { to { transform: translate(8%, -6%); } }
+@keyframes ld-drift-b { to { transform: translate(-8%, 8%); } }
+@keyframes ld-text { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* ---- reduce motion: fades only */
+.loading.calm .ld-haze,
+.loading.calm .ld-ghost,
+.loading.calm .ld-shadow,
+.loading.calm .ld-eye { animation: none; }
+.loading.calm .ld-sparks { display: none; }
+.loading.calm .ld-ghost-svg { animation: none; }
+.loading.calm .ld-fly { animation: ld-fade 0.5s ease both; opacity: 1; }
+.loading.calm .ld-paper { animation: ld-fade 0.6s ease 0.6s both; }
+@keyframes ld-fade { from { opacity: 0; } to { opacity: 1; } }

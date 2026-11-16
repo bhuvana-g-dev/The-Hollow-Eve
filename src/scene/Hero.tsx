@@ -25,7 +25,30 @@ function GltfHero({ url, motion }: { url: string; motion: MutableRefObject<Motio
   const model = useMemo(() => {
     const o = cloneSkinned(scene)
     o.traverse((m) => {
-      if ((m as THREE.Mesh).isMesh) m.raycast = () => {}
+      const mesh = m as THREE.Mesh
+      if (!mesh.isMesh) return
+      mesh.raycast = () => {}
+      // Skinned bounds don't follow the animation, so culling can hide parts mid-step.
+      mesh.frustumCulled = false
+      // Blended materials are depth-sorted per mesh, so hair, shirt and body swap
+      // order as the camera turns. Render them solid with an alpha cutout instead.
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material]
+      for (const mat of mats) {
+        // Some models export the eye's clear cornea shell as solid grey, hiding the iris.
+        // Make it a faint glassy layer so the eye texture shows through.
+        if (/eye.?trans|cornea/i.test(mat.name)) {
+          mat.transparent = true
+          mat.opacity = 0.08
+          mat.depthWrite = false
+          mat.needsUpdate = true
+          continue
+        }
+        if (!mat.transparent) continue
+        mat.transparent = false
+        mat.depthWrite = true
+        mat.alphaTest = 0.5
+        mat.needsUpdate = true
+      }
     })
     // Most exported characters face +Z; ours face -Z.
     o.rotation.y = Math.PI
@@ -37,9 +60,10 @@ function GltfHero({ url, motion }: { url: string; motion: MutableRefObject<Motio
   const { actions, names } = useAnimations(animations, group)
   const clips = useMemo(
     () => ({
-      idle: findClip(names, /idle/i) ?? names[0],
-      walk: findClip(names, /walk/i),
-      run: findClip(names, /run|sprint/i) ?? findClip(names, /walk/i),
+      // A model with a single clip (a walk loop) has no idle: it is paused while standing.
+      idle: findClip(names, /idle/i) ?? (names.length > 1 ? names[0] : undefined),
+      walk: findClip(names, /walk|forward/i) ?? (names.length === 1 ? names[0] : undefined),
+      run: findClip(names, /run|sprint/i) ?? findClip(names, /walk|forward/i) ?? (names.length === 1 ? names[0] : undefined),
     }),
     [names],
   )
@@ -52,6 +76,13 @@ function GltfHero({ url, motion }: { url: string; motion: MutableRefObject<Motio
 
   useFrame(() => {
     const m = motion.current
+    if (!clips.idle) {
+      const a = clips.walk ? actions[clips.walk] : undefined
+      if (!a) return
+      if (!a.isRunning()) a.play()
+      a.paused = !m.moving
+      return
+    }
     const want = m.moving ? (m.running ? clips.run : clips.walk) ?? clips.idle : clips.idle
     if (!want || want === current.current) return
     const next = actions[want]

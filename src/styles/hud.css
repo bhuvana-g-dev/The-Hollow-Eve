@@ -564,87 +564,111 @@ kbd {
   }
 }
 
-/* ---------------------------------------------------------- loading */
+.ghost-canvas { width: 100%; height: 100%; pointer-events: none; }
 
-.loading {
-  flex-direction: column;
-  transition: opacity 0.7s ease;
-  cursor: pointer;
+/* ------------------------------------------------------- live map */
+
+/* Small navigation map in the top-left corner (the task panel is top-right). */
+.minimap {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  width: 230px;
 }
-.loading.out { opacity: 0; }
 
-.loading-stage {
+.minimap .paper {
+  padding: 12px 12px 10px;
+}
+
+.mini-window {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid rgba(85, 9, 10, 0.75);
+  box-shadow: inset 0 0 18px rgba(40, 10, 0, 0.55);
+}
+
+.live-map {
+  display: block;
+  width: 100%;
+  background: #cdbd96;
+}
+
+.live-map.mini {
+  height: 100%;
+}
+
+.live-map.full {
+  height: min(64vh, 700px);
+  border: 2px solid rgba(60, 20, 10, 0.6);
+}
+
+/* Spins with the map so the N always points north. */
+.compass {
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  transform: translateY(-14vh);
-}
-
-.logo-approach {
-  position: relative;
-  width: min(34vmin, 260px);
-  aspect-ratio: 100 / 110;
-  animation: logo-approach 2.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  filter: drop-shadow(0 0 28px rgba(140, 80, 255, 0.55));
-}
-.kiro-logo, .blown-ghost { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.mouth {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: mouth-open 1.6s ease-out 2.3s both;
-}
-
-.blown-ghost {
-  /* starts at the mouth, tiny, then drifts out and up */
-  left: 0;
-  top: 0;
-  transform-origin: 50% 60%;
-  animation: ghost-blow 2.6s cubic-bezier(0.25, 0.6, 0.3, 1) 2.6s both;
-  filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.7));
-}
-.blown-ghost-sway {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: ghost-sway 2.2s ease-in-out 5.2s infinite;
-}
-
-.loading-paper {
-  position: absolute;
-  bottom: 9vh;
-  opacity: 0;
-  animation: fadein 1.2s ease 4.6s both;
   text-align: center;
-}
-.loading-year { letter-spacing: 0.25em; text-transform: uppercase; margin: 0; }
-
-@keyframes logo-approach {
-  from { transform: scale(0.04) translateY(-10%); opacity: 0; filter: blur(6px) drop-shadow(0 0 28px rgba(140, 80, 255, 0.55)); }
-  25%  { opacity: 1; }
-  to   { transform: scale(1) translateY(0); opacity: 1; }
-}
-@keyframes mouth-open {
-  0%   { transform: scale(0.6, 0.2); }
-  30%  { transform: scale(1.5, 1.7); }
-  100% { transform: scale(1.1, 1); }
-}
-@keyframes ghost-blow {
-  0%   { transform: translate(0, 20%) scale(0.06); opacity: 0; }
-  15%  { opacity: 1; }
-  100% { transform: translate(34%, -58%) scale(0.85) rotate(8deg); opacity: 0.92; }
-}
-@keyframes ghost-sway {
-  0%, 100% { transform: translateY(0) rotate(-3deg); }
-  50%      { transform: translateY(-4%) rotate(3deg); }
+  font-size: 1.3rem;
+  line-height: 1.3;
+  pointer-events: none;
+  filter: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .loading { transition-duration: 0.3s; }
+.sheet.journey-sheet {
+  width: min(720px, 94vw);
 }
-/* Same rules when the in-game reduce-motion flag is on: no travel, sway or flicker, only short fades. */
-.loading.calm .logo-approach { animation: calm-in 0.4s ease both; }
-.loading.calm .mouth { animation: none; transform: scale(1.1, 1); }
-.loading.calm .blown-ghost { animation: calm-in 0.4s ease 0.4s both; transform: translate(34%, -58%) scale(0.85) rotate(8deg); opacity: 0.92; }
-.loading.calm .blown-ghost-sway { animation: none; }
-.loading.calm .loading-paper { animation: fadein 0.5s ease 0.8s both; }
-@keyframes calm-in { from { opacity: 0; } }
+
+.journey-sheet .paper {
+  padding: 18px 20px 20px;
+}
+
+.map-status {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 1.25rem;
+}
+
+.map-status [data-off='1'] {
+  color: #b00;
+  text-decoration: underline wavy;
+}
+
+.map-hint {
+  font-size: 1.05rem;
+  text-align: right;
+}
+
+.legend {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 1.3rem;
+  margin-top: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 26px;
+  height: 7px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+
+.swatch.you {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #2a6cf0;
+  border: 2px solid #fff;
+}
+
+.swatch.rain {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(60, 100, 165, 0.35);
+}

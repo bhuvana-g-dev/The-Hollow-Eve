@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource/reenie-beanie'
 import '@fontsource/pirata-one'
 import './styles/hud.css'
+import './styles/loading.css'
 import './styles/title.css'
 import App from './App'
 

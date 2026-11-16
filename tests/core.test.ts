@@ -43,7 +43,7 @@ describe('collision', () => {
   })
 
   it('P7: real room and village layouts keep the player outside every prop', () => {
-    for (const id of ['room', 'village'] as SceneId[]) {
+    for (const id of ['room', 'village', 'journey', 'house'] as SceneId[]) {
       const w = WORLD[id]
       const boxes = w.props.filter((p) => p.solid).map((p) => boxFromCentre(p.x, p.z, p.w, p.d))
       fc.assert(
@@ -70,7 +70,7 @@ describe('collision', () => {
   })
 
   it('spawn points are not inside a prop', () => {
-    for (const id of ['room', 'village'] as SceneId[]) {
+    for (const id of ['room', 'village', 'journey', 'house'] as SceneId[]) {
       const w = WORLD[id]
       for (const p of w.props.filter((q) => q.solid)) {
         const b = boxFromCentre(p.x, p.z, p.w, p.d)
@@ -206,7 +206,7 @@ describe('targeting', () => {
   })
 
   it('every interactable has a place in the world', () => {
-    for (const scene of ['room', 'village'] as SceneId[]) {
+    for (const scene of ['room', 'village', 'house'] as SceneId[]) {
       const ids = candidatesFor(scene).map((c) => c.id)
       for (const def of INTERACTABLES.filter((i) => i.scene === scene)) expect(ids, def.id).toContain(def.id)
     }
@@ -323,6 +323,11 @@ describe('content integrity', () => {
     for (const z of ZONES) flags = applyFlag(flags, z.flag).flags
     run('key_spot')
     run('house_door')
+    // Stage 5: the house. The clue only appears after the three searches.
+    expect(resolveInteraction(INTERACTABLES.find((i) => i.id === 'clue_pick')!, flags, inventory).ok).toBe(false)
+    for (const id of ['house_cabinet', 'house_table', 'house_hearth']) run(id)
+    expect(flags.searched_house).toBe(true)
+    run('clue_pick')
     expect(activeTaskIndex(flags)).toBe(TASKS.length)
   })
 })

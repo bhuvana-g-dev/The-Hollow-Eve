@@ -1,11 +1,13 @@
 /**
- * Content for the first playable slice (Stages 1-4).
+ * Content for the playable slice (Stages 1-5).
  * Story source: .kiro/specs/horror-village-adventure/story.md
  * Text marked DRAFT is minimal wording for the owner to replace.
  * This file is pure data. It must not import React, three or the DOM.
  */
 
-export type SceneId = 'room' | 'village'
+import { BOUNDS as JOURNEY_BOUNDS, HOUSES as JOURNEY_HOUSES, SPAWN as JOURNEY_SPAWN, STEP_ZONES } from './journey'
+
+export type SceneId = 'room' | 'village' | 'journey' | 'house'
 
 // ---------------------------------------------------------------- tasks
 
@@ -59,6 +61,22 @@ export const TASKS: Task[] = [
   },
   {
     id: 'task4',
+    title: 'The Journey', // DRAFT title
+    brief: 'Follow the route on the map.', // DRAFT
+    hint: 'A wrong turn leads nowhere. Check the map.', // DRAFT
+    // Stages and their descriptions are the owner's outline (story.md, Journey).
+    steps: [
+      { text: 'Leave the house', flag: 'j_leave' }, // DRAFT wording
+      { text: 'Walk through the first village', flag: 'j_village1' }, // DRAFT wording
+      { text: 'Follow the forest road', flag: 'j_forest' }, // DRAFT wording
+      { text: 'Pass through the second village', flag: 'j_village2' }, // DRAFT wording
+      { text: 'Cross the old wooden bridge', flag: 'j_river' }, // DRAFT wording
+      { text: 'Climb the hill path', flag: 'j_hill' }, // DRAFT wording
+      { text: 'Reach the hidden village', flag: 'j_arrive' }, // DRAFT wording
+    ],
+  },
+  {
+    id: 'task5',
     title: 'The Village', // DRAFT title
     brief: 'Something is wrong.', // from Scene 4
     hint: 'Only a few houses have lights on.', // from Scene 4
@@ -66,6 +84,18 @@ export const TASKS: Task[] = [
       { text: 'Explore the village', flag: 'explored_village' },
       { text: 'Find the abandoned house', flag: 'found_house' },
       { text: 'Unlock the main door', flag: 'door_unlocked' },
+    ],
+  },
+  {
+    // Stage 5 is outline only in story.md ("Search for clues"). Everything here is DRAFT.
+    id: 'task6',
+    title: 'The House', // DRAFT title
+    brief: 'Search for clues.', // from the owner's outline
+    hint: 'Something here was left behind.', // DRAFT
+    steps: [
+      { text: 'Enter the house', flag: 'entered_house' }, // DRAFT wording
+      { text: 'Search the house', flag: 'searched_house' }, // DRAFT wording
+      { text: 'Find a clue', flag: 'found_clue' }, // DRAFT wording
     ],
   },
 ]
@@ -78,7 +108,10 @@ export const COMPOSITES: Record<string, string[]> = {
   task1_done: ['searched_all', 'found_letter', 'read_letter'],
   task2_done: ['inspected_letter', 'found_map', 'located_village'],
   task3_done: ['examined_map', 'found_mark', 'traveled'],
-  task4_done: ['explored_village', 'found_house', 'door_unlocked'],
+  task4_done: ['j_leave', 'j_village1', 'j_forest', 'j_village2', 'j_river', 'j_hill', 'j_arrive'],
+  task5_done: ['explored_village', 'found_house', 'door_unlocked'],
+  searched_house: ['h_cabinet', 'h_table', 'h_hearth'],
+  task6_done: ['entered_house', 'searched_house', 'found_clue'],
 }
 
 /** Flags that are set by UI or triggers rather than by an interactable. */
@@ -93,6 +126,14 @@ export const UI_FLAGS = [
   'zone_square',
   'zone_road',
   'found_house',
+  'entered_house',
+  'j_leave',
+  'j_village1',
+  'j_forest',
+  'j_village2',
+  'j_river',
+  'j_hill',
+  'j_arrive',
 ]
 
 // ------------------------------------------------------ world reactions
@@ -105,6 +146,10 @@ export type Fx =
   | { kind: 'sting' }
   | { kind: 'thunder' }
   | { kind: 'end'; afterMs: number }
+  /** Leave the journey and enter the village scene. */
+  | { kind: 'arrive'; afterMs: number }
+  /** Leave the village and enter the abandoned house (stage 5). */
+  | { kind: 'enterHouse'; afterMs: number }
 
 /**
  * What the world does when a flag is set for the first time.
@@ -117,10 +162,26 @@ export const REACTIONS: Record<string, Fx[]> = {
   task3_done: [{ kind: 'sting' }],
   explored_village: [{ kind: 'lightOut', id: 'lit_house_b' }],
   found_house: [{ kind: 'shadow' }, { kind: 'sting' }],
-  task4_done: [
+  // The journey. DRAFT: the owner says strange things start happening in the
+  // second village and the mood turns unsettling in the forest. These reactions
+  // are the implementation's choice from the existing effects.
+  j_forest: [{ kind: 'thunder' }, { kind: 'sting' }],
+  j_village2: [{ kind: 'lightOut', id: 'v2_w_528' }, { kind: 'shadow' }],
+  j_river: [{ kind: 'thunder' }],
+  j_hill: [{ kind: 'flicker', ms: 1400 }, { kind: 'sting' }],
+  task4_done: [{ kind: 'sting' }, { kind: 'thunder' }, { kind: 'arrive', afterMs: 3000 }],
+  task5_done: [
     { kind: 'openDoor' },
     { kind: 'flicker', ms: 1500 },
     { kind: 'sting' },
+    { kind: 'enterHouse', afterMs: 2800 },
+  ],
+  // The house. DRAFT: reactions are the implementation's choice from the existing effects.
+  searched_house: [{ kind: 'lightOut', id: 'house_lamp' }, { kind: 'shadow' }],
+  task6_done: [
+    { kind: 'sting' },
+    { kind: 'thunder' },
+    { kind: 'flicker', ms: 1500 },
     { kind: 'end', afterMs: 3500 },
   ],
 }
@@ -148,6 +209,11 @@ export const ITEMS: Record<string, ItemDef> = {
     id: 'key',
     name: 'Rusty key', // DRAFT
     description: 'A rusty key.', // DRAFT
+  },
+  clue: {
+    id: 'clue',
+    name: 'Torn page', // DRAFT
+    description: 'A torn page. Most of the writing is gone.', // DRAFT
   },
 }
 
@@ -242,6 +308,40 @@ export const INTERACTABLES: InteractDef[] = [
     requires: { item: 'key', refusal: 'It is locked.' },
     hiddenWhen: 'door_unlocked',
   },
+  // Stage 5, the house. All labels and texts are DRAFT.
+  {
+    id: 'house_cabinet',
+    scene: 'house',
+    label: 'Search the cabinet', // DRAFT
+    text: 'Broken plates and dust.', // DRAFT
+    setFlag: 'h_cabinet',
+    hiddenWhen: 'h_cabinet',
+  },
+  {
+    id: 'house_table',
+    scene: 'house',
+    label: 'Search the table', // DRAFT
+    text: 'Two chairs. One cup, still full.', // DRAFT
+    setFlag: 'h_table',
+    hiddenWhen: 'h_table',
+  },
+  {
+    id: 'house_hearth',
+    scene: 'house',
+    label: 'Search the hearth', // DRAFT
+    text: 'The ashes are cold.', // DRAFT
+    setFlag: 'h_hearth',
+    hiddenWhen: 'h_hearth',
+  },
+  {
+    id: 'clue_pick',
+    scene: 'house',
+    label: 'Pick up the torn page', // DRAFT
+    setFlag: 'found_clue',
+    give: 'clue',
+    shownWhen: 'searched_house',
+    hiddenWhen: 'found_clue',
+  },
 ]
 
 // ----------------------------------------------------------------- zones
@@ -259,6 +359,8 @@ export const ZONES: Zone[] = [
   { flag: 'zone_square', scene: 'village', x: 0, z: 0, r: 6 },
   { flag: 'zone_road', scene: 'village', x: 8, z: -12, r: 6 },
   { flag: 'found_house', scene: 'village', x: 0, z: -18, r: 5 },
+  { flag: 'entered_house', scene: 'house', x: 0, z: 2.6, r: 2.2 },
+  ...STEP_ZONES.map((z) => ({ flag: z.flag, scene: 'journey' as const, x: z.x, z: z.z, r: z.r })),
 ]
 
 // ----------------------------------------------------------------- world
@@ -320,6 +422,33 @@ export const WORLD: Record<SceneId, World> = {
       { id: 'post_3', x: -2.9, z: -16, w: 0.2, d: 0.2, h: 3.2, color: '#3a3028', solid: true },
     ],
   },
+  house: {
+    // Inside the abandoned house. Layout is the implementation's design (DRAFT).
+    spawn: { x: 0, z: 3.2, yaw: 0 },
+    bounds: { minX: -4.5, maxX: 4.5, minZ: -3.6, maxZ: 4 },
+    props: [
+      { id: 'h_cabinet', x: -3.7, z: -2.8, w: 1.6, d: 0.6, h: 1.8, color: '#4a3a2c', solid: true, interact: 'house_cabinet' },
+      { id: 'h_table', x: -0.3, z: -0.4, w: 1.8, d: 1.0, h: 0.8, color: '#5a4430', solid: true, interact: 'house_table' },
+      { id: 'h_hearth', x: 0.2, z: -3.3, w: 2.0, d: 0.6, h: 1.2, color: '#4a4540', solid: true, interact: 'house_hearth' },
+      { id: 'h_bed', x: 3.4, z: -2.4, w: 1.8, d: 2.2, h: 0.5, color: '#4a3a34', solid: true },
+      { id: 'h_chair_a', x: -1.6, z: -0.4, w: 0.5, d: 0.5, h: 0.9, color: '#4a3826', solid: true },
+      { id: 'h_chair_b', x: 1.1, z: -0.5, w: 0.5, d: 0.5, h: 0.9, color: '#4a3826', solid: true },
+    ],
+  },
+  journey: {
+    spawn: JOURNEY_SPAWN,
+    bounds: JOURNEY_BOUNDS,
+    props: JOURNEY_HOUSES.map((h) => ({
+      id: h.id,
+      x: h.x,
+      z: h.z,
+      w: h.w,
+      d: h.d,
+      h: h.h,
+      color: h.color,
+      solid: true,
+    })),
+  },
 }
 
 /** Positions of non-solid interactables (they are drawn by the scene). */
@@ -328,6 +457,7 @@ export const INTERACT_POS: Record<string, { x: number; y: number; z: number }> =
   old_map: { x: -1.45, y: 0.62, z: -0.6 },
   key_spot: { x: 3.2, y: 0.5, z: 3.0 },
   house_door: { x: 0, y: 1.1, z: -24.05 },
+  clue_pick: { x: 2.6, y: 0.15, z: -0.6 },
 }
 
 /** Lit houses and their window light ids. */

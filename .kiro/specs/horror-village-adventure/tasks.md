@@ -13,7 +13,9 @@
 - [x] Headless browser smoke run through Stages 1-4 with screenshots
 - [ ] LICENSE file (owner picks license and copyright holder; `package.json` currently says MIT)
 - [ ] git init, first commit, public GitHub repo, deploy
-- [ ] Owner replaces DRAFT text; design the first 10-15 minutes in detail (Stages 5+)
+- [x] Stage 5 (House) playable with DRAFT content: enter, search 3 places, find the torn page, world reactions, tests (P6 extended)
+- [ ] Stage 5 not yet checked in a real browser (lighting, camera indoors, shadow figure). Walk it manually.
+- [ ] Owner replaces DRAFT text; owner outline needed for Stages 6+ (Night, Investigation, Underground, Final area)
 - [ ] Not yet built from the plan below: save/load, settings menu, subtitles toggle, GLB pipeline, performance overlay
 
 Nothing in this plan has been started. Execute tasks in order unless noted. Each task lists the requirements it satisfies. Tasks marked `*` are optional or cuttable if time runs short (see Cut List at the end).
@@ -277,3 +279,11 @@ Ground rules for every task:
 7. Look-based triggers (keep enter/exit)
 
 Never cut: LICENSE, `.kiro`, deployed URL, demo video, Kiro write-up, content warning, pointer-lock pause handling, save validation.
+
+## Journey slice
+
+- [x] Road network with correct route and 8 dead-end branches, terrain with hills and a river, bridge (pure TS, tested)
+- [x] Per-place rain and fog, dark night scene, 3 pooled lights
+- [x] Walk-only-on-roads constraint, live map (follows the hero, red route, green other roads, trail, distance to go)
+- [x] Long journey task (7 steps) between the map task and the village; each step reaction listed in story.md
+- [ ] Not yet checked in a real browser (frame rate, look of the scene, map readability). Do a manual walk from the house to the village.

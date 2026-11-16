@@ -18,7 +18,7 @@ export function modelUrl(slot: string): string | undefined {
 }
 
 /** Falls back to the built-in shape if a model file is broken. */
-class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+export class Fallback extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }

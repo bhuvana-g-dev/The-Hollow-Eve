@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import GhostModel from '../scene/GhostModel'
+import { Fallback } from '../scene/ModelSlot'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
 
@@ -160,17 +162,6 @@ export function TitleCard() {
             <path d="M242 306 h56 v10 h-56 z" fill="#1a130d" />
           </g>
 
-          {/* girl behind the title */}
-          <g className="tc-girl" fill="#07080b">
-            <g className="tc-hair">
-              <path d="M742 120 C700 150 690 230 668 300 C700 280 720 250 740 200 Z" />
-              <path d="M798 120 C850 160 870 240 900 320 C860 290 830 250 800 200 Z" />
-              <path d="M750 108 C770 90 790 92 800 112 L798 190 L744 190 Z" />
-            </g>
-            <path d="M752 188 L792 188 L830 330 L900 520 L690 520 L740 330 Z" />
-            <circle cx="772" cy="150" r="24" fill="#1a1c22" />
-          </g>
-
           {/* fence, crow, ground props */}
           <g fill="#050608">
             <path d="M1380 560 l14 -22 l14 22 v260 h-28 z" />
@@ -209,7 +200,13 @@ export function TitleCard() {
           </g>
         </svg>
 
-        <div className="tc-fog tc-fog-1" />
+        <div className="tc-figure">
+          <Fallback fallback={null}>
+            <Suspense fallback={null}>
+              <GhostModel calm={reduce} variant="figure" />
+            </Suspense>
+          </Fallback>
+        </div>        <div className="tc-fog tc-fog-1" />
         <div className="tc-fog tc-fog-2" />
         <div className="tc-fog tc-fog-3" />
         <div className="tc-dust">

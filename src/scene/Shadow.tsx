@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../state/store'
+import { groundY } from '../core/journey'
+import { WORLD } from '../core/content'
 
 const DISTANCE = 9
 const LIFETIME_MS = 6000
@@ -24,12 +26,18 @@ export function Shadow() {
     camera.getWorldDirection(fwd)
     fwd.y = 0
     fwd.normalize()
-    group.current.position.set(
-      camera.position.x - fwd.x * DISTANCE,
-      0,
-      camera.position.z - fwd.z * DISTANCE,
-    )
-    group.current.lookAt(camera.position.x, 0, camera.position.z)
+    let sx = camera.position.x - fwd.x * DISTANCE
+    let sz = camera.position.z - fwd.z * DISTANCE
+    // Indoors the figure must stay inside the walls.
+    if (useGame.getState().scene === 'house') {
+      const b = WORLD.house.bounds
+      sx = Math.min(b.maxX - 0.6, Math.max(b.minX + 0.6, sx))
+      sz = Math.min(b.maxZ - 0.6, Math.max(b.minZ + 0.6, sz))
+    }
+    // On the journey the ground is not flat.
+    const sy = useGame.getState().scene === 'journey' ? groundY(sx, sz) : 0
+    group.current.position.set(sx, sy, sz)
+    group.current.lookAt(camera.position.x, sy, camera.position.z)
     group.current.visible = true
     born.current = performance.now()
   }, [nonce, camera, fwd])

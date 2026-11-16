@@ -12,9 +12,9 @@ import { Shadow } from './Shadow'
 // Grey-teal dusk fog, like the reference. Bright enough to read shapes at distance.
 const FOG = '#41504f'
 
-const noRay = () => {}
+export const noRay = () => {}
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let s = seed
   return () => (s = (s * 16807) % 2147483647) / 2147483647
 }
@@ -24,14 +24,14 @@ function rng(seed: number) {
 const UP = new THREE.Vector3(0, 1, 0)
 
 /** Matrix for a unit cylinder stretched from A to B with radius r. */
-function seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number) {
+export function seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, r: number) {
   const d = new THREE.Vector3(bx - ax, by - ay, bz - az)
   const len = d.length()
   const q = new THREE.Quaternion().setFromUnitVectors(UP, d.normalize())
   return new THREE.Matrix4().compose(new THREE.Vector3((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2), q, new THREE.Vector3(r, len, r))
 }
 
-function at(x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, rx = 0, rz = 0) {
+export function at(x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0, rx = 0, rz = 0) {
   return new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z),
     new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)),
@@ -40,7 +40,7 @@ function at(x: number, y: number, z: number, sx: number, sy: number, sz: number,
 }
 
 /** Many copies of one mesh in a single draw call. */
-function Batch({ mats, children }: { mats: THREE.Matrix4[]; children: ReactNode }) {
+export function Batch({ mats, children }: { mats: THREE.Matrix4[]; children: ReactNode }) {
   const ref = useRef<THREE.InstancedMesh>(null!)
   useLayoutEffect(() => {
     mats.forEach((m, i) => ref.current.setMatrixAt(i, m))
@@ -115,12 +115,12 @@ function Window({ x, y, z, lit, ry = 0, broken = false }: { x: number; y: number
 }
 
 /** A wooden house with a porch. Its front faces the road. Fits inside its collision box. */
-function House({ p, lit }: { p: Prop; lit: boolean }) {
+export function House({ p, lit, ry: facing, light = true }: { p: Prop; lit: boolean; ry?: number; light?: boolean }) {
   const porch = 1.6
   const bodyD = p.d - porch
   const front = p.d / 2 - porch
   const roofH = 1.9
-  const ry = p.x < 0 ? Math.PI / 2 : -Math.PI / 2
+  const ry = facing ?? (p.x < 0 ? Math.PI / 2 : -Math.PI / 2)
   const roof = useMemo(() => gableGeometry(p.w + 0.6, bodyD + 0.8, roofH), [p.w, bodyD])
   const wall = tex('clapboard', p.w / 2.2, p.h / 1.6)
   const hw = p.w / 2
@@ -185,7 +185,7 @@ function House({ p, lit }: { p: Prop; lit: boolean }) {
         <boxGeometry args={[p.w + 0.2, 0.08, porch + 0.3]} />
         <meshStandardMaterial map={tex('shingles', 2, 0.6)} roughness={1} />
       </mesh>
-      {lit && (
+      {lit && light && (
         <pointLight position={[0, 1.9, p.d / 2 + 1.6]} color="#ffae5c" intensity={16} distance={14} decay={1.7} />
       )}
     </group>
@@ -265,11 +265,12 @@ function AbandonedHouse({ p }: { p: Prop }) {
 
 // --------------------------------------------------------- outdoor dressing
 
-function deadTree(out: THREE.Matrix4[], x: number, z: number, s: number, r: () => number) {
+/** A bare tree made of cylinders. y0 is the ground height at its foot. */
+export function deadTree(out: THREE.Matrix4[], x: number, z: number, s: number, r: () => number, y0 = 0) {
   const h = (5 + r() * 3) * s
   const tx = x + (r() - 0.5) * 0.6
   const tz = z + (r() - 0.5) * 0.6
-  out.push(seg(x, 0, z, tx, h, tz, 0.2 * s))
+  out.push(seg(x, y0, z, tx, y0 + h, tz, 0.2 * s))
   const branch = (sx: number, sy: number, sz: number, dx: number, dy: number, dz: number, len: number, rad: number, depth: number) => {
     const ex = sx + dx * len
     const ey = sy + dy * len
@@ -287,7 +288,7 @@ function deadTree(out: THREE.Matrix4[], x: number, z: number, s: number, r: () =
     const t = 0.4 + r() * 0.5
     const a = r() * Math.PI * 2
     const v = new THREE.Vector3(Math.cos(a), 0.45 + r() * 0.7, Math.sin(a)).normalize()
-    branch(x + (tx - x) * t, h * t, z + (tz - z) * t, v.x, v.y, v.z, (1.3 + r() * 1.5) * s, 0.09 * s, 2)
+    branch(x + (tx - x) * t, y0 + h * t, z + (tz - z) * t, v.x, v.y, v.z, (1.3 + r() * 1.5) * s, 0.09 * s, 2)
   }
 }
 

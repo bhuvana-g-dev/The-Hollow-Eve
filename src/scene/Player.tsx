@@ -8,6 +8,8 @@ import { findInteractable, isAvailable } from '../core/flags'
 import { candidatesFor, pickTarget } from '../core/targeting'
 import { HeroAvatar, type Motion, type Rig } from './Hero'
 import { flickerFactor } from './fx'
+import { constrainToRoads, groundY } from '../core/journey'
+import { live, trackTrail } from '../state/live'
 
 const RADIUS = 0.3
 const WALK = 2.0
@@ -20,7 +22,13 @@ const MAX_PITCH = 1.1
 const CAM = {
   room: { dist: 2.2, look: 1.3, ceiling: 2.6, lantern: 3 },
   village: { dist: 3.8, look: 1.4, ceiling: 99, lantern: 9 },
+  journey: { dist: 3.0, look: 1.55, ceiling: 999, lantern: 12 },
+  house: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
 } as const
+
+/** Reused every frame so the road constraint allocates nothing. */
+const roadFix = { x: 0, z: 0 }
+const camFix = { x: 0, z: 0 }
 
 function requestLock(el: HTMLElement) {
   try {
@@ -64,7 +72,8 @@ export function Player() {
 
   useEffect(() => {
     const sp = WORLD[sceneId].spawn
-    Object.assign(body.current, { x: sp.x, z: sp.z, heading: sp.yaw, yaw: sp.yaw, pitch: 0.35 })
+    const dev = sceneId === 'journey' ? window.__journeyStart : undefined // set only in dev builds
+    Object.assign(body.current, { x: dev?.x ?? sp.x, z: dev?.z ?? sp.z, heading: sp.yaw, yaw: sp.yaw, pitch: sceneId === 'journey' ? 0.16 : 0.35 })
   }, [sceneId])
 
   useEffect(() => {
@@ -163,6 +172,11 @@ export function Player() {
         const p = move(b, dx, dz, RADIUS, boxes, world.bounds)
         b.x = p.x
         b.z = p.z
+        // On the journey only roads can be walked. Everything else is forest or water.
+        if (sceneId === 'journey' && constrainToRoads(b.x, b.z, roadFix)) {
+          b.x = roadFix.x
+          b.z = roadFix.z
+        }
         const want = Math.atan2(-dx, -dz)
         b.heading += angleDelta(b.heading, want) * Math.min(1, dt * 12)
       }
@@ -183,7 +197,12 @@ export function Player() {
     if (R.rLeg) R.rLeg.rotation.x = -swing * 0.6
     if (R.lArm) R.lArm.rotation.x = -swing * 0.5
     if (R.rArm) R.rArm.rotation.x = swing * 0.2
-    root.current.position.set(b.x, g.reduceMotion ? 0 : Math.abs(swing) * 0.03, b.z)
+    const gy = sceneId === 'journey' ? groundY(b.x, b.z) : 0
+    live.x = b.x
+    live.z = b.z
+    live.heading = b.heading
+    if (sceneId === 'journey') trackTrail(b.x, b.z)
+    root.current.position.set(b.x, gy + (g.reduceMotion ? 0 : Math.abs(swing) * 0.03), b.z)
     root.current.rotation.y = b.heading
 
     // lantern light, flickers with the room lamp during reactions
@@ -205,9 +224,16 @@ export function Player() {
     const bd = world.bounds
     cx = Math.min(bd.maxX - 0.15, Math.max(bd.minX + 0.15, cx))
     cz = Math.min(bd.maxZ - 0.15, Math.max(bd.minZ + 0.15, cz))
-    cy = Math.min(cam.ceiling, Math.max(0.4, cy))
+    // On the journey the camera stays over the path, so trunks and railings never come between it and her.
+    if (sceneId === 'journey' && constrainToRoads(cx, cz, camFix)) {
+      cx = camFix.x
+      cz = camFix.z
+    }
+    cy = Math.min(cam.ceiling, Math.max(0.4, cy)) + gy
+    // Keep the camera above rising ground behind the hero.
+    if (sceneId === 'journey') cy = Math.max(cy, groundY(cx, cz) + 0.5)
     camera.position.set(cx, cy, cz)
-    camera.lookAt(b.x, cam.look, b.z)
+    camera.lookAt(b.x, cam.look + gy, b.z)
 
     // nearest thing in front of the hero
     let id: string | null = null

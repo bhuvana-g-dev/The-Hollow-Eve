@@ -81,7 +81,7 @@ export function EndCard() {
     <div className="screen dark">
       <Paper seed={77} className="sheet narrow" label="To be continued">
         <h1 className="blood title big">To be continued</h1>
-        <p className="blood">Stage 5: The House</p>
+        <p className="blood">Stage 6: The Night</p>
         <button className="btn" onClick={restart} autoFocus>Play again</button>
       </Paper>
     </div>

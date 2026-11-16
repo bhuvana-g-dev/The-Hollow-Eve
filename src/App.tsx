@@ -6,6 +6,8 @@ import { TitleCard } from './hud/TitleCard'
 import { InventoryModal, LetterModal, MapModal } from './hud/Panels'
 import { Caption, ContentWarning, EndCard, Fade, PausePrompt, Prompt, StartScreen } from './hud/Screens'
 import { TaskPanel } from './hud/TaskPanel'
+import { JourneyMapModal, MiniMap } from './hud/LiveMap'
+import { DevNav } from './dev/DevNav' // TEMP DEV: remove before submission
 
 /** SVG filters used by the CSS. Defined once, referenced by id. */
 function SvgDefs() {
@@ -24,6 +26,7 @@ function SvgDefs() {
 export default function App() {
   const phase = useGame((s) => s.phase)
   const modal = useGame((s) => s.modal)
+  const scene = useGame((s) => s.scene)
   const playing = phase === 'playing' || phase === 'ended'
   return (
     <>
@@ -36,7 +39,8 @@ export default function App() {
           <Caption />
           {modal === 'inventory' && <InventoryModal />}
           {modal === 'letter' && <LetterModal />}
-          {modal === 'map' && <MapModal />}
+          {scene === 'journey' && modal === 'none' && <MiniMap />}
+          {modal === 'map' && (scene === 'journey' ? <JourneyMapModal /> : <MapModal />)}
           <PausePrompt />
         </div>
       )}
@@ -49,6 +53,7 @@ export default function App() {
       <div className="vignette" aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
       <GhostCursor />
+      {import.meta.env.DEV && <DevNav />} {/* TEMP DEV: remove before submission */}
     </>
   )
 }

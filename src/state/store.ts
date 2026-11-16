@@ -1,7 +1,8 @@
 import { create } from 'zustand'
-import { ITEMS, REACTIONS, WORLD, type Fx, type SceneId } from '../core/content'
+import { COMPOSITES, ITEMS, REACTIONS, WORLD, type Fx, type SceneId } from '../core/content'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { audio } from '../audio/audio'
+import { resetLive } from './live'
 
 export type Phase = 'loading' | 'title' | 'warning' | 'start' | 'playing' | 'ended'
 export type Modal = 'none' | 'inventory' | 'letter' | 'map'
@@ -46,6 +47,8 @@ interface GameState {
   closeModal: () => void
   flipLetter: () => void
   travel: () => void
+  enterVillage: () => void
+  enterHouse: () => void
   togglePanel: () => void
   toggleMute: () => void
   restart: () => void
@@ -81,6 +84,12 @@ export const useGame = create<GameState>((set, get) => {
           break
         case 'thunder':
           set((s) => ({ fx: { ...s.fx, thunderAt: performance.now() } }))
+          break
+        case 'arrive':
+          setTimeout(() => get().enterVillage(), fx.afterMs)
+          break
+        case 'enterHouse':
+          setTimeout(() => get().enterHouse(), fx.afterMs)
           break
         case 'end':
           setTimeout(() => {
@@ -179,13 +188,34 @@ export const useGame = create<GameState>((set, get) => {
     travel: () => {
       set({ fade: true, modal: 'none' })
       setTimeout(() => {
-        set({ scene: 'village', target: null, fx: { ...get().fx, flickerUntil: 0 } })
-        audio.setScene('village')
+        // The journey starts outside her house (the owner's stage 1).
+        resetLive(WORLD.journey.spawn.x, WORLD.journey.spawn.z)
+        set({ scene: 'journey', target: null, fx: { ...get().fx, flickerUntil: 0 } })
+        audio.setScene('journey')
         get().setFlag('traveled')
         setTimeout(() => set({ fade: false }), 400)
       }, 1400)
     },
 
+    // End of the journey: fade out and walk into the village (stage 4).
+    enterVillage: () => {
+      set({ fade: true, modal: 'none' })
+      setTimeout(() => {
+        set({ scene: 'village', target: null, fx: { ...get().fx, flickerUntil: 0 } })
+        audio.setScene('village')
+        setTimeout(() => set({ fade: false }), 400)
+      }, 1400)
+    },
+
+    // End of the village: fade out and step through the opened door (stage 5).
+    enterHouse: () => {
+      set({ fade: true, modal: 'none' })
+      setTimeout(() => {
+        set({ scene: 'house', target: null, fx: { ...get().fx, flickerUntil: 0 } })
+        audio.setScene('house')
+        setTimeout(() => set({ fade: false }), 400)
+      }, 1400)
+    },
     togglePanel: () => set((s) => ({ panelOpen: !s.panelOpen })),
 
     toggleMute: () => {
@@ -196,6 +226,7 @@ export const useGame = create<GameState>((set, get) => {
 
     restart: () => {
       audio.setScene('room')
+      resetLive()
       set({
         phase: 'playing',
         scene: 'room',
@@ -215,3 +246,19 @@ export const worldFor = (scene: SceneId) => WORLD[scene]
 
 // Dev-only handle for debugging and automated smoke checks. Not present in production builds.
 if (import.meta.env.DEV) (window as unknown as { __game: typeof useGame }).__game = useGame
+
+// Dev-only: ?journey=x,z[,yaw] opens the journey at that spot, for screenshots and manual checks.
+if (import.meta.env.DEV && typeof location !== 'undefined') {
+  const q = new URLSearchParams(location.search).get('journey')
+  if (q) {
+    const [x, z] = q.split(',').map(Number)
+    resetLive(x || 0, z || 0)
+    useGame.setState({ phase: 'playing', scene: 'journey', inventory: ['letter', 'map'], flags: { traveled: true } })
+    // Mark the first three tasks done so the panel shows the journey task.
+    for (const f of ['task1_done', 'task2_done', 'task3_done']) {
+      for (const part of COMPOSITES[f]) useGame.getState().setFlag(part)
+    }
+    useGame.getState().setHero('girl')
+    window.__journeyStart = { x: x || 0, z: z || 0 }
+  }
+}
