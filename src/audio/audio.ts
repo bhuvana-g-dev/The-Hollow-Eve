@@ -1,4 +1,5 @@
 import { Howl, Howler } from 'howler'
+import { isInterior, type SceneId } from '../core/content'
 
 /**
  * Audio service on Howler. All sounds are generated in code (no audio files),
@@ -90,12 +91,151 @@ function makeSting(): Float32Array {
   return out
 }
 
+/** A far bell: inharmonic partials with a long decay. */
+function makeBell(): Float32Array {
+  const n = Math.floor(RATE * 4.5)
+  const out = new Float32Array(n)
+  const partials = [
+    { f: 196, a: 0.5, d: 0.9 },
+    { f: 392.5, a: 0.3, d: 1.3 },
+    { f: 469, a: 0.25, d: 1.6 },
+    { f: 588, a: 0.15, d: 2.2 },
+    { f: 784, a: 0.1, d: 2.8 },
+  ]
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    let s = 0
+    for (const p of partials) s += Math.sin(2 * Math.PI * p.f * t) * p.a * Math.exp(-t * p.d)
+    out[i] = s * Math.min(1, t * 400) * 0.55
+  }
+  return out
+}
+
+/** One knock: a short damped thud on wood. */
+function knockAt(out: Float32Array, start: number, gain: number) {
+  const len = Math.floor(RATE * 0.18)
+  let lp = 0
+  for (let i = 0; i < len && start + i < out.length; i++) {
+    const t = i / RATE
+    lp += (Math.random() * 2 - 1 - lp) * 0.3
+    out[start + i] += (Math.sin(2 * Math.PI * 110 * t) * 0.7 + lp * 0.6) * Math.exp(-t * 40) * gain
+  }
+}
+
+/** Three knocks and a pause, then the same knocks coming back, fainter, from all around. */
+function makeKnockBack(): Float32Array {
+  const out = new Float32Array(Math.floor(RATE * 5))
+  const beat = Math.floor(RATE * 0.32)
+  const echoes = [0, 1.5, 2.3, 3.1, 3.7]
+  echoes.forEach((sec, k) => {
+    const g = k === 0 ? 0.9 : 0.55 - k * 0.08
+    for (let j = 0; j < 3; j++) knockAt(out, Math.floor(RATE * sec) + j * beat, g)
+  })
+  return out
+}
+
+/** An old telephone bell: two short bursts of a rapid two-tone ring, then silence. Loops. */
+function makePhone(): Float32Array {
+  const n = RATE * 3
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const on = (t < 0.4) || (t > 0.6 && t < 1.0)
+    if (!on) continue
+    const clapper = Math.sin(2 * Math.PI * 20 * t) > 0 ? 1 : 0.6
+    out[i] = (Math.sin(2 * Math.PI * 920 * t) * 0.35 + Math.sin(2 * Math.PI * 1230 * t) * 0.25) * clapper * 0.6
+  }
+  return out
+}
+
+/** A borrowed voice: breath shaped by two moving formants. No words, no samples. */
+function makeVoice(): Float32Array {
+  const n = Math.floor(RATE * 1.8)
+  const out = new Float32Array(n)
+  let a1 = 0, b1 = 0, a2 = 0, b2 = 0
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const src = (Math.random() * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * 140 * t) * 0.4
+    // two resonators (simple state-variable style), formants drifting like slurred vowels
+    const f1 = 500 + 200 * Math.sin(t * 5.1)
+    const f2 = 1400 + 500 * Math.sin(t * 3.3 + 1)
+    const k1 = (2 * Math.PI * f1) / RATE
+    const k2 = (2 * Math.PI * f2) / RATE
+    a1 += k1 * b1; b1 += k1 * (src - a1) - 0.08 * b1
+    a2 += k2 * b2; b2 += k2 * (src - a2) - 0.1 * b2
+    const syll = 0.55 + 0.45 * Math.sin(2 * Math.PI * 3.2 * t)
+    const env = Math.min(1, t * 6) * Math.min(1, (1.8 - t) * 4)
+    out[i] = (a1 * 0.6 + a2 * 0.3) * syll * env * 0.5
+  }
+  return out
+}
+
+/** A small exhale: a lamp snuffed. */
+function makeSnuff(): Float32Array {
+  const n = Math.floor(RATE * 0.9)
+  const out = new Float32Array(n)
+  let lp = 0
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    lp += (Math.random() * 2 - 1 - lp) * 0.12
+    out[i] = lp * Math.sin(Math.PI * Math.min(1, t / 0.9)) * 0.9
+  }
+  return out
+}
+
+/** The low swell when a Listener hears the hero. */
+function makeSwell(): Float32Array {
+  const n = Math.floor(RATE * 1.8)
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const env = Math.sin(Math.PI * (t / 1.8))
+    out[i] = (Math.sin(2 * Math.PI * 41 * t) * 0.6 + Math.sin(2 * Math.PI * 61.5 * t) * 0.3) * env * env * 0.7
+  }
+  return out
+}
+
+/** Striking a match. */
+function makeMatch(): Float32Array {
+  const n = Math.floor(RATE * 0.7)
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const scratch = t < 0.12 ? (Math.random() * 2 - 1) * 0.7 : 0
+    const flare = t > 0.1 ? (Math.random() * 2 - 1) * 0.25 * Math.exp(-(t - 0.1) * 5) : 0
+    out[i] = scratch + flare
+  }
+  return out
+}
+
+/**
+ * The Lamp Song, true version (story.md B14): E E G E D C, ending home.
+ * A music-box voice: bright partials with a quick decay.
+ */
+function makeTune(): Float32Array {
+  const notes = [329.63, 329.63, 392.0, 329.63, 293.66, 261.63]
+  const beat = 0.42
+  const n = Math.floor(RATE * (beat * notes.length + 1.6))
+  const out = new Float32Array(n)
+  notes.forEach((f, k) => {
+    const start = Math.floor(RATE * k * beat)
+    const len = Math.floor(RATE * 1.6)
+    for (let i = 0; i < len && start + i < n; i++) {
+      const t = i / RATE
+      const env = Math.exp(-t * 3.2) * Math.min(1, t * 300)
+      out[start + i] += (Math.sin(2 * Math.PI * f * 2 * t) * 0.5 + Math.sin(2 * Math.PI * f * 4 * t) * 0.18 + Math.sin(2 * Math.PI * f * 6.3 * t) * 0.06) * env * 0.5
+    }
+  })
+  return out
+}
+
 class AudioService {
   private rain?: Howl
   private drone?: Howl
   private stingSound?: Howl
+  private fx: Partial<Record<'bell' | 'knock' | 'phone' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune', Howl>> = {}
   private ready = false
-  private scene: 'room' | 'village' | 'journey' | 'house' = 'room'
+  private scene: SceneId = 'room'
 
   unlock() {
     if (this.ready) return
@@ -105,6 +245,16 @@ class AudioService {
       this.rain = mk(makeRain(), true, 0)
       this.drone = mk(makeDrone(), true, 0)
       this.stingSound = mk(makeSting(), false, 0.7)
+      this.fx = {
+        bell: mk(makeBell(), false, 0.55),
+        knock: mk(makeKnockBack(), false, 0.8),
+        phone: mk(makePhone(), true, 0.5),
+        voice: mk(makeVoice(), false, 0.7),
+        snuff: mk(makeSnuff(), false, 0.6),
+        swell: mk(makeSwell(), false, 0.55),
+        match: mk(makeMatch(), false, 0.5),
+        tune: mk(makeTune(), false, 0.6),
+      }
       this.rain.play()
       this.drone.play()
       this.ready = true
@@ -115,12 +265,13 @@ class AudioService {
     }
   }
 
-  setScene(scene: 'room' | 'village' | 'journey' | 'house') {
+  setScene(scene: SceneId) {
     this.scene = scene
     if (!this.ready) return
+    const indoors = isInterior(scene)
     // On the journey the rain volume follows the weather (setRain), so only the drone is set here.
-    if (scene !== 'journey') this.rain?.fade(this.rain.volume(), scene === 'room' ? 0.28 : scene === 'house' ? 0.12 : 0.45, 1200)
-    this.drone?.fade(this.drone.volume(), scene === 'room' ? 0.1 : scene === 'house' ? 0.3 : 0.22, 1500)
+    if (scene !== 'journey') this.rain?.fade(this.rain.volume(), scene === 'room' ? 0.28 : indoors ? 0.12 : 0.45, 1200)
+    this.drone?.fade(this.drone.volume(), scene === 'room' ? 0.1 : indoors ? 0.3 : 0.22, 1500)
   }
 
   /** Rain loudness for the place the player stands in: 0 is dry, 1 is heavy. */
@@ -131,6 +282,23 @@ class AudioService {
 
   sting() {
     this.stingSound?.play()
+  }
+
+  /** One-shot story sounds (slice 2). Missing or failed sounds are skipped silently. */
+  play(name: 'bell' | 'knock' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune') {
+    try {
+      this.fx[name]?.play()
+    } catch {
+      /* audio must never stop the game */
+    }
+  }
+
+  /** The telephone loops until stopped. */
+  phone(on: boolean) {
+    const p = this.fx.phone
+    if (!p) return
+    if (on && !p.playing()) p.play()
+    if (!on) p.stop()
   }
 
   setMuted(m: boolean) {

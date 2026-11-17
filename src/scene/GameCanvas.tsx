@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { useGame } from '../state/store'
 import { Player } from './Player'
 import { House } from './HouseInterior'
+import { Interior } from './Interiors'
 import { Journey } from './Journey'
 import { Room } from './Room'
 import { Village } from './Village'
@@ -16,7 +17,17 @@ export function GameCanvas() {
       gl={{ antialias: true, powerPreference: 'high-performance', toneMappingExposure: 1.35 }}
     >
       <Player />
-      {scene === 'room' ? <Room /> : scene === 'journey' ? <Journey /> : scene === 'house' ? <House /> : <Village />}
+      {scene === 'room' ? (
+        <Room />
+      ) : scene === 'journey' ? (
+        <Journey />
+      ) : scene === 'house' ? (
+        <House />
+      ) : scene === 'village' ? (
+        <Village />
+      ) : (
+        <Interior scene={scene} />
+      )}
     </Canvas>
   )
 }

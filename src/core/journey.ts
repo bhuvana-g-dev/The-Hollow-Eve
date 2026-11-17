@@ -473,6 +473,16 @@ function streetX(roadId: string, z: number): number {
   return r.pts[0].x
 }
 
+/**
+ * A point just off the edge of a road, for things the hero can reach and touch.
+ * `side` -1 is west of the centre line, +1 east. `off` is metres past the edge.
+ * Only for roads that run north to south (z changes along the whole road).
+ */
+export function roadside(roadId: string, z: number, side: -1 | 1, off: number): Pt {
+  const road = ROADS.find((r) => r.id === roadId)!
+  return { x: streetX(roadId, z) + side * (road.halfWidth + off), z }
+}
+
 const COLORS = ['#6a5f56', '#57514c', '#524c47']
 
 function street(

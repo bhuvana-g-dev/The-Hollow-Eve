@@ -8,14 +8,15 @@
  *
  * Jumps skip the story: earlier tasks are marked done and the items the story would
  * have given you are added, so the target scene behaves as if you walked there.
- * Keyboard: Alt+1 room, Alt+2 journey, Alt+3 village, Alt+4 house (works while the
- * mouse is captured).
+ * Keyboard: Alt+1 room, Alt+2 journey, Alt+3 village, Alt+4 house, Alt+5 the night
+ * (works while the mouse is captured).
  */
 import { useEffect, useState } from 'react'
 import { COMPOSITES, TASKS, WORLD, type SceneId } from '../core/content'
 import { audio } from '../audio/audio'
 import { resetLive } from '../state/live'
 import { useGame } from '../state/store'
+import { stopEncounter } from '../state/encounter'
 
 interface Target {
   scene: SceneId
@@ -30,6 +31,10 @@ const TARGETS: Target[] = [
   { scene: 'journey', label: 'Journey', tasksDone: 3, inventory: ['letter', 'map'] },
   { scene: 'village', label: 'Hollow village', tasksDone: 4, inventory: ['letter', 'map'] },
   { scene: 'house', label: 'House', tasksDone: 5, inventory: ['letter', 'map'] },
+  // Stage 6 starts in the house: read the torn page from the belongings (Tab) to begin.
+  { scene: 'house', label: 'The Night', tasksDone: 6, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
+  // Stage 7 starts in the village after the night (the Lamplighter is not placed by a jump).
+  { scene: 'village', label: 'The Investigation', tasksDone: 7, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
 ]
 
 /** Every flag a finished task implies, following composite flags down to their parts. */
@@ -49,6 +54,7 @@ function flagsForTasks(count: number): Record<string, true> {
 function jump(t: Target) {
   const spawn = WORLD[t.scene].spawn
   resetLive(spawn.x, spawn.z)
+  stopEncounter()
   audio.unlock()
   audio.setScene(t.scene)
   document.exitPointerLock?.()
@@ -61,7 +67,19 @@ function jump(t: Target) {
     target: null,
     caption: null,
     fade: false,
-    fx: { ...s.fx, flickerUntil: 0 },
+    // Story lights that a jump skipped: Silas's lamp went out when the village was explored.
+    fx: {
+      ...s.fx,
+      flickerUntil: 0,
+      lanternOut: false,
+      lightsOut:
+        t.tasksDone >= 7
+          ? ['lit_house_b', 'lit_house_a', 'post_1', 'post_2', 'post_3'] // as if Dorrit's lamp was lost
+          : t.tasksDone >= 5
+            ? ['lit_house_b']
+            : [],
+    },
+    hush: { live: 0, step: 0 },
   }))
 }
 
@@ -97,7 +115,7 @@ export function DevNav() {
         <div style={{ background: '#000c', border: '1px solid #555', padding: 6, marginBottom: 4 }}>
           {TARGETS.map((t, i) => (
             <button
-              key={t.scene}
+              key={t.label}
               onClick={() => jump(t)}
               style={{
                 display: 'block',

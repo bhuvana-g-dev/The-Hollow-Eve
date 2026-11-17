@@ -4,16 +4,20 @@ import * as THREE from 'three'
 import { useGame } from '../state/store'
 import { WORLD, ZONES } from '../core/content'
 import { boxFromCentre, expand, move, segmentEnter } from '../core/collision'
-import { findInteractable, isAvailable } from '../core/flags'
+import { findInteractable, isAvailable, missingSubText, zoneReady } from '../core/flags'
 import { candidatesFor, pickTarget } from '../core/targeting'
 import { HeroAvatar, type Motion, type Rig } from './Hero'
 import { flickerFactor } from './fx'
 import { constrainToRoads, groundY } from '../core/journey'
 import { live, trackTrail } from '../state/live'
+import { encounter } from '../state/encounter'
+import { LAMPLIGHTER } from '../core/walker'
 
 const RADIUS = 0.3
 const WALK = 2.0
 const RUN = 3.6
+/** Creeping (C held) is 40% of walking speed (story.md B14). */
+const CREEP = WALK * 0.4
 const SENS = 0.0025
 const MIN_PITCH = -0.15
 const MAX_PITCH = 1.1
@@ -24,6 +28,10 @@ const CAM = {
   village: { dist: 3.8, look: 1.4, ceiling: 99, lantern: 9 },
   journey: { dist: 3.0, look: 1.55, ceiling: 999, lantern: 12 },
   house: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
+  // Stage 7 interiors: the same room size as the Keeper's House.
+  school: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
+  reeve: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
+  hallam: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
 } as const
 
 /** Reused every frame so the road constraint allocates nothing. */
@@ -57,6 +65,8 @@ export function Player() {
   const lantern = useRef<THREE.PointLight>(null!)
   const rig = useRef<Rig>({ lArm: null, rArm: null, lLeg: null, rLeg: null })
   const motion = useRef<Motion>({ moving: false, running: false })
+  /** The zone whose missing sub-objective was last announced, so it is said once per visit. */
+  const nagged = useRef<string | null>(null)
 
   const world = WORLD[sceneId]
   const boxes = useMemo(
@@ -70,11 +80,15 @@ export function Player() {
   )
   const cands = useMemo(() => candidatesFor(sceneId), [sceneId])
 
+  const spawnNonce = useGame((s) => s.spawnNonce)
   useEffect(() => {
-    const sp = WORLD[sceneId].spawn
-    const dev = sceneId === 'journey' ? window.__journeyStart : undefined // set only in dev builds
+    // A one-time override (leaving the house at night, or a soft fail) wins over the scene's spawn.
+    const override = useGame.getState().spawnOverride
+    const sp = override ?? WORLD[sceneId].spawn
+    const dev = !override && sceneId === 'journey' ? window.__journeyStart : undefined // set only in dev builds
     Object.assign(body.current, { x: dev?.x ?? sp.x, z: dev?.z ?? sp.z, heading: sp.yaw, yaw: sp.yaw, pitch: sceneId === 'journey' ? 0.16 : 0.35 })
-  }, [sceneId])
+    if (override) useGame.setState({ spawnOverride: null })
+  }, [sceneId, spawnNonce])
 
   useEffect(() => {
     const el = gl.domElement
@@ -151,6 +165,7 @@ export function Player() {
     const cam = CAM[sceneId]
     let moving = false
     let running = false
+    let creeping = false
 
     if (canMove) {
       const k = keys.current
@@ -160,11 +175,13 @@ export function Player() {
       if (k.has('KeyS') || k.has('ArrowDown')) f -= 1
       if (k.has('KeyD') || k.has('ArrowRight')) r += 1
       if (k.has('KeyA') || k.has('ArrowLeft')) r -= 1
+      // Hush (story.md B14): hold C to creep. Creeping overrides running.
+      creeping = k.has('KeyC')
       if (f !== 0 || r !== 0) {
         moving = true
-        running = k.has('ShiftLeft') || k.has('ShiftRight')
+        running = !creeping && (k.has('ShiftLeft') || k.has('ShiftRight'))
         const len = Math.hypot(f, r)
-        const step = (running ? RUN : WALK) * dt
+        const step = (creeping ? CREEP : running ? RUN : WALK) * dt
         const sin = Math.sin(b.yaw)
         const cos = Math.cos(b.yaw)
         const dx = ((-sin * f + cos * r) / len) * step
@@ -172,6 +189,18 @@ export function Player() {
         const p = move(b, dx, dz, RADIUS, boxes, world.bounds)
         b.x = p.x
         b.z = p.z
+        // Never overlap the Lamplighter: she is solid. (She also never steps closer than 2.5 m.)
+        if (encounter.active && sceneId === 'village') {
+          const w = encounter.walker
+          const ox = b.x - w.x
+          const oz = b.z - w.z
+          const od = Math.hypot(ox, oz)
+          const minD = RADIUS + LAMPLIGHTER.radius
+          if (od < minD && od > 1e-6) {
+            b.x = w.x + (ox / od) * minD
+            b.z = w.z + (oz / od) * minD
+          }
+        }
         // On the journey only roads can be walked. Everything else is forest or water.
         if (sceneId === 'journey' && constrainToRoads(b.x, b.z, roadFix)) {
           b.x = roadFix.x
@@ -180,15 +209,43 @@ export function Player() {
         const want = Math.atan2(-dx, -dz)
         b.heading += angleDelta(b.heading, want) * Math.min(1, dt * 12)
       }
+      let blockedIn: string | null = null
       for (const z of ZONES) {
         if (z.scene !== sceneId || g.flags[z.flag]) continue
-        if (Math.hypot(b.x - z.x, b.z - z.z) < z.r) g.setFlag(z.flag)
+        if (Math.hypot(b.x - z.x, b.z - z.z) >= z.r) continue
+        if (zoneReady(z, g.flags)) {
+          g.setFlag(z.flag)
+        } else {
+          // A step's zone waits for its mandatory sub-objectives (story.md B10). Say once what is missing.
+          blockedIn = z.flag
+          if (nagged.current !== z.flag) {
+            nagged.current = z.flag
+            const missing = missingSubText(z.flag, g.flags)
+            if (missing) g.say(`Not yet: ${missing.toLowerCase()}.`) // DRAFT wording
+          }
+        }
       }
+      if (blockedIn === null) nagged.current = null
+    }
+
+    // How loud the hero is this frame, and whether the lamp is hooded (B14). Read by the Listeners.
+    live.noise = !moving ? 'still' : creeping ? 'creep' : running ? 'sprint' : 'walk'
+    live.hooded = canMove && keys.current.has('KeyQ') && g.inventory.includes('hoodlamp')
+
+    // Strike a match: hold R for 3 s while the lantern is out (B14).
+    if (g.fx.lanternOut && canMove && keys.current.has('KeyR')) {
+      live.relight = Math.min(1, live.relight + dt / 3)
+      if (live.relight >= 1) {
+        live.relight = 0
+        g.relight()
+      }
+    } else {
+      live.relight = 0
     }
 
     // walking animation
     b.amp += ((moving ? 1 : 0) - b.amp) * Math.min(1, dt * 8)
-    if (moving) b.phase += dt * (running ? 11 : 7.5)
+    if (moving) b.phase += dt * (running ? 11 : creeping ? 4.5 : 7.5)
     motion.current.moving = moving
     motion.current.running = running
     const swing = Math.sin(b.phase) * b.amp
@@ -206,7 +263,9 @@ export function Player() {
     root.current.rotation.y = b.heading
 
     // lantern light, flickers with the room lamp during reactions
-    lantern.current.intensity = cam.lantern * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceMotion)
+    // Out: no light until relit. Hooded: a dim glow (Q, with the hooded lamp).
+    const lampK = g.fx.lanternOut ? 0 : live.hooded ? 0.3 : 1
+    lantern.current.intensity = cam.lantern * lampK * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceMotion)
 
     // follow camera, pulled in when a wall or tall object is in the way
     const horiz = cam.dist * Math.cos(b.pitch)

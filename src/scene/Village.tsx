@@ -8,6 +8,7 @@ import { GlowMat } from './Glow'
 import { Marker } from './Marker'
 import { Rain } from './Rain'
 import { Shadow } from './Shadow'
+import { Lamplighter } from './Lamplighter'
 
 // Grey-teal dusk fog, like the reference. Bright enough to read shapes at distance.
 const FOG = '#41504f'
@@ -115,7 +116,20 @@ function Window({ x, y, z, lit, ry = 0, broken = false }: { x: number; y: number
 }
 
 /** A wooden house with a porch. Its front faces the road. Fits inside its collision box. */
-export function House({ p, lit, ry: facing, light = true }: { p: Prop; lit: boolean; ry?: number; light?: boolean }) {
+export function House({
+  p,
+  lit,
+  ry: facing,
+  light = true,
+  door = '#7a6a58',
+}: {
+  p: Prop
+  lit: boolean
+  ry?: number
+  light?: boolean
+  /** Front door colour. The Hallams' house has a green door (story.md B4). */
+  door?: string
+}) {
   const porch = 1.6
   const bodyD = p.d - porch
   const front = p.d / 2 - porch
@@ -150,7 +164,7 @@ export function House({ p, lit, ry: facing, light = true }: { p: Prop; lit: bool
       {/* front: door and windows */}
       <mesh position={[0, 1.3, front + 0.03]} raycast={noRay}>
         <boxGeometry args={[1.0, 2.0, 0.08]} />
-        <meshStandardMaterial map={tex('boards', 0.5, 1)} color="#7a6a58" roughness={1} />
+        <meshStandardMaterial map={tex('boards', 0.5, 1)} color={door} roughness={1} />
       </mesh>
       <Window x={-hw * 0.55} y={1.75} z={front + 0.04} lit={lit} />
       <Window x={hw * 0.55} y={1.75} z={front + 0.04} lit={lit} broken={!lit && brokenSide} />
@@ -470,8 +484,27 @@ function Key() {
   )
 }
 
+/** The bell on the well (stage 6). Ringing it draws the Lamplighter to the well. */
+function WellBell() {
+  const p = INTERACT_POS.well_bell
+  return (
+    <group position={[p.x, 0, p.z - 0.85]}>
+      <mesh position={[0, 1.55, 0]} raycast={noRay}>
+        <boxGeometry args={[0.06, 0.4, 0.06]} />
+        <meshStandardMaterial color="#3a2e22" roughness={1} />
+      </mesh>
+      <mesh position={[0, 1.3, 0]} raycast={noRay}>
+        <cylinderGeometry args={[0.08, 0.16, 0.22, 12, 1, true]} />
+        <meshStandardMaterial color="#6a5a40" metalness={0.7} roughness={0.45} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  )
+}
+
 export function Village() {
   const lightsOut = useGame((s) => s.fx.lightsOut)
+  // Stage 6: the village at midnight, after the hero leaves the house (story.md B12).
+  const night = useGame((s) => !!s.flags.n_out)
   const props = WORLD.village.props
   const d = useDressing()
   const mud = tex('mud', 22, 22)
@@ -479,11 +512,12 @@ export function Village() {
 
   return (
     <>
-      <color attach="background" args={[FOG]} />
-      <fog attach="fog" args={[FOG, 5, 50]} />
-      <hemisphereLight args={['#a9bcb8', '#3a3024', 1.5]} />
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[-12, 20, -18]} color="#b8cad0" intensity={1.0} />
+      <color attach="background" args={[night ? '#1c2524' : FOG]} />
+      <fog attach="fog" args={[night ? '#1c2524' : FOG, 4, night ? 34 : 50]} />
+      {/* Changing intensities only: the number of lights stays the same, so no shader recompiles. */}
+      <hemisphereLight args={['#a9bcb8', '#3a3024', night ? 0.55 : 1.5]} />
+      <ambientLight intensity={night ? 0.08 : 0.25} />
+      <directionalLight position={[-12, 20, -18]} color="#b8cad0" intensity={night ? 0.25 : 1.0} />
 
       {/* ground and the muddy road */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -6]} raycast={noRay}>
@@ -510,7 +544,14 @@ export function Village() {
         if (p.id === 'well') return <Well key={p.id} p={p} />
         if (p.id === 'cart') return <Cart key={p.id} p={p} />
         if (p.id.startsWith('house') || p.id.startsWith('lit_') || p.id.startsWith('dark_')) {
-          return <House key={p.id} p={p} lit={LIT_HOUSES.includes(p.id) && !lightsOut.includes(p.id)} />
+          return (
+            <House
+              key={p.id}
+              p={p}
+              lit={LIT_HOUSES.includes(p.id) && !lightsOut.includes(p.id)}
+              door={p.id === 'lit_house_c' ? '#2f5a3a' : undefined}
+            />
+          )
         }
         return null // trees, fences and posts are batched below
       })}
@@ -545,12 +586,18 @@ export function Village() {
             </mesh>
             <mesh raycast={noRay}>
               <boxGeometry args={[0.2, 0.28, 0.2]} />
-              <meshStandardMaterial color="#ffd48a" emissive="#ffaa44" emissiveIntensity={2.2} toneMapped={false} />
+              {lightsOut.includes(p.id) ? (
+                <meshStandardMaterial color="#0c1112" roughness={0.3} metalness={0.5} />
+              ) : (
+                <meshStandardMaterial color="#ffd48a" emissive="#ffaa44" emissiveIntensity={2.2} toneMapped={false} />
+              )}
             </mesh>
           </group>
         )
       })}
 
+      <WellBell />
+      <Lamplighter />
       <Key />
       <Rain />
       <Shadow />

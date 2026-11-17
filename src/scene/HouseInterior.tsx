@@ -22,7 +22,7 @@ const D = B.maxZ - B.minZ
 const CX = (B.minX + B.maxX) / 2
 const CZ = (B.minZ + B.maxZ) / 2
 
-function Wall({ pos, rot, len }: { pos: [number, number, number]; rot: number; len: number }) {
+export function Wall({ pos, rot, len }: { pos: [number, number, number]; rot: number; len: number }) {
   return (
     <group position={pos} rotation={[0, rot, 0]}>
       <mesh position={[0, H / 2, 0]} raycast={noRay}>
@@ -37,7 +37,7 @@ function Wall({ pos, rot, len }: { pos: [number, number, number]; rot: number; l
   )
 }
 
-function Chair({ x, z, ry }: { x: number; z: number; ry: number }) {
+export function Chair({ x, z, ry }: { x: number; z: number; ry: number }) {
   return (
     <group position={[x, 0, z]} rotation={[0, ry, 0]}>
       <mesh position={[0, 0.45, 0]} raycast={noRay}>
@@ -72,6 +72,7 @@ export function House() {
   const hearth = byId('h_hearth')
   const bed = byId('h_bed')
   const clue = INTERACT_POS.clue_pick
+  const phone = INTERACT_POS.h_phone
 
   useFrame(() => {
     const { fx, reduceMotion } = useGame.getState()
@@ -184,11 +185,24 @@ export function House() {
           <planeGeometry args={[1.2, 0.9]} />
           <meshBasicMaterial color="#050505" />
         </mesh>
-        {flags.h_hearth && (
+        {flags.h_hearth && !flags.i_stone && (
           <mesh position={[0, 0.06, hearth.d / 2 + 0.3]} raycast={noRay}>
             <boxGeometry args={[0.8, 0.04, 0.4]} />
             <meshStandardMaterial color="#2a2826" roughness={1} />
           </mesh>
+        )}
+        {/* stage 7: the hearth stone has turned aside on a stair going down */}
+        {flags.i_stone && (
+          <>
+            <mesh position={[0, 0.012, hearth.d / 2 + 0.35]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
+              <planeGeometry args={[0.9, 0.6]} />
+              <meshBasicMaterial color="#000" />
+            </mesh>
+            <mesh position={[0.75, 0.06, hearth.d / 2 + 0.45]} rotation={[0, 0.7, 0]} raycast={noRay}>
+              <boxGeometry args={[0.9, 0.1, 0.6]} />
+              <meshStandardMaterial map={tex('stone', 0.6, 0.4)} roughness={1} />
+            </mesh>
+          </>
         )}
       </group>
 
@@ -213,6 +227,22 @@ export function House() {
           </mesh>
         </group>
       )}
+
+      {/* the black telephone on the cabinet (stage 6). Its cord hangs loose: it is not plugged in. */}
+      <group position={[phone.x, cabinet.h, cabinet.z + 0.12]}>
+        <mesh position={[0, 0.06, 0]} raycast={noRay}>
+          <boxGeometry args={[0.22, 0.12, 0.18]} />
+          <meshStandardMaterial color="#0d0d0e" roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 0.15, 0]} rotation={[0, 0, Math.PI / 2]} raycast={noRay}>
+          <cylinderGeometry args={[0.025, 0.025, 0.26, 8]} />
+          <meshStandardMaterial color="#0d0d0e" roughness={0.35} />
+        </mesh>
+        <mesh position={[0.08, -0.4, 0.1]} raycast={noRay}>
+          <cylinderGeometry args={[0.006, 0.006, 0.8, 4]} />
+          <meshStandardMaterial color="#111" />
+        </mesh>
+      </group>
 
       <Shadow />
       <Marker />

@@ -1,4 +1,4 @@
-import { COMPOSITES, INTERACTABLES, TASKS, type InteractDef, type Task } from './content'
+import { COMPOSITES, INTERACTABLES, TASKS, type InteractDef, type Task, type Zone } from './content'
 
 export type Flags = Readonly<Record<string, true>>
 
@@ -50,7 +50,31 @@ export interface InteractResult {
   setFlag?: string
   give?: string
   consume?: string
-  opens?: 'letter' | 'map'
+  opens?: InteractDef['opens']
+  doc?: string
+  fx?: InteractDef['fx']
+}
+
+/**
+ * Whether a zone may fire: its flag is not set yet and every flag it requires is set.
+ * Plain loop, no allocation, so the controller can call it every frame.
+ */
+export function zoneReady(zone: Zone, flags: Flags): boolean {
+  if (flags[zone.flag]) return false
+  const req = zone.requires
+  if (req) for (let i = 0; i < req.length; i++) if (!flags[req[i]]) return false
+  return true
+}
+
+/** Text of the first mandatory sub-objective still missing for a step, for a caption. */
+export function missingSubText(stepFlag: string, flags: Flags): string | null {
+  for (const t of TASKS) {
+    for (const s of t.steps) {
+      if (s.flag !== stepFlag || !s.subs) continue
+      for (const sub of s.subs) if (!sub.optional && !flags[sub.flag]) return sub.text
+    }
+  }
+  return null
 }
 
 /** Whether an interactable currently offers a prompt. */
@@ -77,6 +101,8 @@ export function resolveInteraction(
     give: def.give,
     consume: def.consume,
     opens: def.opens,
+    doc: def.doc,
+    fx: def.fx,
   }
 }
 

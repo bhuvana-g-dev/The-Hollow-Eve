@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../state/store'
 import { groundY } from '../core/journey'
-import { WORLD } from '../core/content'
+import { WORLD, isInterior } from '../core/content'
 
 const DISTANCE = 9
 const LIFETIME_MS = 6000
@@ -29,8 +29,9 @@ export function Shadow() {
     let sx = camera.position.x - fwd.x * DISTANCE
     let sz = camera.position.z - fwd.z * DISTANCE
     // Indoors the figure must stay inside the walls.
-    if (useGame.getState().scene === 'house') {
-      const b = WORLD.house.bounds
+    const scene = useGame.getState().scene
+    if (isInterior(scene)) {
+      const b = WORLD[scene].bounds
       sx = Math.min(b.maxX - 0.6, Math.max(b.minX + 0.6, sx))
       sz = Math.min(b.maxZ - 0.6, Math.max(b.minZ + 0.6, sz))
     }

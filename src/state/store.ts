@@ -1,11 +1,16 @@
 import { create } from 'zustand'
-import { COMPOSITES, ITEMS, REACTIONS, WORLD, type Fx, type SceneId } from '../core/content'
+import { COMPOSITES, ITEMS, REACTIONS, STONE_WRONG, WORLD, checkStone, type Fx, type SceneId } from '../core/content'
+import { findDocument } from '../core/documents'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { audio } from '../audio/audio'
 import { resetLive } from './live'
+import { encounter, restartEncounter, startEncounter, stopEncounter } from './encounter'
+
+/** Where the hero stands after leaving the house at night, facing the street (stage 6). */
+const HOUSE_STEP = { x: 0, z: -21.5, yaw: Math.PI }
 
 export type Phase = 'loading' | 'title' | 'warning' | 'start' | 'playing' | 'ended'
-export type Modal = 'none' | 'inventory' | 'letter' | 'map'
+export type Modal = 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo'
 export type Hero = 'girl' | 'boy'
 
 interface FxState {
@@ -14,6 +19,15 @@ interface FxState {
   lightsOut: string[]
   doorOpen: boolean
   thunderAt: number
+  /** The hero's lantern is out until relit with a match (slice 2). */
+  lanternOut: boolean
+}
+
+/** The "Hush." line and its strike ticks (story.md B14). Changes only on a strike or a recovery step. */
+export interface HushHud {
+  live: number
+  /** How far the oldest tick has faded, 0..4. */
+  step: number
 }
 
 interface GameState {
@@ -22,6 +36,8 @@ interface GameState {
   flags: Flags
   inventory: string[]
   modal: Modal
+  /** Document shown by the reader when modal is 'doc' (src/core/documents.ts). */
+  docId: string | null
   letterSide: 'front' | 'back'
   locked: boolean
   target: string | null
@@ -32,6 +48,15 @@ interface GameState {
   reduceMotion: boolean
   fx: FxState
   hero: Hero
+  /** Where the hero appears on the next scene entry or respawn, instead of the scene's spawn. */
+  spawnOverride: { x: number; z: number; yaw: number } | null
+  /** Bumped to make the player re-read its spawn in the same scene (soft fail). */
+  spawnNonce: number
+  hush: HushHud
+  /** The first-strike hint has been shown in this stage. */
+  hushHinted: boolean
+  /** The stage named on the "To be continued" card. */
+  endNext: string
 
   setHero: (h: Hero) => void
   begin: () => void
@@ -44,11 +69,25 @@ interface GameState {
   setFlag: (flag: string) => void
   interact: (id: string) => void
   openModal: (m: Modal) => void
+  openDoc: (id: string) => void
   closeModal: () => void
   flipLetter: () => void
   travel: () => void
   enterVillage: () => void
   enterHouse: () => void
+  /** Leave the house for the village at night (stage 6). */
+  exitHouse: () => void
+  /** A Listener heard the hero: update the HUD, play the swell, show the hint once. */
+  onStrike: (live: number) => void
+  setHushHud: (h: HushHud) => void
+  /** Three live strikes, or "Answer" in stages 8 and 9: lantern out, back to a safe point, round restarts. */
+  softFail: () => void
+  /** Strike a match (R held for 3 s). */
+  relight: () => void
+  /** Fade into another scene, standing at `spawn` if given. */
+  enterScene: (scene: SceneId, spawn?: { x: number; z: number; yaw: number }) => void
+  /** The hearth stone: try three names in order (stage 7). */
+  tryStone: (order: readonly string[]) => void
   togglePanel: () => void
   toggleMute: () => void
   restart: () => void
@@ -57,10 +96,31 @@ interface GameState {
 const prefersReduced =
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-const initialFx = (): FxState => ({ flickerUntil: 0, shadowNonce: 0, lightsOut: [], doorOpen: false, thunderAt: 0 })
+const initialFx = (): FxState => ({
+  flickerUntil: 0,
+  shadowNonce: 0,
+  lightsOut: [],
+  doorOpen: false,
+  thunderAt: 0,
+  lanternOut: false,
+})
 
 let captionId = 0
 let captionTimer: ReturnType<typeof setTimeout> | undefined
+
+/** Delayed story effects. Cleared on restart so nothing from an old run fires in a new one. */
+const pending = new Set<ReturnType<typeof setTimeout>>()
+function later(ms: number, fn: () => void) {
+  const h = setTimeout(() => {
+    pending.delete(h)
+    fn()
+  }, ms)
+  pending.add(h)
+}
+function clearPending() {
+  for (const h of pending) clearTimeout(h)
+  pending.clear()
+}
 
 export const useGame = create<GameState>((set, get) => {
   /** Run the world reactions for a Fx list. */
@@ -92,10 +152,63 @@ export const useGame = create<GameState>((set, get) => {
           setTimeout(() => get().enterHouse(), fx.afterMs)
           break
         case 'end':
-          setTimeout(() => {
-            set({ phase: 'ended' })
+          later(fx.afterMs, () => {
+            stopEncounter()
+            set({ phase: 'ended', endNext: fx.next })
             document.exitPointerLock?.()
-          }, fx.afterMs)
+          })
+          break
+        // ---- slice 2
+        case 'bell':
+        case 'knock':
+        case 'voice':
+        case 'snuff':
+          audio.play(fx.kind)
+          break
+        case 'phone':
+          audio.phone(true)
+          later(fx.ms, () => {
+            const f = get().flags
+            // Answered in time: the answer's own reaction finishes the step.
+            if (f.n_phone || f.n_answered) return
+            audio.phone(false)
+            get().say('The line goes dead. The cord is not plugged in.') // B12
+            get().setFlag('n_phone')
+          })
+          break
+        case 'phoneStop':
+          audio.phone(false)
+          break
+        case 'say':
+          if (fx.afterMs) later(fx.afterMs, () => get().say(fx.text))
+          else get().say(fx.text)
+          break
+        case 'setFlag':
+          if (fx.afterMs) later(fx.afterMs, () => get().setFlag(fx.flag))
+          else get().setFlag(fx.flag)
+          break
+        case 'lanternOut':
+          set((s) => ({ fx: { ...s.fx, lanternOut: true } }))
+          break
+        case 'exitHouse':
+          later(fx.afterMs, () => get().exitHouse())
+          break
+        case 'spawnWalker':
+          startEncounter(!!get().flags.n_answered)
+          set({ hush: { live: 0, step: 0 }, hushHinted: false })
+          break
+        case 'enterScene':
+          later(fx.afterMs, () => get().enterScene(fx.scene, fx.spawn))
+          break
+        case 'tune':
+          audio.play('tune')
+          break
+        case 'decoy':
+          if (encounter.active) {
+            encounter.decoy = true
+            encounter.decoyX = fx.x
+            encounter.decoyZ = fx.z
+          }
           break
       }
     }
@@ -107,6 +220,7 @@ export const useGame = create<GameState>((set, get) => {
     flags: {},
     inventory: [],
     modal: 'none',
+    docId: null,
     letterSide: 'front',
     locked: false,
     target: null,
@@ -117,6 +231,11 @@ export const useGame = create<GameState>((set, get) => {
     reduceMotion: !!prefersReduced,
     fx: initialFx(),
     hero: 'girl',
+    spawnOverride: null,
+    spawnNonce: 0,
+    hush: { live: 0, step: 0 },
+    hushHinted: false,
+    endNext: '',
 
     setHero: (h) => set({ hero: h }),
     acceptWarning: () => set({ phase: 'start' }),
@@ -168,16 +287,35 @@ export const useGame = create<GameState>((set, get) => {
         get().say(r.text)
       }
       if (r.consume) set((s) => ({ inventory: s.inventory.filter((i) => i !== r.consume) }))
+      // Any interaction is a one-off noise a nearby Listener can hear (story.md B14).
+      if (encounter.active) encounter.burst = true
       if (r.setFlag) get().setFlag(r.setFlag)
+      if (r.fx) runFx(r.fx)
       if (r.opens) get().openModal(r.opens)
+      else if (r.doc) get().openDoc(r.doc)
     },
 
     openModal: (m) => {
       document.exitPointerLock?.()
       set({ modal: m, letterSide: 'front' })
       if (m === 'letter') get().setFlag('read_letter')
+      // Journey Section 1: checking the route outdoors (story.md B10).
+      if (m === 'map' && get().scene === 'journey') get().setFlag('j1_map')
     },
-    closeModal: () => set({ modal: 'none' }),
+
+    openDoc: (id) => {
+      document.exitPointerLock?.()
+      set({ modal: 'doc', docId: id })
+    },
+    closeModal: () => {
+      const { modal, docId } = get()
+      set({ modal: 'none' })
+      // A document can mark itself read when it is put down (the torn page sets n_read).
+      if (modal === 'doc' && docId) {
+        const flag = findDocument(docId)?.readFlag
+        if (flag) get().setFlag(flag)
+      }
+    },
 
     flipLetter: () => {
       const side = get().letterSide === 'front' ? 'back' : 'front'
@@ -216,6 +354,77 @@ export const useGame = create<GameState>((set, get) => {
         setTimeout(() => set({ fade: false }), 400)
       }, 1400)
     },
+
+    // Stage 6: out through the front door into the village at night.
+    exitHouse: () => {
+      set({ fade: true, modal: 'none' })
+      later(1400, () => {
+        resetLive(HOUSE_STEP.x, HOUSE_STEP.z)
+        set({ scene: 'village', target: null, spawnOverride: HOUSE_STEP, fx: { ...get().fx, flickerUntil: 0 } })
+        audio.setScene('village')
+        later(400, () => set({ fade: false }))
+      })
+    },
+
+    onStrike: (live) => {
+      audio.play('swell')
+      set({ hush: { live, step: 0 } })
+      if (!get().hushHinted) {
+        set({ hushHinted: true })
+        get().say('Stand still. Or hold C to creep.') // B14 hint, shown at the first strike
+      }
+    },
+
+    setHushHud: (h) => {
+      const cur = get().hush
+      if (cur.live !== h.live || cur.step !== h.step) set({ hush: h })
+    },
+
+    softFail: () => {
+      // The street walks you home (B12). Nothing is lost: flags and items stay.
+      set({ fade: true })
+      later(900, () => {
+        restartEncounter()
+        resetLive(HOUSE_STEP.x, HOUSE_STEP.z)
+        set((s) => ({
+          spawnOverride: HOUSE_STEP,
+          spawnNonce: s.spawnNonce + 1,
+          hush: { live: 0, step: 0 },
+          fx: { ...s.fx, lanternOut: true },
+        }))
+        get().say('The street walks you home.') // B12
+        later(400, () => set({ fade: false }))
+      })
+    },
+
+    enterScene: (scene, spawn) => {
+      if (get().fade) return // already on the way somewhere
+      set({ fade: true, modal: 'none' })
+      later(1100, () => {
+        const sp = spawn ?? WORLD[scene].spawn
+        resetLive(sp.x, sp.z)
+        set({ scene, target: null, spawnOverride: spawn ?? null, fx: { ...get().fx, flickerUntil: 0 } })
+        audio.setScene(scene)
+        later(400, () => set({ fade: false }))
+      })
+    },
+
+    tryStone: (order) => {
+      if (checkStone(order)) {
+        set({ modal: 'none' })
+        get().setFlag('i_stone')
+      } else {
+        runFx(STONE_WRONG)
+      }
+    },
+
+    relight: () => {
+      if (!get().fx.lanternOut) return
+      if (!get().inventory.includes('matches')) return
+      audio.play('match')
+      set((s) => ({ fx: { ...s.fx, lanternOut: false } }))
+    },
+
     togglePanel: () => set((s) => ({ panelOpen: !s.panelOpen })),
 
     toggleMute: () => {
@@ -225,14 +434,21 @@ export const useGame = create<GameState>((set, get) => {
     },
 
     restart: () => {
+      clearPending()
+      stopEncounter()
+      audio.phone(false)
       audio.setScene('room')
       resetLive()
       set({
+        spawnOverride: null,
+        hush: { live: 0, step: 0 },
+        hushHinted: false,
         phase: 'playing',
         scene: 'room',
         flags: {},
         inventory: [],
         modal: 'none',
+        docId: null,
         target: null,
         caption: null,
         fade: false,

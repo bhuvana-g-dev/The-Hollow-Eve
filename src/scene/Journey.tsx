@@ -26,6 +26,8 @@ import { live } from '../state/live'
 import { useGame } from '../state/store'
 import { tex } from './textures'
 import { Shadow } from './Shadow'
+import { JourneyProps } from './JourneyProps'
+import { Marker } from './Marker'
 import { Batch, House, at, deadTree, noRay, rng, seg } from './Village'
 
 /**
@@ -666,6 +668,8 @@ export function Journey() {
       <JourneyRain />
       <Weather hemi={hemi} />
       <Shadow />
+      <JourneyProps />
+      <Marker />
     </>
   )
 }

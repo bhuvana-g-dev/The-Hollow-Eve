@@ -41,6 +41,9 @@ export function StartScreen() {
           <li><kbd>W A S D</kbd> move</li>
           <li><kbd>Mouse</kbd> camera</li>
           <li><kbd>Shift</kbd> run</li>
+          <li><kbd>C</kbd> creep (hold)</li>
+          <li><kbd>Q</kbd> hood the lamp (hold)</li>
+          <li><kbd>R</kbd> strike a match (hold)</li>
           <li><kbd>E</kbd> interact</li>
           <li><kbd>Tab</kbd> belongings</li>
           <li><kbd>M</kbd> map</li>
@@ -76,12 +79,13 @@ export function PausePrompt() {
 export function EndCard() {
   const phase = useGame((s) => s.phase)
   const restart = useGame((s) => s.restart)
+  const next = useGame((s) => s.endNext)
   if (phase !== 'ended') return null
   return (
     <div className="screen dark">
       <Paper seed={77} className="sheet narrow" label="To be continued">
         <h1 className="blood title big">To be continued</h1>
-        <p className="blood">Stage 6: The Night</p>
+        <p className="blood">{next}</p>
         <button className="btn" onClick={restart} autoFocus>Play again</button>
       </Paper>
     </div>

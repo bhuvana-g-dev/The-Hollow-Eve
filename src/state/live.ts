@@ -17,6 +17,12 @@ export const live = {
   trail: [] as number[],
   /** Bumps whenever a point is added to the trail. */
   trailVersion: 0,
+  /** How loud the hero is this frame (story.md B14). */
+  noise: 'still' as 'still' | 'creep' | 'walk' | 'sprint',
+  /** The lamp is hooded (Q held, with the hooded lamp). */
+  hooded: false,
+  /** 0..1 progress of striking a match to relight the lantern (R held). */
+  relight: 0,
 }
 
 const TRAIL_STEP = 5

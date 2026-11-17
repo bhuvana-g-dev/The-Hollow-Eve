@@ -185,6 +185,36 @@ body,
   color: var(--blood-dark);
 }
 
+/* Sub-objectives under the current journey step (story.md B10). Smaller, still blood. */
+.subs {
+  list-style: none;
+  margin: 4px 0 2px 32px;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.sub {
+  font-size: 1.35rem;
+  line-height: 1.1;
+}
+
+.sub::before {
+  content: '- ';
+}
+
+.sub.done .text {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--blood-dark);
+  color: var(--blood-dark);
+}
+
+.sub .opt {
+  font-size: 1.1rem;
+  opacity: 0.85;
+}
+
 .hint {
   margin-top: 16px;
   padding-top: 8px;
@@ -401,12 +431,34 @@ kbd {
 
 .letter-text {
   min-height: 190px;
+  max-height: 64vh;
+  overflow-y: auto;
   padding: 10px 6px;
 }
 
 .letter-text p {
+  font-size: 1.7rem;
+  line-height: 1.12;
+  margin: 2px 0;
+}
+
+.stone-slots {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  margin: 10px 0 4px;
+  padding: 0;
+  list-style: decimal inside;
+  font-size: 1.8rem;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+}
+
+.title.small-title {
   font-size: 2rem;
-  line-height: 1.15;
+  margin: 0 0 4px;
 }
 
 .map {
@@ -484,6 +536,63 @@ kbd {
 /* While the mouse turns the camera there is no pointer, so the ghost hides. */
 .ghost.aim {
   opacity: 0 !important;
+}
+
+/* "Hush." and its strike ticks (story.md B14): quiet, lower left of centre, blood ink. */
+.hush {
+  position: absolute;
+  left: 30%;
+  bottom: 20%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 2.1rem;
+  color: #e05a5a;
+  text-shadow: 0 0 6px #000, 0 0 2px #000;
+  opacity: 0;
+  transition: opacity 0.6s ease-out 2s; /* fades 2 s after the last strike is forgiven */
+}
+
+.hush.on {
+  opacity: 0.7;
+  transition: opacity 0.25s ease-out;
+}
+
+.hush.still,
+.hush.still.on {
+  transition: none;
+}
+
+.hush .ticks {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.hush .ticks i {
+  display: block;
+  width: 4px;
+  height: 24px;
+  background: #b51e1e;
+  border-radius: 2px 1px 3px 1px;
+  transform: rotate(8deg);
+  box-shadow: 0 0 3px #000;
+  transition: opacity 0.8s linear;
+}
+
+.hush.still .ticks i {
+  transition: none;
+}
+
+.lantern-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 8%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  background: rgba(8, 0, 0, 0.55);
+  color: #e0b0a0;
+  font-size: 1.5rem;
+  filter: none;
 }
 
 .cam-hint {

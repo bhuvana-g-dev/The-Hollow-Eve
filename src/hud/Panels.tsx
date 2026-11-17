@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
-import { ITEMS, LETTER } from '../core/content'
+import { useEffect, useRef, useState } from 'react'
+import { ITEMS, LETTER, STONE } from '../core/content'
+import { findDocument } from '../core/documents'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
 
@@ -15,6 +16,7 @@ function useEscapeToClose() {
 export function InventoryModal() {
   const inventory = useGame((s) => s.inventory)
   const openModal = useGame((s) => s.openModal)
+  const openDoc = useGame((s) => s.openDoc)
   const { ref, close } = useEscapeToClose()
   return (
     <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Inventory">
@@ -30,6 +32,7 @@ export function InventoryModal() {
               </div>
               {id === 'letter' && <button className="btn" onClick={() => openModal('letter')}>Read</button>}
               {id === 'map' && <button className="btn" onClick={() => openModal('map')}>Open</button>}
+              {ITEMS[id].doc && <button className="btn" onClick={() => openDoc(ITEMS[id].doc!)}>Read</button>}
             </li>
           ))}
         </ul>
@@ -55,6 +58,74 @@ export function LetterModal() {
         <div className="row">
           <button className="btn" onClick={flip}>{side === 'front' ? 'Turn it over' : 'Turn it back'}</button>
           <button className="btn" onClick={close}>Put it away <kbd>Esc</kbd></button>
+        </div>
+      </Paper>
+    </div>
+  )
+}
+
+/** Reader for notes, boards and pages found in the world (N1). Torn paper, blood ink. */
+export function DocModal() {
+  const docId = useGame((s) => s.docId)
+  const { ref, close } = useEscapeToClose()
+  const doc = docId ? findDocument(docId) : undefined
+  if (!doc) return null
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label={doc.title}>
+      <Paper seed={404 + doc.id.length * 13} className="sheet letter">
+        <h2 className="blood title small-title">{doc.title}</h2>
+        <div className="letter-text doc-text">
+          {doc.lines.map((l, i) => (
+            <p key={i} className="blood">{l || '\u00a0'}</p>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn" onClick={close}>Put it down <kbd>Esc</kbd></button>
+        </div>
+      </Paper>
+    </div>
+  )
+}
+
+/**
+ * The hearth stone (story.md B12, N12): choose three names in order and turn the stone.
+ * The answer is in Dorrit's register. A wrong order only makes the stone shudder.
+ */
+export function ComboModal() {
+  const tryStone = useGame((s) => s.tryStone)
+  const { ref, close } = useEscapeToClose()
+  const [order, setOrder] = useState<string[]>([])
+  const pick = (n: string) => setOrder((o) => (o.includes(n) || o.length >= 3 ? o : [...o, n]))
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="The hearth stone">
+      <Paper seed={505} className="sheet narrow">
+        <h2 className="blood title small-title">The hearth stone</h2>
+        <p className="blood">Three names are cut into the stone. It turns for three names, in an order.</p>
+        <ol className="stone-slots blood" aria-label="Chosen order">
+          {[0, 1, 2].map((i) => (
+            <li key={i}>{order[i] ?? '\u2014'}</li>
+          ))}
+        </ol>
+        <div className="row">
+          {STONE.names.map((n) => (
+            <button key={n} className="btn" onClick={() => pick(n)} disabled={order.includes(n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+        <div className="row">
+          <button className="btn" onClick={() => setOrder([])}>Start again</button>
+          <button
+            className="btn danger"
+            disabled={order.length < 3}
+            onClick={() => {
+              tryStone(order)
+              setOrder([])
+            }}
+          >
+            Turn the stone
+          </button>
+          <button className="btn" onClick={close}>Leave it <kbd>Esc</kbd></button>
         </div>
       </Paper>
     </div>

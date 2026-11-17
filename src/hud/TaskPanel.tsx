@@ -59,11 +59,29 @@ export function TaskPanel() {
         <ul className="steps">
           {task.steps.map((s, i) => {
             const done = view.doneSteps[i]
+            // Sub-objectives are shown only under the first step that is not done (story.md B10).
+            const showSubs = !done && s.subs && i === view.doneSteps.indexOf(false)
             return (
-              <li key={s.flag} className={`blood step ${done ? 'done' : ''}`}>
-                <span className="box" aria-hidden="true">{done ? '✕' : ''}</span>
-                <span className="text">{s.text}</span>
-                <span className="sr-only">{done ? ' (done)' : ' (not done)'}</span>
+              <li key={s.flag} className={`blood step-wrap`}>
+                <div className={`step ${done ? 'done' : ''}`}>
+                  <span className="box" aria-hidden="true">{done ? '✕' : ''}</span>
+                  <span className="text">{s.text}</span>
+                  <span className="sr-only">{done ? ' (done)' : ' (not done)'}</span>
+                </div>
+                {showSubs && (
+                  <ul className="subs">
+                    {s.subs!.map((sub) => {
+                      const subDone = !!flags[sub.flag]
+                      return (
+                        <li key={sub.flag} className={`sub ${subDone ? 'done' : ''} ${sub.optional ? 'optional' : ''}`}>
+                          <span className="text">{sub.text}</span>
+                          {sub.optional && <span className="opt"> (if you wish)</span>}
+                          <span className="sr-only">{subDone ? ' (done)' : ' (not done)'}</span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                )}
               </li>
             )
           })}

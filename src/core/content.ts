@@ -5,16 +5,36 @@
  * This file is pure data. It must not import React, three or the DOM.
  */
 
-import { BOUNDS as JOURNEY_BOUNDS, HOUSES as JOURNEY_HOUSES, SPAWN as JOURNEY_SPAWN, STEP_ZONES } from './journey'
+import {
+  BOUNDS as JOURNEY_BOUNDS,
+  HOUSES as JOURNEY_HOUSES,
+  SPAWN as JOURNEY_SPAWN,
+  STEP_ZONES,
+  groundY,
+  roadside,
+} from './journey'
 
-export type SceneId = 'room' | 'village' | 'journey' | 'house'
+export type SceneId = 'room' | 'village' | 'journey' | 'house' | 'school' | 'reeve' | 'hallam'
+
+/** One-room interiors entered from the village (stage 5 house, stage 7 houses). */
+export const INTERIORS: readonly SceneId[] = ['house', 'school', 'reeve', 'hallam']
+export const isInterior = (s: SceneId) => INTERIORS.includes(s)
 
 // ---------------------------------------------------------------- tasks
+
+/** A smaller objective shown under its step. Mandatory ones must be done before the step can complete. */
+export interface SubStep {
+  text: string
+  flag: string
+  optional?: boolean
+}
 
 export interface Step {
   text: string
   /** Flag that marks this step as done. */
   flag: string
+  /** Sub-objectives (story.md B10). The step's zone only fires once every mandatory one is set. */
+  subs?: SubStep[]
 }
 
 export interface Task {
@@ -65,14 +85,59 @@ export const TASKS: Task[] = [
     brief: 'Follow the route on the map.', // DRAFT
     hint: 'A wrong turn leads nowhere. Check the map.', // DRAFT
     // Stages and their descriptions are the owner's outline (story.md, Journey).
+    // Sub-objectives are story.md Part B10 (approved). Slice 1 lists only the subs whose
+    // mechanics exist. Section 4's look-trigger, the river planks and the hill hush come later.
     steps: [
-      { text: 'Leave the house', flag: 'j_leave' }, // DRAFT wording
-      { text: 'Walk through the first village', flag: 'j_village1' }, // DRAFT wording
-      { text: 'Follow the forest road', flag: 'j_forest' }, // DRAFT wording
-      { text: 'Pass through the second village', flag: 'j_village2' }, // DRAFT wording
+      {
+        text: 'Leave the house', // DRAFT wording
+        flag: 'j_leave',
+        subs: [
+          { text: 'Shut the garden gate', flag: 'j1_door' }, // B10 Section 1 (gate: the door is out of reach of the road)
+          { text: 'Look at the small footprints', flag: 'j1_prints' }, // B10 Section 1
+          { text: 'Check the route on the map', flag: 'j1_map' }, // B10 Section 1
+        ],
+      },
+      {
+        text: 'Walk through the first village', // DRAFT wording
+        flag: 'j_village1',
+        subs: [
+          { text: 'Read the notice board', flag: 'j2_board' }, // B10 Section 2
+          { text: 'Take the matches', flag: 'j2_matches' }, // B10 Section 2
+          { text: 'Listen to the wind chime', flag: 'j2_chime', optional: true },
+          { text: 'Speak to the old man', flag: 'j2_man', optional: true },
+          { text: 'Follow the side lane', flag: 'j2_lane', optional: true },
+        ],
+      },
+      {
+        text: 'Follow the forest road', // DRAFT wording
+        flag: 'j_forest',
+        subs: [
+          { text: 'Take the hooded lamp', flag: 'j3_lamp' }, // B10 Section 3
+          { text: 'Follow the small prints', flag: 'j3_trail' }, // B10 Section 3
+          { text: 'Find who is knocking', flag: 'j3_knock' }, // B10 Section 3
+          { text: 'Search the hollow', flag: 'j3_slate', optional: true },
+        ],
+      },
+      {
+        text: 'Pass through the second village', // DRAFT wording
+        flag: 'j_village2',
+        subs: [
+          { text: 'Read the note in the lit window', flag: 'j4_note' }, // B10 Section 4
+          { text: 'Take the photograph', flag: 'j4_photo', optional: true },
+          { text: 'Listen at the other lit window', flag: 'j4_hum', optional: true },
+        ],
+      },
       { text: 'Cross the old wooden bridge', flag: 'j_river' }, // DRAFT wording
       { text: 'Climb the hill path', flag: 'j_hill' }, // DRAFT wording
-      { text: 'Reach the hidden village', flag: 'j_arrive' }, // DRAFT wording
+      {
+        text: 'Reach the hidden village', // DRAFT wording
+        flag: 'j_arrive',
+        subs: [
+          { text: 'Read the gate board', flag: 'j7_gate' }, // B10 Section 7
+          { text: 'Light the gate lamp', flag: 'j7_lamp' }, // B10 Section 7
+          { text: 'Look at the line across the road', flag: 'j7_ash', optional: true },
+        ],
+      },
     ],
   },
   {
@@ -98,6 +163,33 @@ export const TASKS: Task[] = [
       { text: 'Find a clue', flag: 'found_clue' }, // DRAFT wording
     ],
   },
+  {
+    // Stage 6 (story.md B12, approved).
+    id: 'task7',
+    title: 'The Night',
+    brief: 'Do not answer.',
+    hint: 'The lamps are people.',
+    steps: [
+      { text: 'Read the torn page', flag: 'n_read' },
+      { text: 'Let the telephone ring out', flag: 'n_phone' },
+      { text: 'Leave the house', flag: 'n_out' },
+      { text: 'Look in the lit windows', flag: 'n_windows' },
+      { text: 'Keep the lamps lit', flag: 'n_survive' },
+    ],
+  },
+  {
+    // Stage 7 (story.md B12, approved).
+    id: 'task8',
+    title: 'The Investigation',
+    brief: 'Learn what happened.',
+    hint: 'Every house tells it differently.',
+    steps: [
+      { text: 'Search the Schoolhouse', flag: 'i_school' },
+      { text: "Search the Reeve's house", flag: 'i_reeve' },
+      { text: 'Go into the house with the green door', flag: 'i_hallam' },
+      { text: 'Open the way under the hearth', flag: 'i_stone' },
+    ],
+  },
 ]
 
 /** A composite flag becomes true once all of its parts are true. */
@@ -112,6 +204,12 @@ export const COMPOSITES: Record<string, string[]> = {
   task5_done: ['explored_village', 'found_house', 'door_unlocked'],
   searched_house: ['h_cabinet', 'h_table', 'h_hearth'],
   task6_done: ['entered_house', 'searched_house', 'found_clue'],
+  n_windows: ['n_win_a', 'n_win_c'],
+  task7_done: ['n_read', 'n_phone', 'n_out', 'n_windows', 'n_survive'],
+  i_school: ['s_slate', 's_register', 's_desk'],
+  i_reeve: ['r_ledger', 'r_box', 'r_portrait'],
+  i_hallam: ['c_box', 'c_drawing', 'c_ines'],
+  task8_done: ['i_school', 'i_reeve', 'i_hallam', 'i_stone'],
 }
 
 /** Flags that are set by UI or triggers rather than by an interactable. */
@@ -134,6 +232,17 @@ export const UI_FLAGS = [
   'j_river',
   'j_hill',
   'j_arrive',
+  // Journey slice 1: set by opening the map outdoors, and by a trail zone.
+  'j1_map',
+  'j3_trail',
+  // Stage 6: set by closing the torn page, the telephone timer or reaction, and the Lamplighter.
+  'n_read',
+  'n_phone',
+  'n_lamp_a_out',
+  'dorrit_saved',
+  'n_survive',
+  // Stage 7: set by the hearth-stone panel when the order is right.
+  'i_stone',
 ]
 
 // ------------------------------------------------------ world reactions
@@ -145,11 +254,41 @@ export type Fx =
   | { kind: 'openDoor' }
   | { kind: 'sting' }
   | { kind: 'thunder' }
-  | { kind: 'end'; afterMs: number }
+  /** The "To be continued" card. `next` names the stage that is not built yet. */
+  | { kind: 'end'; afterMs: number; next: string }
   /** Leave the journey and enter the village scene. */
   | { kind: 'arrive'; afterMs: number }
   /** Leave the village and enter the abandoned house (stage 5). */
   | { kind: 'enterHouse'; afterMs: number }
+  // ---- slice 2 (story.md B16 N5)
+  /** A single far bell toll. */
+  | { kind: 'bell' }
+  /** Knocks coming back from every side (the Answer repeating, R1). */
+  | { kind: 'knock' }
+  /** The telephone rings. If nobody answers within `ms`, it rings out and sets n_phone. */
+  | { kind: 'phone'; ms: number }
+  | { kind: 'phoneStop' }
+  /** A borrowed voice (a murmur; the words are the caption). */
+  | { kind: 'voice' }
+  /** A small exhale: a lamp snuffed. */
+  | { kind: 'snuff' }
+  /** Show a caption, optionally after a delay. */
+  | { kind: 'say'; text: string; afterMs?: number }
+  /** Set a flag (and run its reactions), optionally after a delay. */
+  | { kind: 'setFlag'; flag: string; afterMs?: number }
+  /** The hero's lantern goes out until relit with a match. */
+  | { kind: 'lanternOut' }
+  /** Leave the house for the village at night, in front of the house's door (stage 6). */
+  | { kind: 'exitHouse'; afterMs: number }
+  /** The Lamplighter walks (stage 6). */
+  | { kind: 'spawnWalker' }
+  /** A decoy noise the Lamplighter hears at (x, z). Never a strike. */
+  | { kind: 'decoy'; x: number; z: number }
+  // ---- slice 3
+  /** Fade into another scene, optionally standing at `spawn` (doors between the village and the houses). */
+  | { kind: 'enterScene'; scene: SceneId; afterMs: number; spawn?: { x: number; z: number; yaw: number } }
+  /** The Lamp Song, true version (story.md B14), on a music box. */
+  | { kind: 'tune' }
 
 /**
  * What the world does when a flag is set for the first time.
@@ -169,6 +308,19 @@ export const REACTIONS: Record<string, Fx[]> = {
   j_village2: [{ kind: 'lightOut', id: 'v2_w_528' }, { kind: 'shadow' }],
   j_river: [{ kind: 'thunder' }],
   j_hill: [{ kind: 'flicker', ms: 1400 }, { kind: 'sting' }],
+  // Journey sub-objectives (story.md B10). The bell and the knock-back arrived in slice 2.
+  j1_door: [{ kind: 'lightOut', id: 'home_house' }, { kind: 'flicker', ms: 900 }, { kind: 'bell' }], // the windows go dark, one far bell
+  j1_prints: [{ kind: 'sting' }],
+  j1_map: [{ kind: 'flicker', ms: 500 }],
+  j2_board: [{ kind: 'lightOut', id: 'v1_w_244' }, { kind: 'lightOut', id: 'v1_e_244' }], // lights ahead go out
+  j2_matches: [{ kind: 'sting' }],
+  j3_lamp: [{ kind: 'flicker', ms: 500 }], // the light steadies
+  j3_trail: [{ kind: 'thunder' }],
+  j3_knock: [{ kind: 'knock' }, { kind: 'flicker', ms: 1600 }], // the knock comes back from every side
+  j4_note: [{ kind: 'flicker', ms: 700 }],
+  j4_photo: [{ kind: 'sting' }],
+  j7_gate: [{ kind: 'sting' }],
+  j7_lamp: [{ kind: 'flicker', ms: 1200 }, { kind: 'bell' }], // far below, a bell tolls once
   task4_done: [{ kind: 'sting' }, { kind: 'thunder' }, { kind: 'arrive', afterMs: 3000 }],
   task5_done: [
     { kind: 'openDoor' },
@@ -178,12 +330,74 @@ export const REACTIONS: Record<string, Fx[]> = {
   ],
   // The house. DRAFT: reactions are the implementation's choice from the existing effects.
   searched_house: [{ kind: 'lightOut', id: 'house_lamp' }, { kind: 'shadow' }],
-  task6_done: [
-    { kind: 'sting' },
-    { kind: 'thunder' },
-    { kind: 'flicker', ms: 1500 },
-    { kind: 'end', afterMs: 3500 },
+  // Owner-approved change: the old `end` (the "To be continued" card) is replaced by the
+  // Stage 6 opening. The torn page opens in the reader when it is picked up (clue_pick).
+  // The end card now follows task7_done, so the old ending can never run here.
+  task6_done: [{ kind: 'sting' }, { kind: 'thunder' }, { kind: 'flicker', ms: 1500 }],
+
+  // ---- Stage 6, The Night (story.md B12)
+  n_read: [{ kind: 'phone', ms: 12000 }],
+  n_answered: [
+    { kind: 'phoneStop' },
+    { kind: 'voice' },
+    { kind: 'say', text: '"\u2592\u2592\u2592\u2592. Come to the door, I\'m cold."' }, // B12; the false name is a smear
+    { kind: 'lanternOut' },
+    { kind: 'say', text: 'It heard you. Hush.', afterMs: 3600 }, // B14
+    { kind: 'setFlag', flag: 'n_phone', afterMs: 3600 },
   ],
+  n_phone: [{ kind: 'phoneStop' }, { kind: 'flicker', ms: 600 }],
+  n_out: [{ kind: 'thunder' }, { kind: 'exitHouse', afterMs: 1200 }],
+  n_win_a: [{ kind: 'flicker', ms: 500 }],
+  n_win_c: [{ kind: 'flicker', ms: 500 }],
+  n_windows: [
+    { kind: 'bell' },
+    // The street lamps die from the south (B12).
+    { kind: 'lightOut', id: 'post_1' },
+    { kind: 'lightOut', id: 'post_2' },
+    { kind: 'lightOut', id: 'post_3' },
+    { kind: 'spawnWalker' },
+  ],
+  n_lamp_a_out: [{ kind: 'snuff' }, { kind: 'lightOut', id: 'lit_house_a' }],
+  n_survive: [
+    { kind: 'thunder' },
+    { kind: 'flicker', ms: 1200 },
+    { kind: 'say', text: 'Across the square, a bolt draws back.', afterMs: 1500 }, // DRAFT (B12: the green door's bolt)
+  ],
+  // Stage 7 starts here: the green door has opened (B12 transition).
+  task7_done: [{ kind: 'sting' }, { kind: 'say', text: 'The green door stands open.', afterMs: 4200 }], // DRAFT
+
+  // ---- Stage 7, The Investigation (story.md B12)
+  s_register: [{ kind: 'bell' }],
+  s_slate: [{ kind: 'flicker', ms: 500 }],
+  s_desk: [{ kind: 'flicker', ms: 500 }],
+  r_ledger: [{ kind: 'sting' }, { kind: 'flicker', ms: 900 }], // the window glass cracks across
+  r_box: [{ kind: 'flicker', ms: 600 }],
+  r_portrait: [{ kind: 'flicker', ms: 600 }],
+  c_box: [{ kind: 'flicker', ms: 500 }], // the tune itself plays on every opening (hallam_box fx)
+  c_drawing: [{ kind: 'flicker', ms: 500 }],
+  c_ines: [{ kind: 'flicker', ms: 400 }], // her lamp flares
+  i_school: [{ kind: 'bell' }],
+  i_reeve: [{ kind: 'bell' }],
+  i_hallam: [{ kind: 'bell' }],
+  i_stone: [{ kind: 'thunder' }, { kind: 'sting' }, { kind: 'say', text: 'The stone grinds aside. A stair goes down. Far below, a child is counting.', afterMs: 600 }], // B12
+  task8_done: [{ kind: 'end', afterMs: 6000, next: 'Stage 8: The Underground' }],
+}
+
+/** Shown when the hearth stone is turned in the wrong order (B12). */
+export const STONE_WRONG: Fx[] = [
+  { kind: 'flicker', ms: 2500 },
+  { kind: 'say', text: 'The stone shudders, and stops.' }, // DRAFT
+]
+
+/** The hearth puzzle (B12): three names, in the order Oriel claimed them (Dorrit's register). */
+export const STONE = {
+  /** Shown to the player, in this order (not the answer's order). */
+  names: ['Hallam', 'Pell', 'Varley'] as const,
+  answer: ['Pell', 'Varley', 'Hallam'] as const,
+}
+
+export function checkStone(order: readonly string[]): boolean {
+  return order.length === STONE.answer.length && order.every((n, i) => n === STONE.answer[i])
 }
 
 // ----------------------------------------------------------------- items
@@ -192,6 +406,8 @@ export interface ItemDef {
   id: string
   name: string
   description: string
+  /** A document (src/core/documents.ts) the item can be read as, from the belongings. */
+  doc?: string
 }
 
 export const ITEMS: Record<string, ItemDef> = {
@@ -207,19 +423,60 @@ export const ITEMS: Record<string, ItemDef> = {
   },
   key: {
     id: 'key',
-    name: 'Rusty key', // DRAFT
-    description: 'A rusty key.', // DRAFT
+    name: 'Rusty key',
+    description: "A rusty key on a wet string. The tag reads: KEEPER'S HOUSE.", // story.md B17
   },
+  // Journey items (story.md B10, B17).
+  matches: { id: 'matches', name: 'Matches', description: "A box of matches from the chandler's step." },
+  hoodlamp: { id: 'hoodlamp', name: 'Hooded lamp', description: 'An old tin lamp with a hood that can close over the flame.' },
+  photo: { id: 'photo', name: 'Photograph', description: 'Two women and a baby beside a well.', doc: 'photo_back' },
   clue: {
     id: 'clue',
     name: 'Torn page', // DRAFT
     description: 'A torn page. Most of the writing is gone.', // DRAFT
+    doc: 'torn_page',
   },
 }
 
+/** The letter (story.md B15, approved). */
 export const LETTER = {
-  front: ['Please come to the village.', '', '- Grandmother'], // DRAFT wording
-  back: ['A faded mark is drawn here.', 'It looks like a place on a map.'], // DRAFT wording
+  front: [
+    'Hollow Eve',
+    '',
+    'My little lamp,',
+    '',
+    'I have put this where you would find it.',
+    'I am sorry to have been a stranger for twelve years.',
+    '',
+    'Please come to the village.',
+    'Take the road on the old map, the one with the lamps.',
+    'Come slowly. Do not take the short way,',
+    'even if someone offers it.',
+    '',
+    'There is something there that is yours,',
+    'and something that is mine,',
+    'and I cannot carry either alone any longer.',
+    '',
+    'The key will be waiting where the road ends.',
+    'The house is the last one.',
+    'I will tell you the rest when you are inside.',
+    '',
+    'You were always braver than you thought.',
+    '',
+    '- Grandmother',
+  ],
+  back: [
+    'A faded mark is drawn here.',
+    'It looks like a place on a map.',
+    '',
+    'The bottom edge is torn.',
+    'Something is missing.',
+    '',
+    'In block capitals, smudged, as if for someone',
+    'who reads slowly:',
+    'FOR MY LITTLE LAMP.',
+    'THE HOUSE WITH THE LAMP ON THE STEP.',
+  ],
 }
 
 // --------------------------------------------------------- interactables
@@ -238,8 +495,12 @@ export interface InteractDef {
   hiddenWhen?: string
   /** Only available after this flag is set. */
   shownWhen?: string
-  /** Panel opened right after a successful pickup. */
-  opens?: 'letter' | 'map'
+  /** Panel opened right after a successful pickup (or use: 'combo' is the hearth stone). */
+  opens?: 'letter' | 'map' | 'combo'
+  /** A document (src/core/documents.ts) opened in the reader after a successful interaction. */
+  doc?: string
+  /** Effects run on every successful use (not only the first), e.g. ringing a bell. */
+  fx?: Fx[]
 }
 
 export const INTERACTABLES: InteractDef[] = [
@@ -313,7 +574,7 @@ export const INTERACTABLES: InteractDef[] = [
     id: 'house_cabinet',
     scene: 'house',
     label: 'Search the cabinet', // DRAFT
-    text: 'Broken plates and dust.', // DRAFT
+    text: 'Plates, every one split down the middle. Nothing fell. They cracked all at once.', // story.md B9 (shortened for a caption)
     setFlag: 'h_cabinet',
     hiddenWhen: 'h_cabinet',
   },
@@ -321,7 +582,7 @@ export const INTERACTABLES: InteractDef[] = [
     id: 'house_table',
     scene: 'house',
     label: 'Search the table', // DRAFT
-    text: 'Two chairs. One cup, still full.', // DRAFT
+    text: 'Two chairs. One cup, still full. It is warm.', // story.md B9
     setFlag: 'h_table',
     hiddenWhen: 'h_table',
   },
@@ -329,7 +590,7 @@ export const INTERACTABLES: InteractDef[] = [
     id: 'house_hearth',
     scene: 'house',
     label: 'Search the hearth', // DRAFT
-    text: 'The ashes are cold.', // DRAFT
+    text: 'The ashes are cold. The stones behind them are warm, and the floor is scraped in a curve.', // story.md B9
     setFlag: 'h_hearth',
     hiddenWhen: 'h_hearth',
   },
@@ -339,10 +600,347 @@ export const INTERACTABLES: InteractDef[] = [
     label: 'Pick up the torn page', // DRAFT
     setFlag: 'found_clue',
     give: 'clue',
+    doc: 'torn_page', // opens in the reader; closing it sets n_read (Stage 6)
     shownWhen: 'searched_house',
     hiddenWhen: 'found_clue',
   },
+
+  // ---- Stage 6, The Night (story.md B12)
+  {
+    id: 'h_phone',
+    scene: 'house',
+    label: 'Answer the telephone', // B12, B14: the word "Answer" is always on the prompt
+    setFlag: 'n_answered',
+    shownWhen: 'n_read',
+    hiddenWhen: 'n_phone',
+  },
+  {
+    id: 'house_exit',
+    scene: 'house',
+    label: 'Leave the house',
+    setFlag: 'n_out',
+    shownWhen: 'n_phone',
+    hiddenWhen: 'n_out',
+  },
+  {
+    id: 'n_win_a',
+    scene: 'village',
+    label: 'Look in the window',
+    text: 'A card on the door: D. PELL. She is breathing. The glass fogs and clears.', // B15
+    setFlag: 'n_win_a',
+    shownWhen: 'n_out',
+    hiddenWhen: 'n_win_a',
+  },
+  {
+    id: 'n_win_c',
+    scene: 'village',
+    label: 'Look in the window',
+    text: 'A card on the door: I. HALLAM. Her hand moves toward the lamp, and stops.', // B15
+    setFlag: 'n_win_c',
+    shownWhen: 'n_out',
+    hiddenWhen: 'n_win_c',
+  },
+  {
+    // Repeatable: a soft fail restarts the round, so the bell must always be ringable.
+    id: 'well_bell',
+    scene: 'village',
+    label: 'Ring the well bell',
+    text: 'The bell rings out over the square.', // DRAFT
+    fx: [{ kind: 'bell' }, { kind: 'decoy', x: 0, z: 1 }],
+    shownWhen: 'n_windows',
+    hiddenWhen: 'n_survive',
+  },
+
+  // ---- Stage 7, The Investigation (story.md B12). Doors from the village, after the night.
+  {
+    id: 'school_door',
+    scene: 'village',
+    label: 'Go into the Schoolhouse',
+    fx: [{ kind: 'enterScene', scene: 'school', afterMs: 0 }],
+    shownWhen: 'n_survive',
+  },
+  {
+    id: 'reeve_door',
+    scene: 'village',
+    label: "Go into the Reeve's house",
+    fx: [{ kind: 'enterScene', scene: 'reeve', afterMs: 0 }],
+    shownWhen: 'n_survive',
+  },
+  {
+    id: 'hallam_door',
+    scene: 'village',
+    label: 'Go in through the green door',
+    fx: [{ kind: 'enterScene', scene: 'hallam', afterMs: 0 }],
+    shownWhen: 'n_survive',
+  },
+  {
+    id: 'keeper_door',
+    scene: 'village',
+    label: "Go into the Keeper's House",
+    fx: [{ kind: 'enterScene', scene: 'house', afterMs: 0 }],
+    shownWhen: 'n_survive',
+    hiddenWhen: 'i_stone',
+  },
+  {
+    // B12: if the hero examines the well, it calls the false name once. No "Answer" prompt: nothing is lost.
+    id: 'well_look',
+    scene: 'village',
+    label: 'Look into the well',
+    text: 'From far below, a voice calls a name. It is not yours.', // DRAFT (B12)
+    fx: [{ kind: 'voice' }],
+    shownWhen: 'n_survive',
+  },
+  // Ways back out of each house, to the street in front of its door.
+  {
+    id: 'school_exit',
+    scene: 'school',
+    label: 'Go back outside',
+    fx: [{ kind: 'enterScene', scene: 'village', afterMs: 0, spawn: { x: -5.6, z: 12, yaw: -Math.PI / 2 } }],
+  },
+  {
+    id: 'reeve_exit',
+    scene: 'reeve',
+    label: 'Go back outside',
+    fx: [{ kind: 'enterScene', scene: 'village', afterMs: 0, spawn: { x: -5.6, z: -2, yaw: -Math.PI / 2 } }],
+  },
+  {
+    id: 'hallam_exit',
+    scene: 'hallam',
+    label: 'Go back outside',
+    fx: [{ kind: 'enterScene', scene: 'village', afterMs: 0, spawn: { x: 5.6, z: -16, yaw: Math.PI / 2 } }],
+  },
+  {
+    id: 'keeper_exit',
+    scene: 'house',
+    label: 'Go back outside',
+    fx: [{ kind: 'enterScene', scene: 'village', afterMs: 0, spawn: { x: 0, z: -21.5, yaw: Math.PI } }],
+    shownWhen: 'n_survive',
+    hiddenWhen: 'i_stone',
+  },
+  // The Schoolhouse (house A): Dorrit Pell's room.
+  {
+    id: 'school_slate',
+    scene: 'school',
+    label: 'Read the slate',
+    setFlag: 's_slate',
+    doc: 'rhyme',
+  },
+  {
+    id: 'school_register',
+    scene: 'school',
+    label: 'Read the register',
+    setFlag: 's_register',
+    doc: 'register',
+  },
+  {
+    id: 'school_desk',
+    scene: 'school',
+    label: 'Open the attendance book',
+    text: '31 October 2002. A list of children, and one line: all present, none answered.', // B12
+    setFlag: 's_desk',
+  },
+  // The Reeve's house (house B): Silas Varley's study.
+  {
+    id: 'reeve_ledger',
+    scene: 'reeve',
+    label: 'Read the ledger',
+    setFlag: 'r_ledger',
+    doc: 'ledger',
+  },
+  {
+    id: 'reeve_box',
+    scene: 'reeve',
+    label: 'Open the Lot box',
+    setFlag: 'r_box',
+    doc: 'lot_box',
+  },
+  {
+    id: 'reeve_portrait',
+    scene: 'reeve',
+    label: 'Look at the portraits',
+    text: 'Josiah Varley. Beside him, a photograph: Marta Varley, Lamplighter of Hollowdene, 1999.', // B12
+    setFlag: 'r_portrait',
+  },
+  // The house with the green door (house C): the Hallams.
+  {
+    id: 'hallam_box',
+    scene: 'hallam',
+    label: 'Open the music box',
+    text: 'It plays a tune you know. You hum along without choosing to.', // B12
+    setFlag: 'c_box',
+    fx: [{ kind: 'tune' }],
+  },
+  {
+    id: 'hallam_drawing',
+    scene: 'hallam',
+    label: 'Open the sketchbook',
+    setFlag: 'c_drawing',
+    doc: 'sketchbook',
+  },
+  {
+    id: 'hallam_ines',
+    scene: 'hallam',
+    label: 'Take her hand',
+    text: 'It is warm. Her lips move: "little". The lamp flares. Nothing more.', // B12
+    setFlag: 'c_ines',
+  },
+  // The Keeper's House again: the hearth stone (B12 hearth puzzle).
+  {
+    id: 'house_stone',
+    scene: 'house',
+    label: 'Turn the hearth stone',
+    opens: 'combo',
+    shownWhen: 'n_survive',
+    hiddenWhen: 'i_stone',
+  },
+
+  // ---- The journey (story.md B10). Labels follow B10's "What the player does".
+  // Section 1, leaving home
+  {
+    id: 'j1_door',
+    scene: 'journey',
+    label: 'Shut the garden gate',
+    text: 'The latch drops. Behind you the windows go dark.', // DRAFT (B10 reaction as a caption)
+    setFlag: 'j1_door',
+    hiddenWhen: 'j1_door',
+  },
+  {
+    id: 'j1_prints',
+    scene: 'journey',
+    label: 'Look at the small footprints',
+    text: 'Small. Bare. They start at the lamp I lit, go to the door, come back to the lamp, and stop.', // B10
+    setFlag: 'j1_prints',
+    hiddenWhen: 'j1_prints',
+  },
+  // Section 2, Tallow Green
+  {
+    id: 'j2_board',
+    scene: 'journey',
+    label: 'Read the notice board',
+    setFlag: 'j2_board',
+    doc: 'board',
+  },
+  {
+    id: 'j2_matches',
+    scene: 'journey',
+    label: 'Take the matches',
+    setFlag: 'j2_matches',
+    give: 'matches',
+    hiddenWhen: 'j2_matches',
+  },
+  {
+    id: 'j2_chime',
+    scene: 'journey',
+    label: 'Listen to the wind chime',
+    text: 'Gran used to hum this. She never said what it was.', // B10
+    setFlag: 'j2_chime',
+    hiddenWhen: 'j2_chime',
+  },
+  {
+    id: 'j2_man',
+    scene: 'journey',
+    label: 'Speak to the old man',
+    text: "Don't answer if you're called after the last lamp. And keep quiet on the hill.", // B10
+    setFlag: 'j2_man',
+    hiddenWhen: 'j2_man',
+  },
+  {
+    id: 'j2_shrine',
+    scene: 'journey',
+    label: 'Look at the shrine',
+    text: 'One lamp jar. Very faintly, a voice calls a name. It is not yours.', // B10
+    setFlag: 'j2_lane',
+    hiddenWhen: 'j2_lane',
+  },
+  // Section 3, the forest road
+  {
+    id: 'j3_lamp',
+    scene: 'journey',
+    label: 'Take the hooded lamp',
+    setFlag: 'j3_lamp',
+    give: 'hoodlamp',
+    hiddenWhen: 'j3_lamp',
+  },
+  {
+    id: 'j3_tree',
+    scene: 'journey',
+    label: 'Knock on the hollow tree',
+    text: 'The knock comes back. From every side.', // DRAFT (B10 event as a caption)
+    setFlag: 'j3_knock',
+    hiddenWhen: 'j3_knock',
+  },
+  {
+    id: 'j3_hollow',
+    scene: 'journey',
+    label: 'Search the hollow',
+    setFlag: 'j3_slate',
+    doc: 'slate',
+    shownWhen: 'j3_knock',
+    hiddenWhen: 'j3_slate',
+  },
+  // Section 4, Dunmere
+  {
+    id: 'j4_window',
+    scene: 'journey',
+    label: 'Read the note in the window',
+    setFlag: 'j4_note',
+    doc: 'wynne_note',
+  },
+  {
+    id: 'j4_photo',
+    scene: 'journey',
+    label: 'Take the photograph',
+    setFlag: 'j4_photo',
+    give: 'photo',
+    doc: 'photo_back',
+    shownWhen: 'j4_note',
+    hiddenWhen: 'j4_photo',
+  },
+  {
+    id: 'j4_listen',
+    scene: 'journey',
+    label: 'Listen at the window',
+    text: 'A woman hums a tune you know, with the last note wrong. She does not turn.', // B10
+    setFlag: 'j4_hum',
+    hiddenWhen: 'j4_hum',
+  },
+  // Section 7, the gate of Hollowdene
+  {
+    id: 'j7_gate',
+    scene: 'journey',
+    label: 'Read the gate board',
+    setFlag: 'j7_gate',
+    doc: 'gate_board',
+  },
+  {
+    id: 'j7_lamp',
+    scene: 'journey',
+    label: 'Light the gate lamp',
+    text: 'The wick catches. Far below, a bell tolls once.', // DRAFT (B10 reaction as a caption)
+    setFlag: 'j7_lamp',
+    requires: { item: 'matches', refusal: 'You need something to light it.' }, // DRAFT refusal
+    shownWhen: 'j7_gate',
+    hiddenWhen: 'j7_lamp',
+  },
+  {
+    id: 'j7_ash',
+    scene: 'journey',
+    label: 'Look at the line across the road',
+    text: 'Ash, laid across the road and broken by footprints.', // B10
+    setFlag: 'j7_ash',
+    hiddenWhen: 'j7_ash',
+  },
 ]
+
+/** Mandatory sub-objectives of a step (B10). Its zone only fires once all of them are set. */
+export function requiredSubs(stepFlag: string): string[] {
+  for (const t of TASKS) {
+    for (const s of t.steps) {
+      if (s.flag === stepFlag) return (s.subs ?? []).filter((x) => !x.optional).map((x) => x.flag)
+    }
+  }
+  return []
+}
 
 // ----------------------------------------------------------------- zones
 
@@ -352,6 +950,8 @@ export interface Zone {
   x: number
   z: number
   r: number
+  /** Flags that must all be set before this zone fires (story.md B10, N3). */
+  requires?: string[]
 }
 
 export const ZONES: Zone[] = [
@@ -360,7 +960,12 @@ export const ZONES: Zone[] = [
   { flag: 'zone_road', scene: 'village', x: 8, z: -12, r: 6 },
   { flag: 'found_house', scene: 'village', x: 0, z: -18, r: 5 },
   { flag: 'entered_house', scene: 'house', x: 0, z: 2.6, r: 2.2 },
-  ...STEP_ZONES.map((z) => ({ flag: z.flag, scene: 'journey' as const, x: z.x, z: z.z, r: z.r })),
+  ...STEP_ZONES.map((z) => {
+    const req = requiredSubs(z.flag)
+    return { flag: z.flag, scene: 'journey' as const, x: z.x, z: z.z, r: z.r, ...(req.length ? { requires: req } : {}) }
+  }),
+  // The bend in the forest road where the small prints lead (B10 Section 3).
+  { flag: 'j3_trail', scene: 'journey', x: 92, z: -378, r: 6 },
 ]
 
 // ----------------------------------------------------------------- world
@@ -435,6 +1040,40 @@ export const WORLD: Record<SceneId, World> = {
       { id: 'h_chair_b', x: 1.1, z: -0.5, w: 0.5, d: 0.5, h: 0.9, color: '#4a3826', solid: true },
     ],
   },
+  // Stage 7 interiors (story.md B12). One room each, the same size as the Keeper's House.
+  // The front door is on the south wall. Layouts are the implementation's design (DRAFT).
+  school: {
+    spawn: { x: 0, z: 3.2, yaw: 0 },
+    bounds: { minX: -4.5, maxX: 4.5, minZ: -3.6, maxZ: 4 },
+    props: [
+      { id: 's_teacher', x: -2.6, z: -2.6, w: 1.6, d: 0.8, h: 0.8, color: '#5a4430', solid: true, interact: 'school_register' },
+      { id: 's_row_1', x: 1.0, z: -0.2, w: 3.0, d: 0.6, h: 0.7, color: '#5e4a34', solid: true, interact: 'school_desk' },
+      { id: 's_row_2', x: 1.0, z: 1.4, w: 3.0, d: 0.6, h: 0.7, color: '#5e4a34', solid: true },
+      { id: 's_chair', x: 3.7, z: -2.6, w: 0.6, d: 0.6, h: 0.9, color: '#4a3826', solid: true }, // Dorrit's chair
+      { id: 's_lamp_table', x: 3.7, z: -1.6, w: 0.5, d: 0.5, h: 0.7, color: '#4a3826', solid: true },
+    ],
+  },
+  reeve: {
+    spawn: { x: 0, z: 3.2, yaw: 0 },
+    bounds: { minX: -4.5, maxX: 4.5, minZ: -3.6, maxZ: 4 },
+    props: [
+      { id: 'r_desk', x: -2.5, z: -2.6, w: 1.8, d: 0.9, h: 0.8, color: '#4a3424', solid: true, interact: 'reeve_ledger' },
+      { id: 'r_shelf', x: -4.0, z: 1.0, w: 0.5, d: 1.6, h: 1.9, color: '#4e3a28', solid: true, interact: 'reeve_box' },
+      { id: 'r_chair', x: 3.7, z: -2.6, w: 0.6, d: 0.6, h: 0.9, color: '#4a3826', solid: true }, // Silas's chair
+      { id: 'r_lamp_table', x: 3.7, z: -1.6, w: 0.5, d: 0.5, h: 0.7, color: '#4a3826', solid: true },
+    ],
+  },
+  hallam: {
+    spawn: { x: 0, z: 3.2, yaw: 0 },
+    bounds: { minX: -4.5, maxX: 4.5, minZ: -3.6, maxZ: 4 },
+    props: [
+      { id: 'c_bed', x: -3.4, z: -2.4, w: 1.8, d: 2.2, h: 0.5, color: '#4a3a34', solid: true },
+      { id: 'c_dresser', x: -4.0, z: 1.3, w: 0.6, d: 1.4, h: 1.0, color: '#5a4434', solid: true, interact: 'hallam_box' },
+      { id: 'c_table', x: 0.4, z: -0.6, w: 1.2, d: 0.8, h: 0.75, color: '#5a4430', solid: true, interact: 'hallam_drawing' },
+      { id: 'c_chair', x: 3.4, z: -2.6, w: 0.6, d: 0.6, h: 0.9, color: '#4a3826', solid: true, interact: 'hallam_ines' }, // Ines
+      { id: 'c_lamp_table', x: 3.4, z: -1.6, w: 0.5, d: 0.5, h: 0.7, color: '#4a3826', solid: true },
+    ],
+  },
   journey: {
     spawn: JOURNEY_SPAWN,
     bounds: JOURNEY_BOUNDS,
@@ -451,6 +1090,33 @@ export const WORLD: Record<SceneId, World> = {
   },
 }
 
+/**
+ * Journey interactables. The hero can only walk on roads, so each one sits just past a
+ * road edge (`roadside`) where the hero can reach it. Positions follow story.md B10 and
+ * are tuned to the road network. `y` is the ground height plus the object's own height.
+ */
+function onGround(p: { x: number; z: number }, h: number) {
+  return { x: p.x, y: groundY(p.x, p.z) + h, z: p.z }
+}
+const JOURNEY_POS: Record<string, { x: number; y: number; z: number }> = {
+  j1_door: onGround(roadside('home_road', -8, -1, 0.5), 0.6),
+  j1_prints: onGround(roadside('home_road', -5.5, -1, 0.4), 0.05),
+  j2_board: onGround(roadside('village1_street', -170, -1, 0.5), 1.2),
+  j2_matches: onGround(roadside('village1_street', -204, 1, 0.5), 0.35),
+  j2_chime: onGround(roadside('village1_street', -216, -1, 0.5), 1.6),
+  j2_man: onGround(roadside('village1_street', -246, 1, 0.5), 1.0),
+  j2_shrine: onGround({ x: -82.4, z: -198 }, 0.5), // the dead end of the west lane
+  j3_lamp: onGround(roadside('forest_road', -330, 1, 0.4), 0.25),
+  j3_tree: onGround(roadside('forest_road', -381, -1, 0.6), 1.0),
+  j3_hollow: onGround(roadside('forest_road', -381, -1, 0.6), 0.9),
+  j4_window: onGround(roadside('village2_street', -528, -1, 0.5), 1.1),
+  j4_photo: onGround(roadside('village2_street', -526.6, -1, 0.5), 1.0),
+  j4_listen: onGround(roadside('village2_street', -596, 1, 0.5), 1.1),
+  j7_gate: onGround(roadside('final_street', -997, -1, 0.4), 1.3),
+  j7_lamp: onGround(roadside('final_street', -1001, -1, 0.5), 2.4),
+  j7_ash: onGround(roadside('final_street', -1020, 1, -1.5), 0.05), // on the road itself
+}
+
 /** Positions of non-solid interactables (they are drawn by the scene). */
 export const INTERACT_POS: Record<string, { x: number; y: number; z: number }> = {
   letter_pick: { x: 0.4, y: 0.57, z: 2.1 },
@@ -458,6 +1124,30 @@ export const INTERACT_POS: Record<string, { x: number; y: number; z: number }> =
   key_spot: { x: 3.2, y: 0.5, z: 3.0 },
   house_door: { x: 0, y: 1.1, z: -24.05 },
   clue_pick: { x: 2.6, y: 0.15, z: -0.6 },
+  // Stage 6. The telephone stands on the cabinet; the exit is the open front door.
+  h_phone: { x: -3.2, y: 1.85, z: -2.42 },
+  house_exit: { x: 0, y: 1.1, z: 3.95 },
+  // The lit windows of house A (the schoolhouse, faces east) and house C (faces west),
+  // at the porch edge the hero can reach. The well bell hangs on the well's south side.
+  // (Moved off the door's centre line in slice 3, so the windows and the doors do not overlap.)
+  n_win_a: { x: -6.9, y: 1.6, z: 13.6 },
+  n_win_c: { x: 6.9, y: 1.6, z: -14.4 },
+  well_bell: { x: 0, y: 1.6, z: 1.9 },
+  // Stage 7: the doors of houses A, B, C and the Keeper's House, and the well.
+  school_door: { x: -6.9, y: 1.3, z: 12 },
+  reeve_door: { x: -6.9, y: 1.3, z: -2 },
+  hallam_door: { x: 6.9, y: 1.3, z: -16 },
+  keeper_door: { x: 0, y: 1.1, z: -24.05 },
+  well_look: { x: 0, y: 1.6, z: 1.9 },
+  // Inside the houses. Every exit is the front door on the south wall.
+  school_exit: { x: 0, y: 1.1, z: 3.95 },
+  reeve_exit: { x: 0, y: 1.1, z: 3.95 },
+  hallam_exit: { x: 0, y: 1.1, z: 3.95 },
+  keeper_exit: { x: 0, y: 1.1, z: 3.95 },
+  school_slate: { x: 1.0, y: 1.5, z: -3.5 },
+  reeve_portrait: { x: 1.2, y: 1.7, z: -3.5 },
+  house_stone: { x: 0.2, y: 0.4, z: -2.9 },
+  ...JOURNEY_POS,
 }
 
 /** Lit houses and their window light ids. */

@@ -24,6 +24,9 @@ On Windows PowerShell with script execution disabled, use `npm.cmd` instead of `
 | W A S D / arrows | Walk (third person; pick a girl or boy on the start screen) |
 | Mouse | Turn the camera (click the scene to capture the mouse) |
 | Shift | Run |
+| C (hold) | Creep: slow and quiet |
+| Q (hold) | Hood the lamp: dim and quieter (after you find the hooded lamp) |
+| R (hold) | Strike a match to relight your lantern |
 | E | Interact |
 | Tab | Belongings (read the letter, open the map) |
 | M | Map (after you find it) |

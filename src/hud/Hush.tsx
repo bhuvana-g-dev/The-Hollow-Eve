@@ -1,0 +1,46 @@
+import { useGame } from '../state/store'
+
+/**
+ * The "Hush." line and its strike ticks (story.md B14). Blood handwriting, lower left of
+ * centre, quiet but readable. One tick per live strike. While the hero stays out of
+ * hearing, the oldest tick dims step by step until the strike is forgiven.
+ * Re-renders only when the strike count or the recovery step changes.
+ */
+export function HushMeter() {
+  const { live, step } = useGame((s) => s.hush)
+  const reduce = useGame((s) => s.reduceMotion)
+  const steps = reduce ? 2 : 5
+  const shown = live > 0
+  return (
+    <div className={`hush blood ${shown ? 'on' : ''} ${reduce ? 'still' : ''}`} role="status" aria-live="polite">
+      <span className="hush-word">Hush.</span>
+      <span className="ticks" aria-hidden="true">
+        {Array.from({ length: live }, (_, i) => {
+          // The oldest tick is the first one: it fades from full to 40% over the 20 s.
+          const opacity = i === 0 ? 1 - 0.6 * (step / (steps - 1)) : 1
+          return <i key={i} style={{ opacity }} />
+        })}
+      </span>
+      <span className="sr-only">{shown ? `Hush. ${live} of 3.` : ''}</span>
+    </div>
+  )
+}
+
+/** While the lantern is out: how to relight it. */
+export function LanternHint() {
+  const out = useGame((s) => s.fx.lanternOut)
+  const hasMatches = useGame((s) => s.inventory.includes('matches'))
+  const modal = useGame((s) => s.modal)
+  if (!out || modal !== 'none') return null
+  return (
+    <div className="lantern-hint blood" role="status">
+      {hasMatches ? (
+        <>
+          Hold <kbd>R</kbd> to strike a match
+        </>
+      ) : (
+        'Your lantern is out.'
+      )}
+    </div>
+  )
+}
