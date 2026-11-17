@@ -35,6 +35,8 @@ const TARGETS: Target[] = [
   { scene: 'house', label: 'The Night', tasksDone: 6, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
   // Stage 7 starts in the village after the night (the Lamplighter is not placed by a jump).
   { scene: 'village', label: 'The Investigation', tasksDone: 7, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
+  // Stage 8 starts at the foot of the stair under the hearth.
+  { scene: 'way', label: 'The Underground', tasksDone: 8, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
 ]
 
 /** Every flag a finished task implies, following composite flags down to their parts. */

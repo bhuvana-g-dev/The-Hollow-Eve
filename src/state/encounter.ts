@@ -4,6 +4,7 @@
  * only hears about rare events (a strike, a soft fail, the lamp, the well).
  */
 import { newHush, resetHush } from '../core/hush'
+import { newGallery, resetGallery } from '../core/gallery'
 import { LAMPLIGHTER, newWalker, newWalkerInput, newWalkerOutput, resetWalker } from '../core/walker'
 
 export const encounter = {
@@ -39,4 +40,19 @@ export function restartEncounter() {
 
 export function stopEncounter() {
   encounter.active = false
+}
+
+/** Stage 8: the Gallery of the Quiet Ones. Its own strike count, separate from the street's. */
+export const gallery = {
+  hush: newHush(),
+  figures: newGallery(),
+  output: { strike: 0 as 0 | 1 | 2, inside: false },
+  /** Set by the store when the hero interacts with anything in the Keeper's Way. */
+  burst: false,
+}
+
+export function resetGalleryState() {
+  resetHush(gallery.hush)
+  resetGallery(gallery.figures)
+  gallery.burst = false
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../state/store'
-import { WORLD, ZONES } from '../core/content'
+import { WORLD, ZONES, blockingProps } from '../core/content'
 import { boxFromCentre, expand, move, segmentEnter } from '../core/collision'
 import { findInteractable, isAvailable, missingSubText, zoneReady } from '../core/flags'
 import { candidatesFor, pickTarget } from '../core/targeting'
@@ -32,6 +32,8 @@ const CAM = {
   school: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
   reeve: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
   hallam: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
+  // Stage 8: tunnels and low rooms. The lantern is most of the light.
+  way: { dist: 2.4, look: 1.3, ceiling: 2.5, lantern: 6 },
 } as const
 
 /** Reused every frame so the road constraint allocates nothing. */
@@ -69,14 +71,14 @@ export function Player() {
   const nagged = useRef<string | null>(null)
 
   const world = WORLD[sceneId]
-  const boxes = useMemo(
-    () => world.props.filter((p) => p.solid).map((p) => boxFromCentre(p.x, p.z, p.w, p.d)),
-    [world],
-  )
+  // Doors that open by flag (N4) stop blocking once their flag is set, so the boxes follow the flags.
+  const flags = useGame((s) => s.flags)
+  const blocking = useMemo(() => blockingProps(world, flags), [world, flags])
+  const boxes = useMemo(() => blocking.map((p) => boxFromCentre(p.x, p.z, p.w, p.d)), [blocking])
   // Only tall things can block the camera.
   const camBlockers = useMemo(
-    () => world.props.filter((p) => p.solid && p.h > 1.2).map((p) => expand(boxFromCentre(p.x, p.z, p.w, p.d), 0.2)),
-    [world],
+    () => blocking.filter((p) => p.h > 1.2).map((p) => expand(boxFromCentre(p.x, p.z, p.w, p.d), 0.2)),
+    [blocking],
   )
   const cands = useMemo(() => candidatesFor(sceneId), [sceneId])
 

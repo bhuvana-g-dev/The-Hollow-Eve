@@ -144,15 +144,17 @@ describe('Stage 7 content and progression', () => {
         expect(checkStone(['Pell', 'Varley', 'Hallam'])).toBe(true)
         flags = applyFlag(flags, 'i_stone').flags // tryStone sets it when the order is right
         expect(flags.task8_done).toBe(true)
-        expect(activeTaskIndex(flags)).toBe(TASKS.length)
+        expect(activeTaskIndex(flags)).toBe(8) // Stage 8 (task9) follows since slice 4
         expect(resolveInteraction(def('house_stone'), flags, []).ok).toBe(false)
       }),
       { numRuns: 6 },
     )
   })
 
-  it('the end card names the next stage that is not built yet', () => {
-    const end = REACTIONS.task8_done.find((fx): fx is Extract<Fx, { kind: 'end' }> => fx.kind === 'end')!
-    expect(end.next).toBe('Stage 8: The Underground')
+  it('the hearth opens onto the stair down to the Keeper\u2019s Way', () => {
+    expect(REACTIONS.task8_done.some((fx) => fx.kind === 'end')).toBe(false)
+    expect(enterFx('house_stair')?.scene).toBe('way')
+    expect(resolveInteraction(def('house_stair'), {}, []).ok).toBe(false)
+    expect(resolveInteraction(def('house_stair'), { i_stone: true }, []).ok).toBe(true)
   })
 })

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ITEMS, LETTER, STONE } from '../core/content'
+import { BELLS, ITEMS, LETTER, STONE } from '../core/content'
+import { audio } from '../audio/audio'
 import { findDocument } from '../core/documents'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
@@ -126,6 +127,52 @@ export function ComboModal() {
             Turn the stone
           </button>
           <button className="btn" onClick={close}>Leave it <kbd>Esc</kbd></button>
+        </div>
+      </Paper>
+    </div>
+  )
+}
+
+/**
+ * The Bell Gallery (story.md B12 8.4): six hanging bells. Strike six in the true order of
+ * the Lamp Song (the music box, the chime). Each bell sounds as it is struck.
+ */
+export function BellsModal() {
+  const tryBells = useGame((s) => s.tryBells)
+  const { ref, close } = useEscapeToClose()
+  const [seq, setSeq] = useState<string[]>([])
+  const strike = (n: string) => {
+    audio.bellNote(BELLS.freq[n])
+    setSeq((s) => (s.length >= BELLS.answer.length ? s : [...s, n]))
+  }
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="The bells">
+      <Paper seed={606} className="sheet narrow">
+        <h2 className="blood title small-title">The bells</h2>
+        <p className="blood">A hand-lettered card: &ldquo;Say it as it was said.&rdquo;</p>
+        <div className="row bells-row">
+          {BELLS.notes.map((n, i) => (
+            <button key={n} className="btn bell-btn" onClick={() => strike(n)} aria-label={`Bell ${i + 1}`}>
+              {i + 1}
+            </button>
+          ))}
+        </div>
+        <p className="blood stone-slots" aria-label="Bells struck">
+          {seq.length === 0 ? '\u2014' : seq.map(() => '\u2022').join(' ')}
+        </p>
+        <div className="row">
+          <button className="btn" onClick={() => setSeq([])}>Start again</button>
+          <button
+            className="btn danger"
+            disabled={seq.length < BELLS.answer.length}
+            onClick={() => {
+              tryBells(seq)
+              setSeq([])
+            }}
+          >
+            Let them ring
+          </button>
+          <button className="btn" onClick={close}>Step back <kbd>Esc</kbd></button>
         </div>
       </Paper>
     </div>

@@ -3,6 +3,7 @@ import { useGame } from '../state/store'
 import { Player } from './Player'
 import { House } from './HouseInterior'
 import { Interior } from './Interiors'
+import { Way } from './Way'
 import { Journey } from './Journey'
 import { Room } from './Room'
 import { Village } from './Village'
@@ -25,6 +26,8 @@ export function GameCanvas() {
         <House />
       ) : scene === 'village' ? (
         <Village />
+      ) : scene === 'way' ? (
+        <Way />
       ) : (
         <Interior scene={scene} />
       )}

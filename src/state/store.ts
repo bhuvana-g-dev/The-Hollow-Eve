@@ -1,16 +1,19 @@
 import { create } from 'zustand'
-import { COMPOSITES, ITEMS, REACTIONS, STONE_WRONG, WORLD, checkStone, type Fx, type SceneId } from '../core/content'
+import {
+  BELLS_WRONG, COMPOSITES, ITEMS, REACTIONS, SAFE_POINTS, STONE_WRONG, WORLD, checkStone, checkTune,
+  type Fx, type SceneId, type SoftFailPoint,
+} from '../core/content'
 import { findDocument } from '../core/documents'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { audio } from '../audio/audio'
 import { resetLive } from './live'
-import { encounter, restartEncounter, startEncounter, stopEncounter } from './encounter'
+import { encounter, gallery, resetGalleryState, restartEncounter, startEncounter, stopEncounter } from './encounter'
 
 /** Where the hero stands after leaving the house at night, facing the street (stage 6). */
 const HOUSE_STEP = { x: 0, z: -21.5, yaw: Math.PI }
 
 export type Phase = 'loading' | 'title' | 'warning' | 'start' | 'playing' | 'ended'
-export type Modal = 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo'
+export type Modal = 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo' | 'bells'
 export type Hero = 'girl' | 'boy'
 
 interface FxState {
@@ -81,7 +84,9 @@ interface GameState {
   onStrike: (live: number) => void
   setHushHud: (h: HushHud) => void
   /** Three live strikes, or "Answer" in stages 8 and 9: lantern out, back to a safe point, round restarts. */
-  softFail: () => void
+  softFail: (at?: SoftFailPoint) => void
+  /** The Bell Gallery: try a sequence of six bells (stage 8). */
+  tryBells: (seq: readonly string[]) => void
   /** Strike a match (R held for 3 s). */
   relight: () => void
   /** Fade into another scene, standing at `spawn` if given. */
@@ -203,6 +208,9 @@ export const useGame = create<GameState>((set, get) => {
         case 'tune':
           audio.play('tune')
           break
+        case 'softFail':
+          get().softFail(fx.at)
+          break
         case 'decoy':
           if (encounter.active) {
             encounter.decoy = true
@@ -289,6 +297,7 @@ export const useGame = create<GameState>((set, get) => {
       if (r.consume) set((s) => ({ inventory: s.inventory.filter((i) => i !== r.consume) }))
       // Any interaction is a one-off noise a nearby Listener can hear (story.md B14).
       if (encounter.active) encounter.burst = true
+      if (get().scene === 'way') gallery.burst = true
       if (r.setFlag) get().setFlag(r.setFlag)
       if (r.fx) runFx(r.fx)
       if (r.opens) get().openModal(r.opens)
@@ -380,21 +389,35 @@ export const useGame = create<GameState>((set, get) => {
       if (cur.live !== h.live || cur.step !== h.step) set({ hush: h })
     },
 
-    softFail: () => {
-      // The street walks you home (B12). Nothing is lost: flags and items stay.
+    softFail: (at = 'street') => {
+      // B14: lantern out, back to a safe point, the round restarts. Nothing is lost: flags and items stay.
+      if (get().fade) return
+      const p = SAFE_POINTS[at]
       set({ fade: true })
       later(900, () => {
-        restartEncounter()
-        resetLive(HOUSE_STEP.x, HOUSE_STEP.z)
+        if (at === 'street') restartEncounter()
+        else resetGalleryState()
+        audio.phone(false)
+        resetLive(p.x, p.z)
         set((s) => ({
-          spawnOverride: HOUSE_STEP,
+          spawnOverride: { x: p.x, z: p.z, yaw: p.yaw },
           spawnNonce: s.spawnNonce + 1,
           hush: { live: 0, step: 0 },
           fx: { ...s.fx, lanternOut: true },
         }))
-        get().say('The street walks you home.') // B12
+        // B12: "the street walks you home"; "the corridor walks you in circles".
+        get().say(at === 'street' ? 'The street walks you home.' : at === 'gallery' ? 'The corridor walks you in circles.' : 'You are at the foot of the stair again.') // DRAFT (stair)
         later(400, () => set({ fade: false }))
       })
+    },
+
+    tryBells: (seq) => {
+      if (checkTune(seq)) {
+        set({ modal: 'none' })
+        get().setFlag('u_bells')
+      } else {
+        runFx(BELLS_WRONG)
+      }
     },
 
     enterScene: (scene, spawn) => {
@@ -404,6 +427,11 @@ export const useGame = create<GameState>((set, get) => {
         const sp = spawn ?? WORLD[scene].spawn
         resetLive(sp.x, sp.z)
         set({ scene, target: null, spawnOverride: spawn ?? null, fx: { ...get().fx, flickerUntil: 0 } })
+        // A new stage with Listeners: fresh strike count, and the first strike shows the hint again (B14).
+        if (scene === 'way') {
+          resetGalleryState()
+          set({ hush: { live: 0, step: 0 }, hushHinted: false })
+        }
         audio.setScene(scene)
         later(400, () => set({ fade: false }))
       })
@@ -436,6 +464,7 @@ export const useGame = create<GameState>((set, get) => {
     restart: () => {
       clearPending()
       stopEncounter()
+      resetGalleryState()
       audio.phone(false)
       audio.setScene('room')
       resetLive()

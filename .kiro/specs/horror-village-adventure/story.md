@@ -1562,3 +1562,23 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 - Interior layouts.
 
 **New IDs.** Scenes `school`, `reeve`, `hallam` (as B17). Task `task8`. Flags `s_slate`, `s_register`, `s_desk`, `i_school`, `r_ledger`, `r_box`, `r_portrait`, `i_reeve`, `c_box`, `c_drawing`, `c_ines`, `i_hallam`, `i_stone`, `task8_done` (as B17). Interactables `school_slate`, `school_register`, `school_desk`, `reeve_ledger`, `reeve_box`, `reeve_portrait`, `hallam_box`, `hallam_drawing`, `hallam_ines`, `house_stone` (as B17), plus the doors `school_door`, `reeve_door`, `hallam_door`, `keeper_door`, the exits `school_exit`, `reeve_exit`, `hallam_exit`, `keeper_exit`, and `well_look` (new). Documents `rhyme`, `register`, `ledger`, `lot_box`, `sketchbook`.
+
+### Slice 4 (B16 build order item 4): Stage 8, the Keeper's Way. Status: built, unit-tested, production build passes, not yet walked in a browser.
+
+**Built.** One long scene `way` walked north: the cellar (cot, jar shelf, tally wall, the Daybook, the iron key), the memory room (the hero's bedroom replica; the telephone rings while the hero is in the room), the Gallery of the Quiet Ones (eight figures in niches, B14 at scale x0.4, kerbed lane 1.8 m from the niches), the Bell Gallery (six bells, the true tune opens the sluice), the black water (the lid inscription, Tam's shoe, the counting), and the iron door (opened with the iron key). N4 dynamic blockers: each room's door is a prop with `until`, solid until that room's objective is done. The Gallery has its own strike count. The memory-room telephone is the harsher case you approved: "Answer the telephone" is a soft fail back to the foot of the stair. The end card now follows `task9_done` and names "Stage 9: The Hollow". `task8_done` no longer ends the game; the hearth opens onto a "Go down the stair" prompt.
+
+**Deviations from B12 / B17 (owner to confirm).**
+- B17's separate scenes `cellar` and `way` are one scene, `way`. `hollow` (Stage 9) is not built.
+- "Leave the room that is not yours" is a deliberate "Go through the wardrobe" prompt, not a zone at the far door.
+- The bells are numbered 1 to 6 (ascending pitch C D E F G B), not named, so the puzzle is played by ear. A wrong tune flickers every light for 6 s and changes nothing else.
+- The jars along the Gallery wall dying one by one, the escalating footstep echo and the second photograph in the memory room are not built.
+- The Quiet Ones only listen while the hero is in the corridor and before `u_gallery`; after it they stand still.
+
+**DRAFT text added in this slice (owner to confirm or replace).**
+- Captions: "Above you, the hearth stone grinds shut." / "Behind the wardrobe, the room is only brick." / "Behind you, the Quiet Ones turn back to the wall together." / "The sluice door unseals. Water rushes." / "The iron door opens. Beyond it, rain falls in a column." / "You are at the foot of the stair again." / "The corridor walks you in circles." / "The jars go out. Behind you, in the corridor, something shifts."
+- Clue texts: the jars ("Lamp jars, each with a name on a tag. Nearly all are dead. I. HALLAM still burns."), the tally wall ("Chalk tallies, thousands of them. Twelve years of nights.").
+- Iron door refusal: "It is locked. The lock is iron, and cold."
+- Labels: "Go down the stair", "Read the Keeper's Daybook", "Take the iron key", "Look at the lamp jars", "Look at the wall", "Go through the wardrobe", "Strike the bells", "Read the words on the shaft wall", "Pick up the small shoe", "Unlock the iron door". Bells panel: "Let them ring", "Step back".
+- The whole layout of the Keeper's Way.
+
+**New IDs.** Scene `way`. Task `task9`. Flags `u_descend`, `u_daybook`, `u_ckey`, `u_jars`, `u_cellar`, `u_memory`, `u_gallery`, `u_bells`, `u_lid`, `u_shoe`, `u_truth`, `u_door`, `task9_done` (as B17), plus `u_count` (new, the counting caption). Items `ckey`, `shoe` (as B17). Interactables `house_stair`, `u_daybook`, `u_ckey`, `u_jars`, `u_tallies`, `u_phone`, `u_wardrobe`, `u_sluice`, `u_lid`, `u_shoe`, `u_irondoor`. Documents `daybook`, `lid`.

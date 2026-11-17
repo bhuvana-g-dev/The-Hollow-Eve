@@ -345,6 +345,13 @@ class AudioService {
     osc.stop(t0 + dur + 0.02)
   }
 
+  /** One struck bell in the Bell Gallery (stage 8): a bright partial over the fundamental. */
+  bellNote(freq: number) {
+    this.cx()
+    this.tone(freq, freq * 0.998, 0, 1.4, 0.16)
+    this.tone(freq * 2.76, freq * 2.75, 0, 0.6, 0.04)
+  }
+
   /** A tiny rising "pip". `i` varies the pitch a little so a run of them does not sound mechanical. */
   squeak(i: number) {
     this.cx()

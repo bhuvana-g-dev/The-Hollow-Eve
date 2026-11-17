@@ -1,0 +1,85 @@
+/**
+ * The Gallery of the Quiet Ones (story.md B12 8.3, B14). Pure TypeScript, allocation-free.
+ *
+ * Eight Quiet Ones stand in niches either side of a narrow corridor. Each is an ordinary
+ * Listener under the B14 rule at scale x0.4. A figure that hears the hero APPROACHES by
+ * one step of at most 0.6 m toward the heard spot, and never ends closer than 1.2 m to it.
+ * They do not walk the corridor: they stand where they were taken.
+ */
+import { newEar, resetEar, tickEar, burstEar, type Ear, type Hush, type StrikeResult } from './hush'
+
+export const GALLERY = {
+  scale: 0.4,
+  /** Stopping distance: always larger than the still radius (1.5 x 0.4 = 0.6 m). */
+  stop: 1.2,
+  /** The most a figure moves out of its niche when it hears. */
+  step: 0.6,
+  /** The hero's lane: the corridor floor is kerbed to |x| <= laneHalf (B14: 1.8 m from the niches). */
+  laneHalf: 0.6,
+  nicheX: 1.8,
+}
+
+export interface Figure {
+  homeX: number
+  homeZ: number
+  x: number
+  z: number
+  ear: Ear
+}
+
+/** Niche positions in the `way` scene: four each side, staggered. */
+export const FIGURE_HOMES: ReadonlyArray<readonly [number, number]> = [
+  [-1.8, -6], [1.8, -9], [-1.8, -12], [1.8, -15], [-1.8, -18], [1.8, -21], [-1.8, -24], [1.8, -27],
+]
+
+export function newGallery(): Figure[] {
+  return FIGURE_HOMES.map(([x, z]) => ({ homeX: x, homeZ: z, x, z, ear: newEar() }))
+}
+
+export function resetGallery(fs: Figure[]): void {
+  for (const f of fs) {
+    f.x = f.homeX
+    f.z = f.homeZ
+    resetEar(f.ear)
+  }
+}
+
+export interface GalleryOutput {
+  strike: StrikeResult
+  /** The hero is inside at least one figure's radius (pauses the quiet timer). */
+  inside: boolean
+}
+
+/**
+ * Advance every figure. `radius` is the hero's heard radius already scaled by GALLERY.scale.
+ * `burst` is a one-off noise at the hero this frame (BURST_RADIUS x scale).
+ */
+export function stepGallery(
+  fs: Figure[], h: Hush, heroX: number, heroZ: number, radius: number, burst: boolean, burstRadius: number,
+  dt: number, out: GalleryOutput,
+): void {
+  out.strike = 0
+  out.inside = false
+  for (let i = 0; i < fs.length; i++) {
+    const f = fs[i]
+    const dx = heroX - f.x
+    const dz = heroZ - f.z
+    const d = Math.sqrt(dx * dx + dz * dz)
+    const inside = d < radius
+    if (inside) out.inside = true
+    let s = tickEar(f.ear, h, inside, dt)
+    if (s === 0 && burst) s = burstEar(f.ear, h, d < burstRadius)
+    if (s === 0) continue
+    // Approach: one step toward the heard spot, stopping short of it.
+    const hx = heroX - f.homeX
+    const hz = heroZ - f.homeZ
+    const hd = Math.sqrt(hx * hx + hz * hz)
+    const move = Math.min(GALLERY.step, Math.max(0, hd - GALLERY.stop))
+    if (hd > 1e-6) {
+      f.x = f.homeX + (hx / hd) * move
+      f.z = f.homeZ + (hz / hd) * move
+    }
+    if (s > out.strike) out.strike = s
+    if (s === 2) return
+  }
+}

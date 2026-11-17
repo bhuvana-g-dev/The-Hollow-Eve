@@ -14,10 +14,10 @@ import {
   roadside,
 } from './journey'
 
-export type SceneId = 'room' | 'village' | 'journey' | 'house' | 'school' | 'reeve' | 'hallam'
+export type SceneId = 'room' | 'village' | 'journey' | 'house' | 'school' | 'reeve' | 'hallam' | 'way'
 
-/** One-room interiors entered from the village (stage 5 house, stage 7 houses). */
-export const INTERIORS: readonly SceneId[] = ['house', 'school', 'reeve', 'hallam']
+/** Enclosed scenes: the one-room houses (stages 5 and 7) and the Keeper's Way underground (stage 8). */
+export const INTERIORS: readonly SceneId[] = ['house', 'school', 'reeve', 'hallam', 'way']
 export const isInterior = (s: SceneId) => INTERIORS.includes(s)
 
 // ---------------------------------------------------------------- tasks
@@ -190,6 +190,22 @@ export const TASKS: Task[] = [
       { text: 'Open the way under the hearth', flag: 'i_stone' },
     ],
   },
+  {
+    // Stage 8 (story.md B12, approved).
+    id: 'task9',
+    title: 'The Underground',
+    brief: 'Go down.',
+    hint: 'Light travels. So does sound.',
+    steps: [
+      { text: "Go down the Keeper's Way", flag: 'u_descend' },
+      { text: "Search the Keeper's cellar", flag: 'u_cellar' },
+      { text: 'Leave the room that is not yours', flag: 'u_memory' },
+      { text: 'Pass the Quiet Ones', flag: 'u_gallery' },
+      { text: 'Play the true tune', flag: 'u_bells' },
+      { text: 'Cross the black water', flag: 'u_truth' },
+      { text: 'Open the last door', flag: 'u_door' },
+    ],
+  },
 ]
 
 /** A composite flag becomes true once all of its parts are true. */
@@ -210,6 +226,9 @@ export const COMPOSITES: Record<string, string[]> = {
   i_reeve: ['r_ledger', 'r_box', 'r_portrait'],
   i_hallam: ['c_box', 'c_drawing', 'c_ines'],
   task8_done: ['i_school', 'i_reeve', 'i_hallam', 'i_stone'],
+  u_cellar: ['u_daybook', 'u_ckey', 'u_jars'],
+  u_truth: ['u_lid', 'u_shoe'],
+  task9_done: ['u_descend', 'u_cellar', 'u_memory', 'u_gallery', 'u_bells', 'u_truth', 'u_door'],
 }
 
 /** Flags that are set by UI or triggers rather than by an interactable. */
@@ -243,6 +262,11 @@ export const UI_FLAGS = [
   'n_survive',
   // Stage 7: set by the hearth-stone panel when the order is right.
   'i_stone',
+  // Stage 8: zones in the Keeper's Way, and the bell panel.
+  'u_descend',
+  'u_gallery',
+  'u_count',
+  'u_bells',
 ]
 
 // ------------------------------------------------------ world reactions
@@ -289,6 +313,9 @@ export type Fx =
   | { kind: 'enterScene'; scene: SceneId; afterMs: number; spawn?: { x: number; z: number; yaw: number } }
   /** The Lamp Song, true version (story.md B14), on a music box. */
   | { kind: 'tune' }
+  // ---- slice 4
+  /** Soft fail (B14): lantern out, back to a safe point, the round restarts. */
+  | { kind: 'softFail'; at: SoftFailPoint }
 
 /**
  * What the world does when a flag is set for the first time.
@@ -380,8 +407,52 @@ export const REACTIONS: Record<string, Fx[]> = {
   i_reeve: [{ kind: 'bell' }],
   i_hallam: [{ kind: 'bell' }],
   i_stone: [{ kind: 'thunder' }, { kind: 'sting' }, { kind: 'say', text: 'The stone grinds aside. A stair goes down. Far below, a child is counting.', afterMs: 600 }], // B12
-  task8_done: [{ kind: 'end', afterMs: 6000, next: 'Stage 8: The Underground' }],
+  // Stage 8 follows (slice 4): the end card moved on to task9_done.
+  task8_done: [{ kind: 'flicker', ms: 800 }],
+
+  // ---- Stage 8, The Underground (story.md B12)
+  u_descend: [{ kind: 'flicker', ms: 600 }, { kind: 'say', text: 'Above you, the hearth stone grinds shut.' }], // B12: no way back
+  u_daybook: [{ kind: 'flicker', ms: 500 }],
+  u_ckey: [{ kind: 'sting' }],
+  u_jars: [{ kind: 'flicker', ms: 600 }],
+  u_cellar: [{ kind: 'bell' }], // the lit jars flare; the door to the next room opens
+  u_memory: [{ kind: 'phoneStop' }, { kind: 'thunder' }, { kind: 'say', text: 'Behind the wardrobe, the room is only brick.' }], // B12: the replica dissolves
+  u_gallery: [{ kind: 'flicker', ms: 900 }, { kind: 'say', text: 'Behind you, the Quiet Ones turn back to the wall together.' }], // B12
+  u_count: [{ kind: 'say', text: '"...forty-one. Forty-two..."' }], // B12: the counting is close
+  u_bells: [{ kind: 'bell' }, { kind: 'thunder' }, { kind: 'say', text: 'The sluice door unseals. Water rushes.' }], // B12
+  u_lid: [{ kind: 'flicker', ms: 500 }],
+  u_shoe: [{ kind: 'say', text: 'The counting stops.' }], // B12
+  u_truth: [{ kind: 'sting' }],
+  u_door: [{ kind: 'thunder' }, { kind: 'say', text: 'The iron door opens. Beyond it, rain falls in a column.' }], // B12
+  task9_done: [{ kind: 'end', afterMs: 6000, next: 'Stage 9: The Hollow' }],
 }
+
+/** Where a soft fail returns the hero (B14). */
+export type SoftFailPoint = 'street' | 'stair' | 'gallery'
+
+/** Safe points in the village and in the Keeper's Way. */
+export const SAFE_POINTS: Record<SoftFailPoint, { scene: SceneId; x: number; z: number; yaw: number }> = {
+  street: { scene: 'village', x: 0, z: -21.5, yaw: Math.PI }, // the Keeper's House door
+  stair: { scene: 'way', x: 0, z: 22.5, yaw: 0 }, // the foot of the stair (B12: answering sends you back here)
+  gallery: { scene: 'way', x: 0, z: -2.2, yaw: 0 }, // the start of the corridor ("walks you in circles")
+}
+
+/** The bells in the Bell Gallery (B12 8.4) and the true tune (B14: E E G E D C, ending home). */
+export const BELLS = {
+  notes: ['C', 'D', 'E', 'F', 'G', 'B'] as const,
+  freq: { C: 523.25, D: 587.33, E: 659.25, F: 698.46, G: 783.99, B: 987.77 } as Record<string, number>,
+  answer: ['E', 'E', 'G', 'E', 'D', 'C'] as const,
+}
+
+export function checkTune(seq: readonly string[]): boolean {
+  return seq.length === BELLS.answer.length && seq.every((n, i) => n === BELLS.answer[i])
+}
+
+/** A wrong tune (B12): every jar goes out for a moment, and the Quiet Ones shift. */
+export const BELLS_WRONG: Fx[] = [
+  { kind: 'flicker', ms: 6000 },
+  { kind: 'say', text: 'The jars go out. Behind you, in the corridor, something shifts.' }, // DRAFT
+]
 
 /** Shown when the hearth stone is turned in the wrong order (B12). */
 export const STONE_WRONG: Fx[] = [
@@ -430,6 +501,9 @@ export const ITEMS: Record<string, ItemDef> = {
   matches: { id: 'matches', name: 'Matches', description: "A box of matches from the chandler's step." },
   hoodlamp: { id: 'hoodlamp', name: 'Hooded lamp', description: 'An old tin lamp with a hood that can close over the flame.' },
   photo: { id: 'photo', name: 'Photograph', description: 'Two women and a baby beside a well.', doc: 'photo_back' },
+  // Stage 8 (story.md B17).
+  ckey: { id: 'ckey', name: 'Iron key', description: "A heavy iron key from the Keeper's cellar. It is cold." },
+  shoe: { id: 'shoe', name: 'Small shoe', description: "A small laced leather shoe. A child's." },
   clue: {
     id: 'clue',
     name: 'Torn page', // DRAFT
@@ -495,8 +569,8 @@ export interface InteractDef {
   hiddenWhen?: string
   /** Only available after this flag is set. */
   shownWhen?: string
-  /** Panel opened right after a successful pickup (or use: 'combo' is the hearth stone). */
-  opens?: 'letter' | 'map' | 'combo'
+  /** Panel opened right after a successful pickup (or use: 'combo' the hearth stone, 'bells' the bell gallery). */
+  opens?: 'letter' | 'map' | 'combo' | 'bells'
   /** A document (src/core/documents.ts) opened in the reader after a successful interaction. */
   doc?: string
   /** Effects run on every successful use (not only the first), e.g. ringing a bell. */
@@ -793,6 +867,102 @@ export const INTERACTABLES: InteractDef[] = [
     shownWhen: 'n_survive',
     hiddenWhen: 'i_stone',
   },
+  {
+    id: 'house_stair',
+    scene: 'house',
+    label: 'Go down the stair',
+    fx: [{ kind: 'enterScene', scene: 'way', afterMs: 0 }],
+    shownWhen: 'i_stone',
+  },
+
+  // ---- Stage 8, The Underground (story.md B12). The Keeper's Way, one long scene going north.
+  // 8.1 The cellar
+  {
+    id: 'u_daybook',
+    scene: 'way',
+    label: "Read the Keeper's Daybook",
+    setFlag: 'u_daybook',
+    doc: 'daybook',
+  },
+  {
+    id: 'u_ckey',
+    scene: 'way',
+    label: 'Take the iron key',
+    setFlag: 'u_ckey',
+    give: 'ckey',
+    hiddenWhen: 'u_ckey',
+  },
+  {
+    id: 'u_jars',
+    scene: 'way',
+    label: 'Look at the lamp jars',
+    text: 'Lamp jars, each with a name on a tag. Nearly all are dead. I. HALLAM still burns.', // B12 (DRAFT wording)
+    setFlag: 'u_jars',
+  },
+  {
+    id: 'u_tallies',
+    scene: 'way',
+    label: 'Look at the wall',
+    text: 'Chalk tallies, thousands of them. Twelve years of nights.', // B12 (4,380 tallies)
+  },
+  // 8.2 The memory room: a replica of the hero's bedroom. The telephone is the harsher case (B14).
+  {
+    id: 'u_phone',
+    scene: 'way',
+    label: 'Answer the telephone',
+    fx: [
+      { kind: 'phoneStop' },
+      { kind: 'voice' },
+      { kind: 'say', text: '"Come to bed, \u2592\u2592\u2592\u2592. Come to bed."' }, // B12; the false name is a smear
+      { kind: 'softFail', at: 'stair' },
+    ],
+    shownWhen: 'u_cellar',
+    hiddenWhen: 'u_memory',
+  },
+  {
+    id: 'u_wardrobe',
+    scene: 'way',
+    label: 'Go through the wardrobe',
+    setFlag: 'u_memory',
+    shownWhen: 'u_cellar',
+    hiddenWhen: 'u_memory',
+  },
+  // 8.4 The Bell Gallery
+  {
+    id: 'u_sluice',
+    scene: 'way',
+    label: 'Strike the bells',
+    text: 'A hand-lettered card: "Say it as it was said."', // B12
+    opens: 'bells',
+    shownWhen: 'u_gallery',
+    hiddenWhen: 'u_bells',
+  },
+  // 8.5 The black water
+  {
+    id: 'u_lid',
+    scene: 'way',
+    label: 'Read the words on the shaft wall',
+    setFlag: 'u_lid',
+    doc: 'lid',
+  },
+  {
+    id: 'u_shoe',
+    scene: 'way',
+    label: 'Pick up the small shoe',
+    setFlag: 'u_shoe',
+    give: 'shoe',
+    hiddenWhen: 'u_shoe',
+  },
+  // 8.6 The last door
+  {
+    id: 'u_irondoor',
+    scene: 'way',
+    label: 'Unlock the iron door',
+    setFlag: 'u_door',
+    requires: { item: 'ckey', refusal: 'It is locked. The lock is iron, and cold.' }, // DRAFT refusal
+    shownWhen: 'u_truth',
+    hiddenWhen: 'u_door',
+  },
 
   // ---- The journey (story.md B10). Labels follow B10's "What the player does".
   // Section 1, leaving home
@@ -966,6 +1136,10 @@ export const ZONES: Zone[] = [
   }),
   // The bend in the forest road where the small prints lead (B10 Section 3).
   { flag: 'j3_trail', scene: 'journey', x: 92, z: -378, r: 6 },
+  // Stage 8, the Keeper's Way.
+  { flag: 'u_descend', scene: 'way', x: 0, z: 19.5, r: 1.5 },
+  { flag: 'u_gallery', scene: 'way', x: 0, z: -31.5, r: 1.2 },
+  { flag: 'u_count', scene: 'way', x: 0, z: -41.5, r: 1.5 },
 ]
 
 // ----------------------------------------------------------------- world
@@ -980,6 +1154,13 @@ export interface Prop {
   color: string
   solid: boolean
   interact?: string
+  /** A dynamic blocker (N4): solid only until this flag is set (a door that opens). */
+  until?: string
+}
+
+/** The props that block movement right now: solid, and not a blocker whose flag is set. */
+export function blockingProps(world: World, flags: Readonly<Record<string, true>>): Prop[] {
+  return world.props.filter((p) => p.solid && !(p.until && flags[p.until]))
 }
 
 export interface World {
@@ -1074,6 +1255,42 @@ export const WORLD: Record<SceneId, World> = {
       { id: 'c_lamp_table', x: 3.4, z: -1.6, w: 0.5, d: 0.5, h: 0.7, color: '#4a3826', solid: true },
     ],
   },
+  // Stage 8: the Keeper's Way (story.md B12). One long scene, walked north (toward -z):
+  //   cellar z 24..9 | memory room 9..-1 | Gallery -1..-33 | Bell Gallery -33..-40 |
+  //   black water -40..-52 | the iron door at -52.
+  // Doors between rooms are dynamic blockers (`until`), opened by the room's objective.
+  // Layout is the implementation's design (DRAFT).
+  way: {
+    spawn: { x: 0, z: 22.5, yaw: 0 },
+    bounds: { minX: -4.5, maxX: 4.5, minZ: -54, maxZ: 24 },
+    props: [
+      // 8.1 the cellar
+      { id: 'w_cot', x: 3.4, z: 20, w: 1.0, d: 2.0, h: 0.45, color: '#4a3a34', solid: true },
+      { id: 'w_table', x: -2.8, z: 13, w: 1.6, d: 0.8, h: 0.8, color: '#5a4430', solid: true },
+      { id: 'w_jarshelf', x: 4.2, z: 15.5, w: 0.5, d: 2.0, h: 1.8, color: '#4e3a28', solid: true },
+      { id: 'w_wall_1w', x: -2.65, z: 9, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'w_wall_1e', x: 2.65, z: 9, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'g_cellar', x: 0, z: 9, w: 1.6, d: 0.3, h: 2.2, color: '#4a3a2c', solid: true, until: 'u_cellar' },
+      // 8.2 the memory room (the hero's bedroom, built from what was said down here)
+      { id: 'm_bed', x: -3.0, z: 6.5, w: 1.7, d: 2.2, h: 0.55, color: '#7a5a52', solid: true },
+      { id: 'm_desk', x: 3.4, z: 4.0, w: 0.7, d: 1.5, h: 0.78, color: '#7a5434', solid: true },
+      { id: 'm_trunk', x: -1.6, z: 1.2, w: 1.0, d: 0.55, h: 0.55, color: '#5a3e28', solid: true },
+      { id: 'w_wall_2w', x: -2.65, z: -1, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'w_wall_2e', x: 2.65, z: -1, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'm_wardrobe', x: 0, z: -0.75, w: 1.6, d: 0.6, h: 2.1, color: '#6b4a33', solid: true, interact: 'u_wardrobe', until: 'u_memory' },
+      // 8.3 the Gallery: kerbs keep the hero on the lane, 1.8 m from the niches (B14)
+      { id: 'g_kerb_w', x: -2.55, z: -17, w: 3.9, d: 31.7, h: 0.2, color: '#2a2622', solid: true },
+      { id: 'g_kerb_e', x: 2.55, z: -17, w: 3.9, d: 31.7, h: 0.2, color: '#2a2622', solid: true },
+      // 8.4 the Bell Gallery and the sluice door
+      { id: 'w_wall_3w', x: -2.65, z: -40, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'w_wall_3e', x: 2.65, z: -40, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'g_sluice', x: 0, z: -40, w: 1.6, d: 0.3, h: 2.2, color: '#4a4a46', solid: true, until: 'u_bells' },
+      // 8.6 the iron door
+      { id: 'w_wall_4w', x: -2.65, z: -52, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'w_wall_4e', x: 2.65, z: -52, w: 3.7, d: 0.3, h: 2.7, color: '#3a3430', solid: true },
+      { id: 'g_iron', x: 0, z: -52, w: 1.6, d: 0.3, h: 2.2, color: '#2c2e30', solid: true, until: 'u_door' },
+    ],
+  },
   journey: {
     spawn: JOURNEY_SPAWN,
     bounds: JOURNEY_BOUNDS,
@@ -1147,6 +1364,17 @@ export const INTERACT_POS: Record<string, { x: number; y: number; z: number }> =
   school_slate: { x: 1.0, y: 1.5, z: -3.5 },
   reeve_portrait: { x: 1.2, y: 1.7, z: -3.5 },
   house_stone: { x: 0.2, y: 0.4, z: -2.9 },
+  house_stair: { x: 0.2, y: 0.3, z: -2.85 },
+  // Stage 8, the Keeper's Way (see WORLD.way for the layout).
+  u_daybook: { x: -3.2, y: 0.9, z: 13.0 },
+  u_ckey: { x: -2.4, y: 0.9, z: 13.0 },
+  u_jars: { x: 4.1, y: 1.3, z: 15.5 },
+  u_tallies: { x: -4.35, y: 1.4, z: 18.5 },
+  u_phone: { x: 3.1, y: 0.9, z: 4.0 },
+  u_sluice: { x: 0, y: 1.4, z: -39.5 },
+  u_lid: { x: 4.35, y: 1.6, z: -46 },
+  u_shoe: { x: -1.6, y: 0.08, z: -48.5 },
+  u_irondoor: { x: 0, y: 1.1, z: -51.6 },
   ...JOURNEY_POS,
 }
 
