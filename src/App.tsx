@@ -3,7 +3,7 @@ import { useGame } from './state/store'
 import { GhostCursor } from './hud/GhostCursor'
 import { LoadingScreen } from './hud/LoadingScreen'
 import { TitleCard } from './hud/TitleCard'
-import { BellsModal, ComboModal, DocModal, InventoryModal, LetterModal, MapModal } from './hud/Panels'
+import { BellsModal, ChoiceModal, ComboModal, DocModal, InventoryModal, LetterModal, MapModal, TalkModal } from './hud/Panels'
 import { Caption, ContentWarning, EndCard, Fade, PausePrompt, Prompt, StartScreen } from './hud/Screens'
 import { TaskPanel } from './hud/TaskPanel'
 import { HushMeter, LanternHint } from './hud/Hush'
@@ -45,6 +45,8 @@ export default function App() {
           {modal === 'doc' && <DocModal />}
           {modal === 'combo' && <ComboModal />}
           {modal === 'bells' && <BellsModal />}
+          {modal === 'talk' && <TalkModal />}
+          {modal === 'choice' && <ChoiceModal />}
           {scene === 'journey' && modal === 'none' && <MiniMap />}
           {modal === 'map' && (scene === 'journey' ? <JourneyMapModal /> : <MapModal />)}
           <PausePrompt />

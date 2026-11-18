@@ -14,7 +14,7 @@ export interface Candidate {
 export function candidatesFor(scene: SceneId): Candidate[] {
   const out: Candidate[] = []
   for (const def of INTERACTABLES) {
-    if (def.scene !== scene) continue
+    if (def.scene !== scene || def.panel) continue
     const prop = WORLD[scene].props.find((p) => p.interact === def.id)
     if (prop) {
       out.push({ id: def.id, x: prop.x, z: prop.z, hw: prop.w / 2, hd: prop.d / 2, y: prop.h + 0.35 })

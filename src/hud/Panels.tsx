@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { BELLS, ITEMS, LETTER, STONE } from '../core/content'
 import { audio } from '../audio/audio'
 import { findDocument } from '../core/documents'
+import { ORIEL_TALK, TAM_ASKS } from '../core/dialogue'
+import { findInteractable, resolveInteraction } from '../core/flags'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
 
@@ -173,6 +175,100 @@ export function BellsModal() {
             Let them ring
           </button>
           <button className="btn" onClick={close}>Step back <kbd>Esc</kbd></button>
+        </div>
+      </Paper>
+    </div>
+  )
+}
+
+/**
+ * Oriel speaks (story.md B15, N11). The hero may ask any of the questions, in any order, then
+ * she asks them to take the chair. Closing early (Esc) leaves the step undone: the chain
+ * across the lane offers the dialogue again.
+ */
+export function TalkModal() {
+  const finish = useGame((s) => s.finishTalk)
+  const { ref, close } = useEscapeToClose()
+  const [asked, setAsked] = useState<number[]>([])
+  const [last, setLast] = useState<number | null>(null)
+  const [closing, setClosing] = useState(false)
+  const [reply, setReply] = useState<number | null>(null)
+  const T = ORIEL_TALK
+  const ask = (i: number) => {
+    const next = asked.includes(i) ? asked : [...asked, i]
+    setAsked(next)
+    setLast(i)
+    if (next.length === T.topics.length) setClosing(true)
+  }
+  const lines = reply !== null ? T.replies[reply].answer : closing ? T.closing : last !== null ? T.topics[last].answer : T.opening
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Oriel speaks">
+      <Paper seed={707} className="sheet letter">
+        <h2 className="blood title small-title">{T.speaker}</h2>
+        {last !== null && !closing && <p className="blood small">&ldquo;{T.topics[last].ask}&rdquo;</p>}
+        {reply !== null && <p className="blood small">&ldquo;{T.replies[reply].say}&rdquo;</p>}
+        <div className="letter-text doc-text" aria-live="polite">
+          {lines.map((l, i) => (
+            <p key={i} className="blood">{l}</p>
+          ))}
+        </div>
+        {!closing && (
+          <div className="row talk-row">
+            {T.topics.map((t, i) => (
+              <button key={t.ask} className="btn" onClick={() => ask(i)} disabled={asked.includes(i)}>
+                {t.ask}
+              </button>
+            ))}
+            <button className="btn" onClick={() => setClosing(true)}>Let her finish</button>{/* DRAFT */}
+          </div>
+        )}
+        {closing && reply === null && (
+          <div className="row talk-row">
+            {T.replies.map((r, i) => (
+              <button key={r.say} className="btn" onClick={() => setReply(i)}>
+                {r.say}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="row">
+          {reply !== null ? (
+            <button className="btn danger" onClick={finish} autoFocus>Turn to the pit</button> /* DRAFT */
+          ) : (
+            <button className="btn" onClick={close}>Step back <kbd>Esc</kbd></button>
+          )}
+        </div>
+      </Paper>
+    </div>
+  )
+}
+
+/**
+ * At the pit (story.md B12 `f_choice`): three things the hero can say to Tam. None of them is
+ * a reply to a borrowed voice. Each is an interactable (`end_truth`, `end_lie`, `end_leave`).
+ */
+export function ChoiceModal() {
+  const choose = useGame((s) => s.choose)
+  const flags = useGame((s) => s.flags)
+  const inventory = useGame((s) => s.inventory)
+  const { ref, close } = useEscapeToClose()
+  const options = ['end_truth', 'end_lie', 'end_leave'].map((id) => findInteractable(id)!)
+  return (
+    <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Speak to the boy">
+      <Paper seed={808} className="sheet narrow">
+        <p className="blood">{TAM_ASKS}</p>
+        <div className="talk-col">
+          {options.map((d) => {
+            const ok = resolveInteraction(d, flags, inventory).ok
+            return (
+              <button key={d.id} className="btn" onClick={() => choose(d.id)} disabled={!ok}>
+                {d.label}
+              </button>
+            )
+          })}
+        </div>
+        <div className="row">
+          <button className="btn" onClick={close}>Not yet <kbd>Esc</kbd></button>{/* DRAFT */}
         </div>
       </Paper>
     </div>

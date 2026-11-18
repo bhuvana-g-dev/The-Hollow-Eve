@@ -456,6 +456,23 @@ kbd {
   opacity: 0.45;
 }
 
+/* Stage 9: Oriel's questions, and the three things said at the pit. */
+.talk-row {
+  justify-content: flex-start;
+  margin: 6px 0;
+}
+
+.talk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.end-lines p {
+  margin: 4px 0;
+}
+
 .title.small-title {
   font-size: 2rem;
   margin: 0 0 4px;

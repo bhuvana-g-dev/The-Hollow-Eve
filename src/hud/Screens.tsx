@@ -1,4 +1,5 @@
 import { INTERACTABLES } from '../core/content'
+import { EPILOGUES } from '../core/dialogue'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
 
@@ -80,7 +81,25 @@ export function EndCard() {
   const phase = useGame((s) => s.phase)
   const restart = useGame((s) => s.restart)
   const next = useGame((s) => s.endNext)
+  const ending = useGame((s) => s.ending)
   if (phase !== 'ended') return null
+  if (ending) {
+    // Stage 9: the epilogue card for the ending reached (story.md B15, N14).
+    const card = EPILOGUES[ending]
+    return (
+      <div className="screen dark">
+        <Paper seed={88} className="sheet narrow" label={card.title}>
+          <h1 className="blood title big">{card.title}</h1>
+          <div className="end-lines">
+            {card.lines.map((l, i) => (
+              <p key={i} className="blood">{l}</p>
+            ))}
+          </div>
+          <button className="btn" onClick={restart} autoFocus>Play again</button>
+        </Paper>
+      </div>
+    )
+  }
   return (
     <div className="screen dark">
       <Paper seed={77} className="sheet narrow" label="To be continued">

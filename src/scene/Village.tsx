@@ -9,6 +9,7 @@ import { Marker } from './Marker'
 import { Rain } from './Rain'
 import { Shadow } from './Shadow'
 import { Lamplighter } from './Lamplighter'
+import { Sitters } from './Sitters'
 
 // Grey-teal dusk fog, like the reference. Bright enough to read shapes at distance.
 const FOG = '#41504f'
@@ -597,6 +598,7 @@ export function Village() {
       })}
 
       <WellBell />
+      <Sitters />
       <Lamplighter />
       <Key />
       <Rain />

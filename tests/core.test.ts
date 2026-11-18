@@ -208,7 +208,8 @@ describe('targeting', () => {
   it('every interactable has a place in the world', () => {
     for (const scene of Object.keys(WORLD) as SceneId[]) {
       const ids = candidatesFor(scene).map((c) => c.id)
-      for (const def of INTERACTABLES.filter((i) => i.scene === scene)) expect(ids, def.id).toContain(def.id)
+      // Choices made on a panel (the pit, Stage 9) are not in the world.
+      for (const def of INTERACTABLES.filter((i) => i.scene === scene && !i.panel)) expect(ids, def.id).toContain(def.id)
     }
   })
 })

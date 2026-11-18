@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { INTERACT_POS, WORLD, type Prop } from '../core/content'
 import { BURST_RADIUS, heardRadius, recoveryStep, tickClock, tickQuiet } from '../core/hush'
-import { GALLERY, stepGallery } from '../core/gallery'
+import { ECHO, GALLERY, GALLERY_JARS, echoCount, jarLit, stepGallery } from '../core/gallery'
 import { audio } from '../audio/audio'
 import { gallery } from '../state/encounter'
 import { live } from '../state/live'
@@ -25,6 +25,8 @@ const H = 2.6
 const LEN = B.maxZ - B.minZ
 const CZ = (B.maxZ + B.minZ) / 2
 const STEPS = 5
+
+const ECHO_SOUND = ['echo1', 'echo2', 'echo3'] as const
 
 const MEMORY = { minZ: -1, maxZ: 9 }
 const GALLERY_Z = { minZ: -33, maxZ: -1 }
@@ -77,6 +79,44 @@ function QuietOnes() {
   )
 }
 
+/** The lamp jars on the Gallery walls (B12 8.3). Each dies once the hero has passed it. */
+function GalleryJars() {
+  const lit = useRef<(THREE.Mesh | null)[]>([])
+  const dead = useRef<(THREE.Mesh | null)[]>([])
+  useFrame(() => {
+    // Only the corridor counts, and only after the memory room (the round the Quiet Ones listen in).
+    if (live.z <= GALLERY_Z.maxZ && live.z >= GALLERY_Z.minZ && useGame.getState().flags.u_memory) {
+      if (live.z < gallery.furthestZ) gallery.furthestZ = live.z
+    }
+    for (let i = 0; i < GALLERY_JARS.length; i++) {
+      const on = jarLit(GALLERY_JARS[i], gallery.furthestZ)
+      const a = lit.current[i]
+      const b = dead.current[i]
+      if (a) a.visible = on
+      if (b) b.visible = !on
+    }
+  })
+  return (
+    <>
+      {GALLERY_JARS.map((z, i) => {
+        const x = i % 2 === 0 ? -4.38 : 4.38
+        return (
+          <group key={z} position={[x, 1.45, z]}>
+            <mesh ref={(m) => (lit.current[i] = m)} raycast={noRay}>
+              <cylinderGeometry args={[0.07, 0.07, 0.18, 8]} />
+              <meshStandardMaterial color="#ffd18a" emissive="#ffae52" emissiveIntensity={2} toneMapped={false} />
+            </mesh>
+            <mesh ref={(m) => (dead.current[i] = m)} visible={false} raycast={noRay}>
+              <cylinderGeometry args={[0.07, 0.07, 0.18, 8]} />
+              <meshStandardMaterial color="#2a2a26" roughness={0.4} />
+            </mesh>
+          </group>
+        )
+      })}
+    </>
+  )
+}
+
 function Bells() {
   const p = INTERACT_POS.u_sluice
   return (
@@ -96,11 +136,25 @@ export function Way() {
   const props = WORLD.way.props
   const jars = useMemo(() => Array.from({ length: 14 }, (_, i) => i), [])
   const ringing = useRef(false)
+  const wasWalking = useRef(false)
 
-  useFrame((_, raw) => {
+  useFrame((state, raw) => {
     const s = useGame.getState()
     if (s.phase !== 'playing') return
     const f = s.flags
+
+    // The tunnel echo (B12 8.3): a scripted cue, not detection. Each time the hero starts to
+    // walk, the steps come back once, then twice, then three times. It never registers a strike.
+    const walking = live.noise === 'walk' || live.noise === 'sprint'
+    if (walking && !wasWalking.current && s.modal === 'none' && !s.fade) {
+      const t = state.clock.elapsedTime
+      if (t - gallery.echoAt >= ECHO.gapS) {
+        gallery.echoAt = t
+        audio.play(ECHO_SOUND[echoCount(gallery.walks) - 1])
+        gallery.walks++
+      }
+    }
+    wasWalking.current = walking
 
     // 8.2 The telephone rings while the hero is in the memory room, until it is left (B12).
     const inMemory = live.z < MEMORY.maxZ && live.z > MEMORY.minZ && !!f.u_cellar && !f.u_memory && !s.fade
@@ -210,8 +264,21 @@ export function Way() {
         <meshStandardMaterial color="#0d0d0e" roughness={0.35} />
       </mesh>
 
+      {/* 8.2 the second picture: the green-door photograph, the faces clear now */}
+      <group position={[INTERACT_POS.u_photo.x - 0.04, INTERACT_POS.u_photo.y, INTERACT_POS.u_photo.z]} rotation={[0, Math.PI / 2, 0]}>
+        <mesh raycast={noRay}>
+          <boxGeometry args={[0.5, 0.4, 0.03]} />
+          <meshStandardMaterial color="#3a2a1e" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, 0, 0.02]} raycast={noRay}>
+          <planeGeometry args={[0.4, 0.3]} />
+          <meshStandardMaterial color="#8a8070" roughness={1} />
+        </mesh>
+      </group>
+
       {/* 8.3 the Gallery */}
       <QuietOnes />
+      <GalleryJars />
 
       {/* 8.4 the Bell Gallery */}
       <Bells />

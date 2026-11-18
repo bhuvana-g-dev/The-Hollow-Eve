@@ -1,4 +1,5 @@
-import { INTERACT_POS } from '../core/content'
+import { GAP, INTERACT_POS, SOUND_PLANKS } from '../core/content'
+import { baseHeight } from '../core/journey'
 import { useGame } from '../state/store'
 
 /** Ray-casting is not needed for any of these; targeting works on positions (core/targeting). */
@@ -139,6 +140,95 @@ export function JourneyProps() {
           <meshStandardMaterial color="#3a3028" />
         </mesh>
       )}
+
+      {/* Section 5: the gap in the deck (then the three laid planks), the toll hut's planks, ledger and the boat */}
+      <group position={[GAP.x, baseHeight(GAP.x, -650), -650]}>
+        {flags.j5_bridge ? (
+          [-0.8, 0, 0.8].map((x) => (
+            <mesh key={x} position={[x, 0.03, 0]}>
+              <boxGeometry args={[0.7, 0.06, 3.0]} />
+              <meshStandardMaterial color="#8a7a66" roughness={1} />
+            </mesh>
+          ))
+        ) : (
+          <mesh position={[0, 0.01, 0]}>
+            <boxGeometry args={[GAP.w, 0.04, 3.0]} />
+            <meshBasicMaterial color="#020304" />
+          </mesh>
+        )}
+      </group>
+      {[1, 2, 3, 4, 5, 6].map((n) => {
+        const sound = SOUND_PLANKS.indexOf(n)
+        const gone = sound >= 0 ? flags[`j5_pt${sound + 1}`] : flags[`j5_rot${n}`]
+        const id = `j5_plank_${n}`
+        if (gone) {
+          // A crumbled plank stays crumbled (B10): a low heap of splinters.
+          return sound >= 0 ? null : (
+            <mesh key={id} position={base(id, 0.45)}>
+              <boxGeometry args={[0.5, 0.08, 0.4]} />
+              <meshStandardMaterial color="#3a2e22" roughness={1} />
+            </mesh>
+          )
+        }
+        return (
+          <mesh key={id} position={base(id, 0)} rotation={[0.25, 0, 0]}>
+            <boxGeometry args={[0.28, 1.0, 0.06]} />
+            <meshStandardMaterial color={WOOD} roughness={1} />
+          </mesh>
+        )
+      })}
+      <group position={base('j5_ledger', 0.9)}>
+        <mesh position={[0, 0.4, 0]}>
+          <boxGeometry args={[0.5, 0.8, 0.5]} />
+          <meshStandardMaterial color={DARK} />
+        </mesh>
+        <mesh position={[0, 0.83, 0]}>
+          <boxGeometry args={[0.36, 0.05, 0.26]} />
+          <meshStandardMaterial color={PAPER} />
+        </mesh>
+      </group>
+      {!flags.j5_boat && (
+        <mesh position={base('j5_boat', 0)}>
+          <coneGeometry args={[0.12, 0.12, 4]} />
+          <meshStandardMaterial color={PAPER} />
+        </mesh>
+      )}
+
+      {/* Section 6: the signpost (one arm sawn off), the pilgrims' shelter, a cairn at the overlook */}
+      <group position={base('j6_post', 1.4)}>
+        <mesh position={[0, 1.2, 0]}>
+          <boxGeometry args={[0.14, 2.4, 0.14]} />
+          <meshStandardMaterial color={WOOD} />
+        </mesh>
+        <mesh position={[0.45, 2.0, 0]}>
+          <boxGeometry args={[0.9, 0.2, 0.05]} />
+          <meshStandardMaterial color="#7a6a52" />
+        </mesh>
+        <mesh position={[-0.12, 1.75, 0]}>
+          <boxGeometry args={[0.14, 0.18, 0.05]} />
+          <meshStandardMaterial color="#9a8a72" />
+        </mesh>
+      </group>
+      <group position={base('j6_rest', 0.6)}>
+        <mesh position={[0, 0.45, 0]}>
+          <boxGeometry args={[1.4, 0.1, 0.45]} />
+          <meshStandardMaterial color={WOOD} />
+        </mesh>
+        <mesh position={[0, 2.1, 0]}>
+          <boxGeometry args={[1.9, 0.08, 1.2]} />
+          <meshStandardMaterial color={DARK} />
+        </mesh>
+        {[-0.85, 0.85].map((x) => (
+          <mesh key={x} position={[x, 1.05, -0.4]}>
+            <boxGeometry args={[0.1, 2.1, 0.1]} />
+            <meshStandardMaterial color={WOOD} />
+          </mesh>
+        ))}
+      </group>
+      <mesh position={base('j6_view', 0.6)}>
+        <coneGeometry args={[0.4, 0.8, 6]} />
+        <meshStandardMaterial color="#5a5852" roughness={1} />
+      </mesh>
 
       {/* Section 7: the gate board, the gate lamp (lit with the matches) and the ash line */}
       <group position={base('j7_gate', 1.3)}>

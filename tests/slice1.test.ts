@@ -129,8 +129,13 @@ describe('sub-objectives and zone requirements (N3)', () => {
     }
   })
 
-  it('steps whose mechanics come later are not gated yet (no soft-lock)', () => {
-    for (const f of ['j_river', 'j_hill']) expect(ZONES.find((z) => z.flag === f)!.requires).toBeUndefined()
+  it('every gated journey step can be completed: each required flag is produced by something', () => {
+    // Slice 1 left the bridge and the hill ungated until their mechanics existed; slice 6 gated them.
+    const produced = new Set([...INTERACTABLES.flatMap((i) => (i.setFlag ? [i.setFlag] : [])), ...Object.keys(COMPOSITES), ...UI_FLAGS])
+    for (const z of ZONES.filter((q) => q.scene === 'journey' && q.requires)) {
+      for (const f of z.requires!) expect(produced.has(f), `${z.flag} needs ${f}`).toBe(true)
+    }
+    for (const f of ['j_river', 'j_hill']) expect(ZONES.find((z) => z.flag === f)!.requires?.length).toBe(3)
   })
 
   it('a zone never fires early: only when every required flag is set, in any order', () => {
@@ -158,7 +163,8 @@ describe('sub-objectives and zone requirements (N3)', () => {
     expect(missingSubText('j_leave', {})).toBe('Shut the garden gate')
     expect(missingSubText('j_leave', { j1_door: true })).toBe('Look at the small footprints')
     expect(missingSubText('j_leave', { j1_door: true, j1_prints: true, j1_map: true })).toBeNull()
-    expect(missingSubText('j_river', {})).toBeNull()
+    // Since slice 6 the bridge has sub-objectives too.
+    expect(missingSubText('j_river', {})).toBe('Examine the gap in the bridge')
   })
 
   it('P6 (journey): the journey can be completed by playing its sub-objectives, then its zones', () => {
@@ -169,7 +175,8 @@ describe('sub-objectives and zone requirements (N3)', () => {
       const def = INTERACTABLES.find((i) => i.id === id)!
       const r = resolveInteraction(def, flags, inventory)
       expect(r.ok, id).toBe(true)
-      if (r.give) inventory.push(r.give)
+      if (r.give && !inventory.includes(r.give)) inventory.push(r.give)
+      if (r.consume) inventory.splice(inventory.indexOf(r.consume), 1)
       if (r.setFlag) flags = applyFlag(flags, r.setFlag).flags
     }
     const zone = (flag: string) => {
@@ -180,8 +187,10 @@ describe('sub-objectives and zone requirements (N3)', () => {
     run('j1_door'); run('j1_prints'); flags = applyFlag(flags, 'j1_map').flags; zone('j_leave')
     run('j2_board'); run('j2_matches'); zone('j_village1')
     run('j3_lamp'); zone('j3_trail'); run('j3_tree'); zone('j_forest')
-    run('j4_window'); zone('j_village2')
-    zone('j_river'); zone('j_hill')
+    // Sections 4 to 6 gained their sub-objectives in slice 6 (the watcher, the planks, the hill's bell).
+    run('j4_window'); flags = applyFlag(flags, 'j4_seen').flags; zone('j_village2')
+    run('j5_gap'); for (let n = 1; n <= 6; n++) run(`j5_plank_${n}`); run('j5_lay'); zone('j_river')
+    run('j6_post'); flags = applyFlag(flags, 'j6_hush').flags; run('j6_view'); zone('j_hill')
     run('j7_gate'); run('j7_lamp'); zone('j_arrive')
     expect(flags.task4_done).toBe(true)
     expect(activeTaskIndex(flags)).toBe(4)

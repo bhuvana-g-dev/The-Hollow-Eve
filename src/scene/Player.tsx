@@ -34,6 +34,8 @@ const CAM = {
   hallam: { dist: 2.4, look: 1.3, ceiling: 2.7, lantern: 4 },
   // Stage 8: tunnels and low rooms. The lantern is most of the light.
   way: { dist: 2.4, look: 1.3, ceiling: 2.5, lantern: 6 },
+  // Stage 9: the well chamber. High roof; the camera stays over the lane behind the hero.
+  hollow: { dist: 2.6, look: 1.4, ceiling: 5, lantern: 6 },
 } as const
 
 /** Reused every frame so the road constraint allocates nothing. */

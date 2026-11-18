@@ -258,10 +258,12 @@ describe('Stage 6 content and progression', () => {
   it('task6_done no longer ends the game; only the last built task does, exactly once', () => {
     expect(REACTIONS.task6_done.some((fx) => fx.kind === 'end')).toBe(false)
     expect(REACTIONS.task7_done.some((fx) => fx.kind === 'end')).toBe(false) // Stage 7 follows since slice 3
+    // Since slice 5 the game ends with Stage 9's epilogue ('ending'); before that, with the 'end' card.
+    const ends = (fx: { kind: string }) => fx.kind === 'end' || fx.kind === 'ending'
     const last = `${TASKS[TASKS.length - 1].id}_done`
-    const enders = Object.entries(REACTIONS).filter(([, list]) => list.some((fx) => fx.kind === 'end'))
+    const enders = Object.entries(REACTIONS).filter(([, list]) => list.some(ends))
     expect(enders.map(([k]) => k)).toEqual([last])
-    expect(REACTIONS[last].filter((fx) => fx.kind === 'end')).toHaveLength(1)
+    expect(REACTIONS[last].filter(ends)).toHaveLength(1)
   })
 
   it('the first six tasks are unchanged and task7 follows them', () => {

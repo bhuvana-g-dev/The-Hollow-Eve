@@ -11,13 +11,18 @@ import {
   SPAWN as JOURNEY_SPAWN,
   STEP_ZONES,
   groundY,
+  offRoad,
   roadside,
 } from './journey'
 
-export type SceneId = 'room' | 'village' | 'journey' | 'house' | 'school' | 'reeve' | 'hallam' | 'way'
+/** The gap in Aske Bridge (B10 Section 5): three planks missing from the middle of the deck. */
+export const GAP = { x: 330, w: 2.4 }
+import { TAM_ASKS, VOICES } from './dialogue'
 
-/** Enclosed scenes: the one-room houses (stages 5 and 7) and the Keeper's Way underground (stage 8). */
-export const INTERIORS: readonly SceneId[] = ['house', 'school', 'reeve', 'hallam', 'way']
+export type SceneId = 'room' | 'village' | 'journey' | 'house' | 'school' | 'reeve' | 'hallam' | 'way' | 'hollow'
+
+/** Enclosed scenes: the one-room houses (stages 5 and 7), the Keeper's Way (stage 8) and the well chamber (stage 9). */
+export const INTERIORS: readonly SceneId[] = ['house', 'school', 'reeve', 'hallam', 'way', 'hollow']
 export const isInterior = (s: SceneId) => INTERIORS.includes(s)
 
 // ---------------------------------------------------------------- tasks
@@ -85,8 +90,7 @@ export const TASKS: Task[] = [
     brief: 'Follow the route on the map.', // DRAFT
     hint: 'A wrong turn leads nowhere. Check the map.', // DRAFT
     // Stages and their descriptions are the owner's outline (story.md, Journey).
-    // Sub-objectives are story.md Part B10 (approved). Slice 1 lists only the subs whose
-    // mechanics exist. Section 4's look-trigger, the river planks and the hill hush come later.
+    // Sub-objectives are story.md Part B10 (approved). Sections 4 to 6 were completed in slice 6.
     steps: [
       {
         text: 'Leave the house', // DRAFT wording
@@ -123,12 +127,34 @@ export const TASKS: Task[] = [
         flag: 'j_village2',
         subs: [
           { text: 'Read the note in the lit window', flag: 'j4_note' }, // B10 Section 4
+          { text: 'Notice who is watching', flag: 'j4_seen' }, // B10 Section 4 (look-trigger, slice 6) DRAFT wording
           { text: 'Take the photograph', flag: 'j4_photo', optional: true },
           { text: 'Listen at the other lit window', flag: 'j4_hum', optional: true },
         ],
       },
-      { text: 'Cross the old wooden bridge', flag: 'j_river' }, // DRAFT wording
-      { text: 'Climb the hill path', flag: 'j_hill' }, // DRAFT wording
+      {
+        text: 'Cross the old wooden bridge', // DRAFT wording
+        flag: 'j_river',
+        subs: [
+          // B10 Section 5 (slice 6). Wordings follow "What the player does".
+          { text: 'Examine the gap in the bridge', flag: 'j5_gap' },
+          { text: 'Find three sound planks', flag: 'j5_planks' }, // DRAFT wording
+          { text: 'Lay the planks across the gap', flag: 'j5_bridge' },
+          { text: 'Read the toll ledger', flag: 'j5_ledger', optional: true },
+          { text: 'Pick up the paper boat', flag: 'j5_boat', optional: true },
+        ],
+      },
+      {
+        text: 'Climb the hill path', // DRAFT wording
+        flag: 'j_hill',
+        subs: [
+          // B10 Section 6 (slice 6).
+          { text: 'Read the old signpost', flag: 'j6_post' },
+          { text: 'Hush when the bell rings', flag: 'j6_hush' }, // DRAFT wording
+          { text: 'Look down on the village', flag: 'j6_view' }, // DRAFT wording
+          { text: "Read the carvings in the pilgrims' shelter", flag: 'j6_rest', optional: true },
+        ],
+      },
       {
         text: 'Reach the hidden village', // DRAFT wording
         flag: 'j_arrive',
@@ -206,6 +232,19 @@ export const TASKS: Task[] = [
       { text: 'Open the last door', flag: 'u_door' },
     ],
   },
+  {
+    // Stage 9 (story.md B12, approved). "Answer" and "tell" are never mixed (B3).
+    id: 'task10',
+    title: 'The Hollow',
+    brief: 'Do not answer them. Tell him.',
+    hint: 'Only the borrowed voices ask to be answered.',
+    steps: [
+      { text: 'Go to the Keeper', flag: 'f_enter' },
+      { text: 'Let her speak', flag: 'f_oriel' },
+      { text: 'Cross to the pit without answering', flag: 'f_voices' },
+      { text: 'Speak to the boy', flag: 'f_choice' },
+    ],
+  },
 ]
 
 /** A composite flag becomes true once all of its parts are true. */
@@ -220,6 +259,7 @@ export const COMPOSITES: Record<string, string[]> = {
   task5_done: ['explored_village', 'found_house', 'door_unlocked'],
   searched_house: ['h_cabinet', 'h_table', 'h_hearth'],
   task6_done: ['entered_house', 'searched_house', 'found_clue'],
+  j5_planks: ['j5_pt1', 'j5_pt2', 'j5_pt3'],
   n_windows: ['n_win_a', 'n_win_c'],
   task7_done: ['n_read', 'n_phone', 'n_out', 'n_windows', 'n_survive'],
   i_school: ['s_slate', 's_register', 's_desk'],
@@ -229,6 +269,7 @@ export const COMPOSITES: Record<string, string[]> = {
   u_cellar: ['u_daybook', 'u_ckey', 'u_jars'],
   u_truth: ['u_lid', 'u_shoe'],
   task9_done: ['u_descend', 'u_cellar', 'u_memory', 'u_gallery', 'u_bells', 'u_truth', 'u_door'],
+  task10_done: ['f_enter', 'f_oriel', 'f_voices', 'f_choice'],
 }
 
 /** Flags that are set by UI or triggers rather than by an interactable. */
@@ -254,6 +295,9 @@ export const UI_FLAGS = [
   // Journey slice 1: set by opening the map outdoors, and by a trail zone.
   'j1_map',
   'j3_trail',
+  // Journey slice 6: the watcher in Dunmere (look-trigger) and the hill's bell (hush window).
+  'j4_seen',
+  'j6_hush',
   // Stage 6: set by closing the torn page, the telephone timer or reaction, and the Lamplighter.
   'n_read',
   'n_phone',
@@ -267,6 +311,11 @@ export const UI_FLAGS = [
   'u_gallery',
   'u_count',
   'u_bells',
+  // Stage 9: the door and pit zones, the end of Oriel's dialogue, and the ending reactions (f_choice).
+  'f_enter',
+  'f_oriel',
+  'f_voices',
+  'f_choice',
 ]
 
 // ------------------------------------------------------ world reactions
@@ -316,12 +365,43 @@ export type Fx =
   // ---- slice 4
   /** Soft fail (B14): lantern out, back to a safe point, the round restarts. */
   | { kind: 'softFail'; at: SoftFailPoint }
+  // ---- slice 5
+  /** Run more effects later (a sequence of captions and sounds). */
+  | { kind: 'after'; afterMs: number; fx: Fx[] }
+  // ---- slice 6
+  /** A knocked plank: rings true, or a dull thud. */
+  | { kind: 'ring' }
+  | { kind: 'thud' }
+  /** A single muffled knock from under the water (slice 8). */
+  | { kind: 'underKnock' }
+  // ---- slice 9
+  /** More seated Quiet Ones appear in the dark windows (B12: sitters 2, 4, 6). */
+  | { kind: 'sitters'; add: number }
+  /** Every dark window briefly lights to show a seated Quiet One (B12 n_survive). */
+  | { kind: 'windowFlash'; ms: number }
+  /** During the night, one more seated silhouette appears (B12 Stage 6). Ignored once n_survive is set. */
+  | { kind: 'nightSitter' }
+  /** The fog closes in for a while (journey). */
+  | { kind: 'fogPulse'; ms: number }
+  /** Oriel speaks (N11): the dialogue opens, unless it is already finished. */
+  | { kind: 'talk'; afterMs: number }
+  /** Tam's voice: a single unprocessed tone (B12). */
+  | { kind: 'tam' }
+  /** The ending card for whichever ending flag is set (N14), after that ending's captions. */
+  | { kind: 'ending' }
 
 /**
  * What the world does when a flag is set for the first time.
  * DRAFT: the choice of reaction per task is the implementation's, based on the
  * owner's examples (door opens, light goes out, shadow behind, ...).
  */
+/**
+ * Stage 6 (B12): after the Lamplighter starts walking, the six dark windows gain a seated
+ * silhouette one at a time, at these delays (ms). They stay until the night ends (n_survive),
+ * when every window flashes once and goes dark. The timing is a DRAFT choice.
+ */
+export const NIGHT_SITTER_MS: readonly number[] = [4000, 12000, 20000, 28000, 36000, 44000]
+
 export const REACTIONS: Record<string, Fx[]> = {
   task1_done: [{ kind: 'flicker', ms: 1800 }, { kind: 'sting' }],
   task2_done: [{ kind: 'thunder' }, { kind: 'sting' }],
@@ -333,7 +413,7 @@ export const REACTIONS: Record<string, Fx[]> = {
   // are the implementation's choice from the existing effects.
   j_forest: [{ kind: 'thunder' }, { kind: 'sting' }],
   j_village2: [{ kind: 'lightOut', id: 'v2_w_528' }, { kind: 'shadow' }],
-  j_river: [{ kind: 'thunder' }],
+  j_river: [{ kind: 'thunder' }, { kind: 'lightOut', id: 'river_boats' }], // B10 proposed addition: the boats' lights go out
   j_hill: [{ kind: 'flicker', ms: 1400 }, { kind: 'sting' }],
   // Journey sub-objectives (story.md B10). The bell and the knock-back arrived in slice 2.
   j1_door: [{ kind: 'lightOut', id: 'home_house' }, { kind: 'flicker', ms: 900 }, { kind: 'bell' }], // the windows go dark, one far bell
@@ -346,6 +426,21 @@ export const REACTIONS: Record<string, Fx[]> = {
   j3_knock: [{ kind: 'knock' }, { kind: 'flicker', ms: 1600 }], // the knock comes back from every side
   j4_note: [{ kind: 'flicker', ms: 700 }],
   j4_photo: [{ kind: 'sting' }],
+  // Slice 6 (story.md B10 sections 4 to 6).
+  j4_seen: [{ kind: 'flicker', ms: 500 }], // B10: the lit window the figure stood in flickers once
+  j5_gap: [{ kind: 'sting' }], // B10: sting, a plank creaks
+  j5_planks: [{ kind: 'flicker', ms: 600 }], // B10: the lamp on the bridge flickers
+  j5_bridge: [
+    { kind: 'flicker', ms: 500 },
+    { kind: 'say', text: 'The river goes still.', afterMs: 1200 }, // B10 (caption DRAFT)
+    { kind: 'say', text: 'Paper boats drift against the current. On their prows: D. PELL, S. VARLEY, I. HALLAM.', afterMs: 4600 }, // B10 (DRAFT wording)
+  ],
+  j5_ledger: [{ kind: 'flicker', ms: 500 }],
+  j5_boat: [{ kind: 'sting' }],
+  j6_post: [{ kind: 'fogPulse', ms: 6000 }], // B10: the fog tightens
+  j6_rest: [{ kind: 'flicker', ms: 500 }],
+  j6_hush: [{ kind: 'flicker', ms: 400 }], // B10: the silhouette vanishes, the lantern relights (Hill.tsx)
+  j6_view: [{ kind: 'flicker', ms: 1200 }], // B10: the valley glows, then flickers
   j7_gate: [{ kind: 'sting' }],
   j7_lamp: [{ kind: 'flicker', ms: 1200 }, { kind: 'bell' }], // far below, a bell tolls once
   task4_done: [{ kind: 'sting' }, { kind: 'thunder' }, { kind: 'arrive', afterMs: 3000 }],
@@ -383,11 +478,14 @@ export const REACTIONS: Record<string, Fx[]> = {
     { kind: 'lightOut', id: 'post_2' },
     { kind: 'lightOut', id: 'post_3' },
     { kind: 'spawnWalker' },
+    // B12 Stage 6: the seated silhouettes in the dark windows appear one by one during the night.
+    ...NIGHT_SITTER_MS.map((afterMs): Fx => ({ kind: 'after', afterMs, fx: [{ kind: 'nightSitter' }] })),
   ],
   n_lamp_a_out: [{ kind: 'snuff' }, { kind: 'lightOut', id: 'lit_house_a' }],
   n_survive: [
     { kind: 'thunder' },
     { kind: 'flicker', ms: 1200 },
+    { kind: 'windowFlash', ms: 1500 }, // B12: every dark window lights to show a seated Quiet One, then goes dark
     { kind: 'say', text: 'Across the square, a bolt draws back.', afterMs: 1500 }, // DRAFT (B12: the green door's bolt)
   ],
   // Stage 7 starts here: the green door has opened (B12 transition).
@@ -403,9 +501,10 @@ export const REACTIONS: Record<string, Fx[]> = {
   c_box: [{ kind: 'flicker', ms: 500 }], // the tune itself plays on every opening (hallam_box fx)
   c_drawing: [{ kind: 'flicker', ms: 500 }],
   c_ines: [{ kind: 'flicker', ms: 400 }], // her lamp flares
-  i_school: [{ kind: 'bell' }],
-  i_reeve: [{ kind: 'bell' }],
-  i_hallam: [{ kind: 'bell' }],
+  // B12: bell + sitters. Two more seated Quiet Ones per house, in any order of the houses (2, 4, 6).
+  i_school: [{ kind: 'bell' }, { kind: 'sitters', add: 2 }],
+  i_reeve: [{ kind: 'bell' }, { kind: 'sitters', add: 2 }],
+  i_hallam: [{ kind: 'bell' }, { kind: 'sitters', add: 2 }],
   i_stone: [{ kind: 'thunder' }, { kind: 'sting' }, { kind: 'say', text: 'The stone grinds aside. A stair goes down. Far below, a child is counting.', afterMs: 600 }], // B12
   // Stage 8 follows (slice 4): the end card moved on to task9_done.
   task8_done: [{ kind: 'flicker', ms: 800 }],
@@ -424,17 +523,70 @@ export const REACTIONS: Record<string, Fx[]> = {
   u_shoe: [{ kind: 'say', text: 'The counting stops.' }], // B12
   u_truth: [{ kind: 'sting' }],
   u_door: [{ kind: 'thunder' }, { kind: 'say', text: 'The iron door opens. Beyond it, rain falls in a column.' }], // B12
-  task9_done: [{ kind: 'end', afterMs: 6000, next: 'Stage 9: The Hollow' }],
+  // Stage 9 follows (slice 5): the hero steps into the well chamber (B12 transition).
+  task9_done: [{ kind: 'enterScene', scene: 'hollow', afterMs: 4500 }],
+
+  // ---- Stage 9, The Hollow (story.md B12, B13, B15). Caption wordings marked DRAFT are listed in story.md B21.
+  f_enter: [
+    { kind: 'thunder' },
+    { kind: 'say', text: 'Behind you, the iron door closes.' }, // DRAFT (B12 reaction as a caption)
+    { kind: 'talk', afterMs: 2200 },
+  ],
+  f_oriel: [{ kind: 'flicker', ms: 400 }], // B12: her lamp flares (Hollow.tsx brightens it)
+  f_voices: [
+    { kind: 'lightOut', id: 'chorus_voices' }, // B12: the Chorus falls quiet in a ripple from near to far
+    { kind: 'say', text: 'The Chorus falls quiet, from the nearest to the farthest.' }, // DRAFT (B12 reaction as a caption)
+    { kind: 'after', afterMs: 3400, fx: [{ kind: 'tam' }, { kind: 'say', text: TAM_ASKS }] }, // B12, B15
+  ],
+  // Ending A, the truth (B13, B15). The hero speaks as themselves.
+  ending_truth: [
+    { kind: 'say', text: '"No one came for you, Tam. They chose the oil."' },
+    { kind: 'say', text: '"I\u2019m sorry it took so long. You can stop calling."', afterMs: 3400 },
+    { kind: 'after', afterMs: 6800, fx: [{ kind: 'lightOut', id: 'chorus' }, { kind: 'say', text: 'The voices fall silent, in the order they were taken.' }] }, // DRAFT (B13 narration)
+    { kind: 'after', afterMs: 10200, fx: [{ kind: 'tam' }, { kind: 'say', text: '"...Is that all?"' }] },
+    { kind: 'say', text: '"I thought it would be longer."', afterMs: 13600 },
+    { kind: 'say', text: '"Thank you."', afterMs: 17000 },
+    { kind: 'after', afterMs: 20400, fx: [{ kind: 'lightOut', id: 'oriel_lamp' }, { kind: 'snuff' }, { kind: 'say', text: 'Oriel closes her eyes. "Is that all it ever was?"' }] }, // B13 ("Oriel closes her eyes" as caption: DRAFT)
+    { kind: 'after', afterMs: 23800, fx: [{ kind: 'bell' }] },
+    { kind: 'setFlag', flag: 'f_choice' },
+  ],
+  // Ending B, the Keeper (B13). The old lie: an answer in the old sense.
+  ending_lie: [
+    { kind: 'say', text: '"I\u2019m here."' },
+    { kind: 'after', afterMs: 3400, fx: [{ kind: 'voice' }, { kind: 'say', text: 'The Chorus quiets.' }] }, // B13
+    { kind: 'after', afterMs: 6800, fx: [{ kind: 'say', text: 'Oriel smiles, and is still.' }] }, // DRAFT (B13: "Oriel smiles and dies")
+    { kind: 'after', afterMs: 10200, fx: [{ kind: 'bell' }] },
+    { kind: 'setFlag', flag: 'f_choice' },
+  ],
+  // Ending C, the road (B13). Narration only: no migration system (owner decision 4).
+  ending_leave: [
+    { kind: 'say', text: 'You turn away, and answer no one.' }, // DRAFT
+    { kind: 'after', afterMs: 3400, fx: [{ kind: 'say', text: 'Behind you, Oriel\u2019s voice fails.' }] }, // DRAFT (B13)
+    { kind: 'after', afterMs: 6800, fx: [{ kind: 'lightOut', id: 'jar_ines' }, { kind: 'snuff' }, { kind: 'say', text: 'The lamps go out one by one.' }] }, // B13
+    { kind: 'after', afterMs: 8300, fx: [{ kind: 'lightOut', id: 'jar_dorrit' }, { kind: 'snuff' }] },
+    { kind: 'after', afterMs: 9800, fx: [{ kind: 'lightOut', id: 'oriel_lamp' }, { kind: 'snuff' }] },
+    { kind: 'after', afterMs: 11400, fx: [{ kind: 'tam' }, { kind: 'say', text: TAM_ASKS }] }, // B13: very faintly, a child asks
+    { kind: 'setFlag', flag: 'f_choice' },
+  ],
+  f_choice: [{ kind: 'flicker', ms: 1200 }], // DRAFT: the lamps gutter once before the epilogue
+  task10_done: [{ kind: 'ending' }],
 }
 
+/** B10 Section 5: "Each knock is answered, once, from under the water." The Answer repeating (R1). */
+const UNDER_KNOCK: Fx = { kind: 'after', afterMs: 1100, fx: [{ kind: 'underKnock' }] }
+
+/** Which of the six toll-hut planks ring true (B10: three of six). DRAFT choice. */
+export const SOUND_PLANKS: readonly number[] = [2, 4, 5]
+
 /** Where a soft fail returns the hero (B14). */
-export type SoftFailPoint = 'street' | 'stair' | 'gallery'
+export type SoftFailPoint = 'street' | 'stair' | 'gallery' | 'chamber'
 
 /** Safe points in the village and in the Keeper's Way. */
 export const SAFE_POINTS: Record<SoftFailPoint, { scene: SceneId; x: number; z: number; yaw: number }> = {
   street: { scene: 'village', x: 0, z: -21.5, yaw: Math.PI }, // the Keeper's House door
   stair: { scene: 'way', x: 0, z: 22.5, yaw: 0 }, // the foot of the stair (B12: answering sends you back here)
   gallery: { scene: 'way', x: 0, z: -2.2, yaw: 0 }, // the start of the corridor ("walks you in circles")
+  chamber: { scene: 'hollow', x: 0, z: 9.2, yaw: 0 }, // B12: "returned to the chamber door"
 }
 
 /** The bells in the Bell Gallery (B12 8.4) and the true tune (B14: E E G E D C, ending home). */
@@ -501,6 +653,7 @@ export const ITEMS: Record<string, ItemDef> = {
   matches: { id: 'matches', name: 'Matches', description: "A box of matches from the chandler's step." },
   hoodlamp: { id: 'hoodlamp', name: 'Hooded lamp', description: 'An old tin lamp with a hood that can close over the flame.' },
   photo: { id: 'photo', name: 'Photograph', description: 'Two women and a baby beside a well.', doc: 'photo_back' },
+  planks: { id: 'planks', name: 'Planks', description: 'Sound planks from the toll hut. They ring true when knocked.' }, // DRAFT description
   // Stage 8 (story.md B17).
   ckey: { id: 'ckey', name: 'Iron key', description: "A heavy iron key from the Keeper's cellar. It is cold." },
   shoe: { id: 'shoe', name: 'Small shoe', description: "A small laced leather shoe. A child's." },
@@ -570,11 +723,13 @@ export interface InteractDef {
   /** Only available after this flag is set. */
   shownWhen?: string
   /** Panel opened right after a successful pickup (or use: 'combo' the hearth stone, 'bells' the bell gallery). */
-  opens?: 'letter' | 'map' | 'combo' | 'bells'
+  opens?: 'letter' | 'map' | 'combo' | 'bells' | 'talk' | 'choice'
   /** A document (src/core/documents.ts) opened in the reader after a successful interaction. */
   doc?: string
   /** Effects run on every successful use (not only the first), e.g. ringing a bell. */
   fx?: Fx[]
+  /** Chosen on a panel (the choice at the pit), never targeted in the world, so it has no position. */
+  panel?: true
 }
 
 export const INTERACTABLES: InteractDef[] = [
@@ -920,6 +1075,14 @@ export const INTERACTABLES: InteractDef[] = [
     hiddenWhen: 'u_memory',
   },
   {
+    // B12 8.2: a second picture on the wall. Repeatable; it sets no flag and gates nothing.
+    id: 'u_photo',
+    scene: 'way',
+    label: 'Look at the photograph', // DRAFT label
+    text: 'The green-door photograph. The faces are clear now. Where the baby should be, it is your face.', // B12 (DRAFT wording)
+    shownWhen: 'u_cellar',
+  },
+  {
     id: 'u_wardrobe',
     scene: 'way',
     label: 'Go through the wardrobe',
@@ -962,6 +1125,65 @@ export const INTERACTABLES: InteractDef[] = [
     requires: { item: 'ckey', refusal: 'It is locked. The lock is iron, and cold.' }, // DRAFT refusal
     shownWhen: 'u_truth',
     hiddenWhen: 'u_door',
+  },
+
+  // ---- Stage 9, The Hollow (story.md B12). The well chamber.
+  // Oriel speaks from her chair across the chamber. If the hero steps away from the dialogue (Esc),
+  // the chain across the lane offers it again; the lane only opens once she has finished.
+  {
+    id: 'f_listen',
+    scene: 'hollow',
+    label: 'Listen to the Keeper', // DRAFT label
+    opens: 'talk',
+    shownWhen: 'f_enter',
+    hiddenWhen: 'f_oriel',
+  },
+  // The Chorus calls in borrowed voices. "Answer" is the only word on these prompts (B3, B14):
+  // pressing one is answering a borrowed voice, an immediate soft fail. It is never a strike.
+  ...VOICES.map(
+    (v, i): InteractDef => ({
+      id: `f_answer_${i + 1}`,
+      scene: 'hollow',
+      label: 'Answer',
+      fx: [{ kind: 'voice' }, { kind: 'say', text: v.line }, { kind: 'softFail', at: 'chamber' }],
+      shownWhen: 'f_oriel',
+      hiddenWhen: 'f_voices',
+    }),
+  ),
+  // At the pit: speak to the boy. The three things the hero can say are chosen on a panel.
+  {
+    id: 'f_pit',
+    scene: 'hollow',
+    label: 'Speak to the boy',
+    opens: 'choice',
+    shownWhen: 'f_voices',
+    hiddenWhen: 'f_choice',
+  },
+  // None of the three is a reply to a borrowed voice. They are things said to Tam (B12).
+  {
+    id: 'end_truth',
+    scene: 'hollow',
+    label: 'Tell him the truth.',
+    setFlag: 'ending_truth',
+    shownWhen: 'u_truth', // B12: needs u_shoe and u_lid (u_truth is both)
+    hiddenWhen: 'f_choice',
+    panel: true,
+  },
+  {
+    id: 'end_lie',
+    scene: 'hollow',
+    label: 'Tell him you are here.',
+    setFlag: 'ending_lie',
+    hiddenWhen: 'f_choice',
+    panel: true,
+  },
+  {
+    id: 'end_leave',
+    scene: 'hollow',
+    label: 'Turn away.',
+    setFlag: 'ending_leave',
+    hiddenWhen: 'f_choice',
+    panel: true,
   },
 
   // ---- The journey (story.md B10). Labels follow B10's "What the player does".
@@ -1074,6 +1296,89 @@ export const INTERACTABLES: InteractDef[] = [
     setFlag: 'j4_hum',
     hiddenWhen: 'j4_hum',
   },
+  // Section 5, Aske Bridge (slice 6). The gap is a blocker on the deck until the planks are laid.
+  {
+    id: 'j5_gap',
+    scene: 'journey',
+    label: 'Examine the gap',
+    text: 'Three planks are missing from the middle. The water below is black and still.', // B10 (DRAFT wording)
+    setFlag: 'j5_gap',
+    hiddenWhen: 'j5_gap',
+  },
+  {
+    id: 'j5_lay',
+    scene: 'journey',
+    label: 'Lay the planks across the gap',
+    text: 'The three planks fit. The bridge holds.', // DRAFT
+    setFlag: 'j5_bridge',
+    requires: { item: 'planks', refusal: 'You have nothing to cross it with.' }, // DRAFT refusal
+    consume: 'planks',
+    shownWhen: 'j5_planks',
+    hiddenWhen: 'j5_bridge',
+  },
+  // Six planks in the toll hut. Knocking is the test (B10): three ring true and are taken,
+  // three are rotten and crumble. Which three are sound is the implementation's choice (DRAFT).
+  ...[1, 2, 3, 4, 5, 6].map((n): InteractDef => {
+    const sound = SOUND_PLANKS.indexOf(n)
+    return sound >= 0
+      ? {
+          id: `j5_plank_${n}`,
+          scene: 'journey',
+          label: 'Knock on the plank',
+          text: 'It rings true. You take it.', // DRAFT (B10)
+          setFlag: `j5_pt${sound + 1}`,
+          give: 'planks',
+          hiddenWhen: `j5_pt${sound + 1}`,
+          fx: [{ kind: 'ring' }, UNDER_KNOCK], // B10: each knock is answered, once, from under the water
+        }
+      : {
+          id: `j5_plank_${n}`,
+          scene: 'journey',
+          label: 'Knock on the plank',
+          text: 'A dull thud. It crumbles.', // DRAFT (B10)
+          setFlag: `j5_rot${n}`,
+          hiddenWhen: `j5_rot${n}`,
+          fx: [{ kind: 'thud' }, UNDER_KNOCK],
+        }
+  }),
+  {
+    id: 'j5_ledger',
+    scene: 'journey',
+    label: 'Read the toll ledger',
+    setFlag: 'j5_ledger',
+    doc: 'toll_ledger',
+  },
+  {
+    id: 'j5_boat',
+    scene: 'journey',
+    label: 'Pick up the paper boat',
+    text: 'A paper lamp-boat, drifted against the bank. There is no name on its prow.', // DRAFT (B10: the blank boat)
+    setFlag: 'j5_boat',
+    hiddenWhen: 'j5_boat',
+  },
+  // Section 6, Hollow Rise (slice 6). The bell's listening window is run by the scene (Hill.tsx).
+  {
+    id: 'j6_post',
+    scene: 'journey',
+    label: 'Read the old signpost',
+    setFlag: 'j6_post',
+    doc: 'signpost',
+  },
+  {
+    id: 'j6_rest',
+    scene: 'journey',
+    label: 'Read the carvings',
+    setFlag: 'j6_rest',
+    doc: 'shelter',
+  },
+  {
+    // B10: reach the overlook and open the map to confirm Hollowdene.
+    id: 'j6_view',
+    scene: 'journey',
+    label: 'Look down on the valley',
+    setFlag: 'j6_view',
+    opens: 'map',
+  },
   // Section 7, the gate of Hollowdene
   {
     id: 'j7_gate',
@@ -1140,6 +1445,9 @@ export const ZONES: Zone[] = [
   { flag: 'u_descend', scene: 'way', x: 0, z: 19.5, r: 1.5 },
   { flag: 'u_gallery', scene: 'way', x: 0, z: -31.5, r: 1.2 },
   { flag: 'u_count', scene: 'way', x: 0, z: -41.5, r: 1.5 },
+  // Stage 9, the well chamber: the door, and the pit's edge at the end of the lane.
+  { flag: 'f_enter', scene: 'hollow', x: 0, z: 9.2, r: 1.2 },
+  { flag: 'f_voices', scene: 'hollow', x: 0, z: 1.5, r: 0.7, requires: ['f_oriel'] },
 ]
 
 // ----------------------------------------------------------------- world
@@ -1291,19 +1599,38 @@ export const WORLD: Record<SceneId, World> = {
       { id: 'g_iron', x: 0, z: -52, w: 1.6, d: 0.3, h: 2.2, color: '#2c2e30', solid: true, until: 'u_door' },
     ],
   },
+  // Stage 9: the well chamber (story.md B12). A round brick cistern centred on the pit at (0, 0).
+  // The door is on the south wall (z = 10). A stone lane runs north to the pit; either side of it
+  // lies the black oil, where the Chorus stands (core/chorus.ts). The oil cannot be walked on.
+  // Layout is the implementation's design (DRAFT); the 1.8 m lane is B14's.
+  hollow: {
+    spawn: { x: 0, z: 9.2, yaw: 0 },
+    bounds: { minX: -10, maxX: 10, minZ: -10, maxZ: 10 },
+    props: [
+      { id: 'h_pit', x: 0, z: 0, w: 2.4, d: 2.4, h: 0.5, color: '#3a3632', solid: true },
+      { id: 'h_oil_w', x: -5.3, z: 5.6, w: 9.4, d: 8.8, h: 0.05, color: '#05070a', solid: true },
+      { id: 'h_oil_e', x: 5.3, z: 5.6, w: 9.4, d: 8.8, h: 0.05, color: '#05070a', solid: true },
+      // A chain across the lane while Oriel speaks. DRAFT dressing.
+      { id: 'h_chain', x: 0, z: 8.0, w: 1.2, d: 0.15, h: 1.0, color: '#2c2e30', solid: true, interact: 'f_listen', until: 'f_oriel' },
+    ],
+  },
   journey: {
     spawn: JOURNEY_SPAWN,
     bounds: JOURNEY_BOUNDS,
-    props: JOURNEY_HOUSES.map((h) => ({
-      id: h.id,
-      x: h.x,
-      z: h.z,
-      w: h.w,
-      d: h.d,
-      h: h.h,
-      color: h.color,
-      solid: true,
-    })),
+    props: [
+      ...JOURNEY_HOUSES.map((h) => ({
+        id: h.id,
+        x: h.x,
+        z: h.z,
+        w: h.w,
+        d: h.d,
+        h: h.h,
+        color: h.color,
+        solid: true,
+      })),
+      // Section 5 (N4): the missing planks in the middle of Aske Bridge, until they are laid.
+      { id: 'j5_deck_gap', x: GAP.x, z: -650, w: GAP.w, d: 4, h: 0.2, color: '#05070a', solid: true, until: 'j5_bridge' },
+    ],
   },
 }
 
@@ -1329,6 +1656,19 @@ const JOURNEY_POS: Record<string, { x: number; y: number; z: number }> = {
   j4_window: onGround(roadside('village2_street', -528, -1, 0.5), 1.1),
   j4_photo: onGround(roadside('village2_street', -526.6, -1, 0.5), 1.0),
   j4_listen: onGround(roadside('village2_street', -596, 1, 0.5), 1.1),
+  // Section 5: the gap on the deck (the hero stops at the blocker's west edge), the toll hut's
+  // six planks and ledger on the south side of the river road, and the boat on the bank.
+  j5_gap: onGround({ x: GAP.x - GAP.w / 2 - 0.2, z: -650 }, 0.25),
+  j5_lay: onGround({ x: GAP.x - GAP.w / 2 - 0.2, z: -650 }, 0.25),
+  ...Object.fromEntries(
+    [1, 2, 3, 4, 5, 6].map((n) => [`j5_plank_${n}`, onGround(offRoad(289 + n * 1.3, -654, 0.45), 0.5)]),
+  ),
+  j5_ledger: onGround(offRoad(299.6, -654, 0.5), 0.9),
+  j5_boat: onGround(offRoad(318, -653, 0.4), 0.05),
+  // Section 6: the signpost at the first switchback, the shelter, the overlook.
+  j6_post: onGround(offRoad(400, -745, 0.5), 1.4),
+  j6_rest: onGround(offRoad(418, -834, 0.6), 0.6),
+  j6_view: onGround(offRoad(522, -936, 0.5), 1.0),
   j7_gate: onGround(roadside('final_street', -997, -1, 0.4), 1.3),
   j7_lamp: onGround(roadside('final_street', -1001, -1, 0.5), 2.4),
   j7_ash: onGround(roadside('final_street', -1020, 1, -1.5), 0.05), // on the road itself
@@ -1371,10 +1711,19 @@ export const INTERACT_POS: Record<string, { x: number; y: number; z: number }> =
   u_jars: { x: 4.1, y: 1.3, z: 15.5 },
   u_tallies: { x: -4.35, y: 1.4, z: 18.5 },
   u_phone: { x: 3.1, y: 0.9, z: 4.0 },
+  u_photo: { x: -4.4, y: 1.5, z: 3.4 }, // the memory room's west wall, clear of the bed and the trunk
   u_sluice: { x: 0, y: 1.4, z: -39.5 },
   u_lid: { x: 4.35, y: 1.6, z: -46 },
   u_shoe: { x: -1.6, y: 0.08, z: -48.5 },
   u_irondoor: { x: 0, y: 1.1, z: -51.6 },
+  // Stage 9, the well chamber. The Answer prompts hang at the lane's edge, toward the voices;
+  // the hero speaks to the boy at the pit's edge.
+  f_answer_1: { x: -0.75, y: 1.5, z: 5.6 },
+  f_answer_2: { x: 0.75, y: 1.5, z: 4.8 },
+  f_answer_3: { x: -0.75, y: 1.5, z: 4.0 },
+  f_answer_4: { x: 0.75, y: 1.5, z: 3.2 },
+  f_answer_5: { x: -0.75, y: 1.5, z: 2.5 },
+  f_pit: { x: 0, y: 0.5, z: 1.25 },
   ...JOURNEY_POS,
 }
 

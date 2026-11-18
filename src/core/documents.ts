@@ -76,6 +76,44 @@ export const DOCUMENTS: Record<string, DocumentDef> = {
     title: 'The gate board',
     lines: ['HOLLOWDENE', 'KEEP A LAMP', '', 'Hang your light so the Keeper knows you have come.'],
   },
+  // ---- Journey sections 5 and 6 (story.md B15, B10), slice 6
+  toll_ledger: {
+    id: 'toll_ledger',
+    title: 'The toll ledger', // DRAFT title
+    lines: [
+      'Hollow Eve  O. Hallam, returning.',
+      'Hollow Eve  O. Hallam, returning.',
+      '(eleven more lines the same)',
+      '(then nothing, for twelve years)',
+      "(then, in a child's white chalk letters:)",
+      'COMING.',
+    ],
+  },
+  signpost: {
+    id: 'signpost',
+    title: 'The old signpost', // DRAFT title
+    lines: [
+      'HOLLOWDENE 2 MI',
+      '(an arm has been sawn off)',
+      'below, in white chalk:',
+      'WALK WHEN THE BELL IS STILL.',
+      'HUSH WHEN IT RINGS.',
+    ],
+  },
+  // B15 has no text for the shelter. These lines are B10's description of it. DRAFT.
+  shelter: {
+    id: 'shelter',
+    title: "The pilgrims' shelter", // DRAFT title
+    lines: [
+      'Hundreds of names are carved into the bench.', // DRAFT (B10)
+      'The oldest are crossed out.', // DRAFT (B10)
+      '',
+      'The last three are not:', // DRAFT (B10)
+      'O. HALLAM',
+      'I. HALLAM',
+      'and a small T.', // B10: "The T is fresh."
+    ],
+  },
   // ---- Stage 7 (story.md B15)
   rhyme: {
     id: 'rhyme',

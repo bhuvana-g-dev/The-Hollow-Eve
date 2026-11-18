@@ -23,7 +23,12 @@ export const live = {
   hooded: false,
   /** 0..1 progress of striking a match to relight the lantern (R held). */
   relight: 0,
+  /** The fog cannot be thinner than this while a scripted moment holds it close (the hill's bell). */
+  fogCap: Infinity,
 }
+
+// Dev-only handle for automated smoke checks (the hero's position). Not present in production builds.
+if (import.meta.env.DEV && typeof window !== 'undefined') (window as unknown as { __live: typeof live }).__live = live
 
 const TRAIL_STEP = 5
 
@@ -42,6 +47,7 @@ export function resetLive(x = 0, z = 0) {
   live.heading = 0
   live.rain = 0
   live.fogFar = 55
+  live.fogCap = Infinity
   live.trail = []
   live.trailVersion++
 }

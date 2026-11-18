@@ -195,6 +195,98 @@ function makeSwell(): Float32Array {
   return out
 }
 
+/** Tam's voice (B12): a single unprocessed tone. A plain sine with a soft start and end. */
+function makeTam(): Float32Array {
+  const n = Math.floor(RATE * 1.6)
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const env = Math.min(1, t / 0.25) * Math.min(1, (1.6 - t) / 0.6)
+    out[i] = Math.sin(2 * Math.PI * 523.25 * t) * env * 0.35
+  }
+  return out
+}
+
+/**
+ * Two footsteps in a stone tunnel, then the same two coming back `n` times, each later and
+ * fainter (B12 8.3: first one echo, then two, then three).
+ */
+function makeEcho(n: number): Float32Array {
+  const step = (out: Float32Array, at: number, gain: number) => {
+    let lp = 0
+    const len = Math.floor(RATE * 0.12)
+    for (let i = 0; i < len && at + i < out.length; i++) {
+      const t = i / RATE
+      lp += ((Math.random() * 2 - 1) - lp) * 0.25
+      out[at + i] += (lp * 0.8 + Math.sin(2 * Math.PI * 90 * t) * 0.5) * Math.exp(-t * 45) * gain
+    }
+  }
+  const pair = 0.42
+  const delay = 0.55
+  const out = new Float32Array(Math.floor(RATE * (pair + delay * n + 0.6)))
+  for (let k = 0; k <= n; k++) {
+    const g = k === 0 ? 0.7 : 0.4 * Math.pow(0.6, k - 1)
+    const at = k === 0 ? 0 : RATE * (delay * k)
+    step(out, Math.floor(at), g)
+    step(out, Math.floor(at + RATE * pair), g * 0.9)
+  }
+  return out
+}
+
+/** A footstep on gravel behind the hero, after 0.45 s of silence: one beat late (B10 Section 6). */
+function makeLateStep(): Float32Array {
+  const lead = Math.floor(RATE * 0.45)
+  const n = lead + Math.floor(RATE * 0.25)
+  const out = new Float32Array(n)
+  for (let i = lead; i < n; i++) {
+    const t = (i - lead) / RATE
+    out[i] = (Math.random() * 2 - 1) * Math.exp(-t * 28) * 0.55 + Math.sin(2 * Math.PI * 75 * t) * Math.exp(-t * 40) * 0.3
+  }
+  return out
+}
+
+/** One knock heard through water: low, muffled, with a slow wobble (B10 Section 5). */
+function makeUnderKnock(): Float32Array {
+  const n = Math.floor(RATE * 1.2)
+  const out = new Float32Array(n)
+  let lp = 0
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    lp += ((Math.random() * 2 - 1) - lp) * 0.03
+    const body = Math.sin(2 * Math.PI * (58 + 6 * Math.sin(2 * Math.PI * 3 * t)) * t) * Math.exp(-t * 7)
+    out[i] = (body * 0.6 + lp * Math.exp(-t * 4) * 1.4) * 0.8
+  }
+  return out
+}
+
+/** A sound plank knocked: a short woody knock with a clear ring after it (slice 6). */
+function makeRing(): Float32Array {
+  const n = Math.floor(RATE * 0.9)
+  const out = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    const knock = (Math.random() * 2 - 1) * Math.exp(-t * 60) * 0.5
+    const ring = (Math.sin(2 * Math.PI * 410 * t) + 0.4 * Math.sin(2 * Math.PI * 1130 * t)) * Math.exp(-t * 5) * 0.3
+    out[i] = knock + ring
+  }
+  return out
+}
+
+/** A rotten plank knocked: a dull low thud and a dry crumble. */
+function makeThud(): Float32Array {
+  const n = Math.floor(RATE * 0.8)
+  const out = new Float32Array(n)
+  let lp = 0
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    lp += ((Math.random() * 2 - 1) - lp) * 0.08
+    const thud = Math.sin(2 * Math.PI * 70 * t) * Math.exp(-t * 18) * 0.7
+    const crumble = t > 0.12 ? lp * Math.exp(-(t - 0.12) * 6) * 0.9 : 0
+    out[i] = thud + crumble
+  }
+  return out
+}
+
 /** Striking a match. */
 function makeMatch(): Float32Array {
   const n = Math.floor(RATE * 0.7)
@@ -233,7 +325,7 @@ class AudioService {
   private rain?: Howl
   private drone?: Howl
   private stingSound?: Howl
-  private fx: Partial<Record<'bell' | 'knock' | 'phone' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune', Howl>> = {}
+  private fx: Partial<Record<'bell' | 'knock' | 'phone' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune' | 'tam' | 'ring' | 'thud' | 'echo1' | 'echo2' | 'echo3' | 'underKnock' | 'lateStep', Howl>> = {}
   private ready = false
   private scene: SceneId = 'room'
 
@@ -254,6 +346,14 @@ class AudioService {
         swell: mk(makeSwell(), false, 0.55),
         match: mk(makeMatch(), false, 0.5),
         tune: mk(makeTune(), false, 0.6),
+        tam: mk(makeTam(), false, 0.45),
+        ring: mk(makeRing(), false, 0.6),
+        thud: mk(makeThud(), false, 0.7),
+        echo1: mk(makeEcho(1), false, 0.5),
+        echo2: mk(makeEcho(2), false, 0.5),
+        echo3: mk(makeEcho(3), false, 0.5),
+        underKnock: mk(makeUnderKnock(), false, 0.6),
+        lateStep: mk(makeLateStep(), false, 0.45),
       }
       this.rain.play()
       this.drone.play()
@@ -270,7 +370,7 @@ class AudioService {
     if (!this.ready) return
     const indoors = isInterior(scene)
     // On the journey the rain volume follows the weather (setRain), so only the drone is set here.
-    if (scene !== 'journey') this.rain?.fade(this.rain.volume(), scene === 'room' ? 0.28 : indoors ? 0.12 : 0.45, 1200)
+    if (scene !== 'journey') this.rain?.fade(this.rain.volume(), scene === 'room' ? 0.28 : scene === 'hollow' ? 0.3 : indoors ? 0.12 : 0.45, 1200)
     this.drone?.fade(this.drone.volume(), scene === 'room' ? 0.1 : indoors ? 0.3 : 0.22, 1500)
   }
 
@@ -285,7 +385,7 @@ class AudioService {
   }
 
   /** One-shot story sounds (slice 2). Missing or failed sounds are skipped silently. */
-  play(name: 'bell' | 'knock' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune') {
+  play(name: 'bell' | 'knock' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune' | 'tam' | 'ring' | 'thud' | 'echo1' | 'echo2' | 'echo3' | 'underKnock' | 'lateStep') {
     try {
       this.fx[name]?.play()
     } catch {

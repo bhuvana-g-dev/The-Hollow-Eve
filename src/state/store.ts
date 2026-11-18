@@ -4,16 +4,20 @@ import {
   type Fx, type SceneId, type SoftFailPoint,
 } from '../core/content'
 import { findDocument } from '../core/documents'
+import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { audio } from '../audio/audio'
-import { resetLive } from './live'
-import { encounter, gallery, resetGalleryState, restartEncounter, startEncounter, stopEncounter } from './encounter'
+import { live, resetLive } from './live'
+import {
+  chorus, encounter, gallery, resetChorusState, resetGalleryState, resetJourneyEvents, restartEncounter, startEncounter,
+  stopEncounter,
+} from './encounter'
 
 /** Where the hero stands after leaving the house at night, facing the street (stage 6). */
 const HOUSE_STEP = { x: 0, z: -21.5, yaw: Math.PI }
 
 export type Phase = 'loading' | 'title' | 'warning' | 'start' | 'playing' | 'ended'
-export type Modal = 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo' | 'bells'
+export type Modal = 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo' | 'bells' | 'talk' | 'choice'
 export type Hero = 'girl' | 'boy'
 
 interface FxState {
@@ -24,6 +28,14 @@ interface FxState {
   thunderAt: number
   /** The hero's lantern is out until relit with a match (slice 2). */
   lanternOut: boolean
+  /** The fog is held close until this time (performance.now ms), from a fogPulse (slice 6). */
+  fogUntil: number
+  /** How many dark windows show a seated Quiet One (slice 9). */
+  sitters: number
+  /** Every dark window shows one until this time (performance.now ms). */
+  windowFlashUntil: number
+  /** Stage 6: how many night silhouettes have appeared so far. Shown only until n_survive. */
+  nightSitters: number
 }
 
 /** The "Hush." line and its strike ticks (story.md B14). Changes only on a strike or a recovery step. */
@@ -56,10 +68,14 @@ interface GameState {
   /** Bumped to make the player re-read its spawn in the same scene (soft fail). */
   spawnNonce: number
   hush: HushHud
+  /** Show the "Hush." line with no strikes (the hill's listening window, B14). */
+  hushHold: boolean
   /** The first-strike hint has been shown in this stage. */
   hushHinted: boolean
   /** The stage named on the "To be continued" card. */
   endNext: string
+  /** Which of the three endings was reached (Stage 9), for the epilogue card. */
+  ending: EndingId | null
 
   setHero: (h: Hero) => void
   begin: () => void
@@ -83,6 +99,9 @@ interface GameState {
   /** A Listener heard the hero: update the HUD, play the swell, show the hint once. */
   onStrike: (live: number) => void
   setHushHud: (h: HushHud) => void
+  setHushHold: (on: boolean) => void
+  /** Run world effects from a scripted moment in a scene (the hill, the watcher). */
+  runEffects: (list: Fx[]) => void
   /** Three live strikes, or "Answer" in stages 8 and 9: lantern out, back to a safe point, round restarts. */
   softFail: (at?: SoftFailPoint) => void
   /** The Bell Gallery: try a sequence of six bells (stage 8). */
@@ -93,6 +112,10 @@ interface GameState {
   enterScene: (scene: SceneId, spawn?: { x: number; z: number; yaw: number }) => void
   /** The hearth stone: try three names in order (stage 7). */
   tryStone: (order: readonly string[]) => void
+  /** Oriel has finished speaking (stage 9). */
+  finishTalk: () => void
+  /** One of the three things said to Tam, chosen on the panel at the pit (stage 9). */
+  choose: (id: string) => void
   togglePanel: () => void
   toggleMute: () => void
   restart: () => void
@@ -108,6 +131,10 @@ const initialFx = (): FxState => ({
   doorOpen: false,
   thunderAt: 0,
   lanternOut: false,
+  fogUntil: 0,
+  sitters: 0,
+  windowFlashUntil: 0,
+  nightSitters: 0,
 })
 
 let captionId = 0
@@ -218,6 +245,48 @@ export const useGame = create<GameState>((set, get) => {
             encounter.decoyZ = fx.z
           }
           break
+        // ---- slice 5
+        case 'after': {
+          const list = fx.fx
+          later(fx.afterMs, () => runFx(list))
+          break
+        }
+        case 'talk':
+          later(fx.afterMs, () => {
+            const s = get()
+            if (s.flags.f_oriel || s.modal !== 'none' || s.fade || s.scene !== 'hollow') return
+            s.openModal('talk')
+          })
+          break
+        case 'tam':
+        case 'ring':
+        case 'thud':
+        case 'underKnock':
+          audio.play(fx.kind)
+          break
+        case 'fogPulse':
+          set((s) => ({ fx: { ...s.fx, fogUntil: performance.now() + fx.ms } }))
+          break
+        case 'sitters':
+          set((s) => ({ fx: { ...s.fx, sitters: Math.min(6, s.fx.sitters + fx.add) } }))
+          break
+        case 'windowFlash':
+          set((s) => ({ fx: { ...s.fx, windowFlashUntil: performance.now() + fx.ms } }))
+          break
+        case 'nightSitter':
+          // A delayed appearance after the night has ended changes nothing (the windows have gone dark).
+          if (!get().flags.n_survive) set((s) => ({ fx: { ...s.fx, nightSitters: Math.min(6, s.fx.nightSitters + 1) } }))
+          break
+        case 'ending': {
+          const e = endingOf(get().flags)
+          if (!e) break
+          later(EPILOGUES[e].afterMs, () => {
+            stopEncounter()
+            set({ phase: 'ended', ending: e })
+            document.exitPointerLock?.()
+          })
+          break
+        }
       }
     }
   }
@@ -242,8 +311,10 @@ export const useGame = create<GameState>((set, get) => {
     spawnOverride: null,
     spawnNonce: 0,
     hush: { live: 0, step: 0 },
+    hushHold: false,
     hushHinted: false,
     endNext: '',
+    ending: null,
 
     setHero: (h) => set({ hero: h }),
     acceptWarning: () => set({ phase: 'start' }),
@@ -290,7 +361,8 @@ export const useGame = create<GameState>((set, get) => {
       }
       if (r.give) {
         set((s) => (s.inventory.includes(r.give!) ? s : { inventory: [...s.inventory, r.give!] }))
-        get().say(`${ITEMS[r.give].name} added`)
+        // A pickup with its own words says them (the planks, slice 6); otherwise it names the item.
+        get().say(r.text ?? `${ITEMS[r.give].name} added`)
       } else if (r.text) {
         get().say(r.text)
       }
@@ -298,6 +370,7 @@ export const useGame = create<GameState>((set, get) => {
       // Any interaction is a one-off noise a nearby Listener can hear (story.md B14).
       if (encounter.active) encounter.burst = true
       if (get().scene === 'way') gallery.burst = true
+      if (get().scene === 'hollow') chorus.burst = true
       if (r.setFlag) get().setFlag(r.setFlag)
       if (r.fx) runFx(r.fx)
       if (r.opens) get().openModal(r.opens)
@@ -348,7 +421,8 @@ export const useGame = create<GameState>((set, get) => {
     enterVillage: () => {
       set({ fade: true, modal: 'none' })
       setTimeout(() => {
-        set({ scene: 'village', target: null, fx: { ...get().fx, flickerUntil: 0 } })
+        live.fogCap = Infinity
+        set({ scene: 'village', target: null, hushHold: false, fx: { ...get().fx, flickerUntil: 0 } })
         audio.setScene('village')
         setTimeout(() => set({ fade: false }), 400)
       }, 1400)
@@ -389,6 +463,12 @@ export const useGame = create<GameState>((set, get) => {
       if (cur.live !== h.live || cur.step !== h.step) set({ hush: h })
     },
 
+    setHushHold: (on) => {
+      if (get().hushHold !== on) set({ hushHold: on })
+    },
+
+    runEffects: (list) => runFx(list),
+
     softFail: (at = 'street') => {
       // B14: lantern out, back to a safe point, the round restarts. Nothing is lost: flags and items stay.
       if (get().fade) return
@@ -396,6 +476,7 @@ export const useGame = create<GameState>((set, get) => {
       set({ fade: true })
       later(900, () => {
         if (at === 'street') restartEncounter()
+        else if (at === 'chamber') resetChorusState()
         else resetGalleryState()
         audio.phone(false)
         resetLive(p.x, p.z)
@@ -406,7 +487,13 @@ export const useGame = create<GameState>((set, get) => {
           fx: { ...s.fx, lanternOut: true },
         }))
         // B12: "the street walks you home"; "the corridor walks you in circles".
-        get().say(at === 'street' ? 'The street walks you home.' : at === 'gallery' ? 'The corridor walks you in circles.' : 'You are at the foot of the stair again.') // DRAFT (stair)
+        const back: Record<SoftFailPoint, string> = {
+          street: 'The street walks you home.',
+          gallery: 'The corridor walks you in circles.',
+          stair: 'You are at the foot of the stair again.', // DRAFT
+          chamber: 'You are at the chamber door again.', // DRAFT
+        }
+        get().say(back[at])
         later(400, () => set({ fade: false }))
       })
     },
@@ -428,8 +515,9 @@ export const useGame = create<GameState>((set, get) => {
         resetLive(sp.x, sp.z)
         set({ scene, target: null, spawnOverride: spawn ?? null, fx: { ...get().fx, flickerUntil: 0 } })
         // A new stage with Listeners: fresh strike count, and the first strike shows the hint again (B14).
-        if (scene === 'way') {
-          resetGalleryState()
+        if (scene === 'way' || scene === 'hollow') {
+          if (scene === 'way') resetGalleryState()
+          else resetChorusState()
           set({ hush: { live: 0, step: 0 }, hushHinted: false })
         }
         audio.setScene(scene)
@@ -444,6 +532,16 @@ export const useGame = create<GameState>((set, get) => {
       } else {
         runFx(STONE_WRONG)
       }
+    },
+
+    finishTalk: () => {
+      set({ modal: 'none' })
+      get().setFlag('f_oriel')
+    },
+
+    choose: (id) => {
+      set({ modal: 'none' })
+      get().interact(id)
     },
 
     relight: () => {
@@ -465,10 +563,15 @@ export const useGame = create<GameState>((set, get) => {
       clearPending()
       stopEncounter()
       resetGalleryState()
+      resetChorusState()
+      resetJourneyEvents()
       audio.phone(false)
       audio.setScene('room')
       resetLive()
       set({
+        hushHold: false,
+        ending: null,
+        endNext: '',
         spawnOverride: null,
         hush: { live: 0, step: 0 },
         hushHinted: false,

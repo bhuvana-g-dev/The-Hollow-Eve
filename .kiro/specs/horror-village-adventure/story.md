@@ -1582,3 +1582,112 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 - The whole layout of the Keeper's Way.
 
 **New IDs.** Scene `way`. Task `task9`. Flags `u_descend`, `u_daybook`, `u_ckey`, `u_jars`, `u_cellar`, `u_memory`, `u_gallery`, `u_bells`, `u_lid`, `u_shoe`, `u_truth`, `u_door`, `task9_done` (as B17), plus `u_count` (new, the counting caption). Items `ckey`, `shoe` (as B17). Interactables `house_stair`, `u_daybook`, `u_ckey`, `u_jars`, `u_tallies`, `u_phone`, `u_wardrobe`, `u_sluice`, `u_lid`, `u_shoe`, `u_irondoor`. Documents `daybook`, `lid`.
+
+### Slice 5 (B16 build order item 5): Stage 9, The Hollow; N11 dialogue; N14 endings. Status: built, unit-tested, production build passes, not yet walked in a browser.
+
+**Built.** Scene `hollow`, the well chamber: a round brick cistern with a bell-shaped roof open at the lid, a column of rain falling into the pit, Oriel in her chair at the pit's rim with her lantern nearly out, Ines's jar (and Dorrit's if `dorrit_saved`), and the Chorus. `task9_done` now leads into the chamber (`enterScene hollow`) instead of the end card. Stage 9 (`task10`) end to end:
+- **Go to the Keeper (`f_enter`).** A zone at the door. The iron door closes and Oriel's dialogue opens (N11, `TalkModal`). A chain across the lane holds the hero at the door until she has finished. If the player steps back (Esc), the chain offers "Listen to the Keeper" again.
+- **Let her speak (`f_oriel`).** B15 word for word: the opening, the four questions in any order, the closing ("Take the chair, little lamp..."), and the three replies with her answers. Ending the dialogue sets `f_oriel`; her lamp flares.
+- **Cross to the pit without answering (`f_voices`).** The Chorus is forty individual Listeners (`src/core/chorus.ts`), two rings round the pit, with the Gallery's tuning (x0.4, a step of at most 0.6 m, stopping 1.2 m from the heard spot), run by the same `stepGallery`. The Chorus has its own strike count. While the hero is on the lane the Chorus calls in the five borrowed voices of B15 (caption plus generated murmur; voice only, it changes nothing about hearing). Five "Answer" prompts hang at the lane's edge; pressing one is an immediate soft fail to the chamber door, never a strike. Three live strikes are the same soft fail. The pit's edge sets `f_voices`: the Chorus falls quiet and Tam asks "Is somebody there?" (a single sine tone, generated).
+- **Speak to the boy (`f_choice`).** "Speak to the boy" at the pit opens a panel with the three things the hero can say (`end_truth`, `end_lie`, `end_leave`). "Tell him the truth." needs `u_truth` (the shoe and the lid). Each sets its ending flag, plays that ending's captions from B13/B15, then sets `f_choice`; `task10_done` shows the epilogue card for that ending (N14, B15 text). A: the Quiet Ones lie down and Oriel's lamp goes out. C: Ines's jar, Dorrit's and Oriel's lamp go out one by one.
+
+**Stage 9 geometry (owner decision 5).** Checked in tests against the same collision code the player uses, not only the authored coordinates: random walks never leave the lane; every Chorus figure is at least 1.8 m from the lane's centre line and at least 1.5 m from any place the hero can stand; creeping or hooded walking crosses with no strike anywhere on the lane; walking open and sprinting are heard; a figure that hears moves at most 0.6 m and stops 1.2 m short; a noise heard by many is one strike. **Not yet verified:** the camera over the lane and the look of the ring in a browser. Stage 9 should not be marked complete until it has been walked.
+
+**Deviations from B12 / B16 / B17 (owner to confirm).**
+- The three endings are chosen on a panel at the pit, opened by a "Speak to the boy" prompt (`f_pit`, new), not three separate prompts in the world. Three prompts at the pit's edge sat too close together to be targeted one at a time. They remain three interactables (`panel: true`).
+- Oriel speaks from across the chamber as the hero enters, before the crossing (B12's step order puts "Let her speak" before "Cross to the pit"). The chain across the lane (`h_chain`) is new dressing to hold that order.
+- The "Answer" prompts are five fixed points at the lane's edge (`f_answer_1` to `f_answer_5`, one per B15 voice), not one on each of the forty figures.
+- The oil either side of the lane cannot be walked on (it is what keeps the hero on the lane).
+- Silas is not shown separately among the Chorus. The ripple of the Chorus falling quiet is a caption, not animated.
+- Ending C's departure of the Quiet Ones is narration only (owner decision 4).
+- The epilogue card A uses B15's card title "The Answer" (B13 calls the ending "The Truth").
+- The hill hush tutorial (N7 hill window), the river planks (N4) and the Dunmere look-trigger (N13) remain unbuilt.
+
+**DRAFT text added in this slice (owner to confirm or replace).**
+- Captions: "Behind you, the iron door closes." / "The Chorus falls quiet, from the nearest to the farthest." / "You are at the chamber door again." / "The voices fall silent, in the order they were taken." / "Oriel closes her eyes." (before her B13 line) / "Oriel smiles, and is still." / "You turn away, and answer no one." / "Behind you, Oriel's voice fails." / "The lamps go out one by one."
+- The hero's line in ending A is split over two captions; ending B's line is B13's "I'm here."
+- Labels and buttons: "Listen to the Keeper", "Let her finish", "Turn to the pit", "Step back", "Not yet".
+- `f_choice` reaction (a short flicker before the epilogue).
+- The whole layout of the well chamber, the chain, and the two Chorus rings.
+
+**New IDs.** Scene `hollow` (as B17). Task `task10`. Flags `f_enter`, `f_oriel`, `f_voices`, `f_choice`, `ending_truth`, `ending_lie`, `ending_leave`, `task10_done` (as B17). Interactables `end_truth`, `end_lie`, `end_leave` (as B17), plus `f_listen`, `f_answer_1` to `f_answer_5`, `f_pit` (new). Soft-fail point `chamber`. Fx kinds `after`, `talk`, `tam`, `ending`. Modals `talk`, `choice`. Sound `tam` (generated).
+
+### Slice 6: the journey's remaining pieces (B10 sections 4 to 6; N4, N7 hill window, N13). Status: built, unit-tested, production build passes, not yet walked in a browser.
+
+**Built.** The three journey steps slice 1 left ungated now have their B10 sub-objectives, and their zones wait for the mandatory ones (the seven step flags and their order are unchanged).
+- **Section 4, the watcher (`j4_seen`, N13 look-trigger, `src/core/watcher.ts`).** A child-height figure stands in a pool of light in Dunmere's street at about (205, -575), facing the hero. It is gone when the hero comes within 8 m or looks at it for 3 s (camera within about 15 degrees, within 35 m). Twice more it stands farther on. The first time it goes sets `j4_seen`; each time, the light flickers.
+- **Section 5, Aske Bridge (N4).** Three planks are missing from the middle of the deck: a blocker (`j5_deck_gap`, solid until `j5_bridge`). "Examine the gap" (`j5_gap`). Six planks lean by the toll hut; "Knock on the plank": three ring true and are taken (`j5_pt1` to `j5_pt3`, the item `planks`), three give a dull thud and crumble. Nothing can fail. "Lay the planks across the gap" (`j5_lay`, uses up `planks`) sets `j5_bridge` and opens the deck. The toll ledger (B15, optional) and the blank paper boat (optional).
+- **Section 6, Hollow Rise (N7 hill window, `src/core/hill.ts`).** The signpost (B15 chalk; its reaction closes the fog for 6 s). The pilgrims' shelter (optional). The hill's bell exactly as B14's four differences: it tolls when the hero reaches (468, -850); 3 s of grace; a 10 s window in which the Tall One hears walking and sprinting at any distance, never standing still or creeping; no strikes; if it hears, it stands 5 m nearer up the path (never within 12 m), the lantern gutters for 2 s and the bell tolls again 5 s later; after the first hearing the hint "Stand still. Or hold C to creep."; a full quiet window sets `j6_hush`. The "Hush." line shows for the whole window with no ticks, and the fog closes to 8 m. Walking 60 m away abandons the round; it starts again on return. "Look down on the valley" at the overlook opens the map (`j6_view`). From the hill the valley beyond the gate is lit like a festival; the lights die when the gate lamp is lit (`j7_lamp`).
+
+**Deviations from B10 / B17 (owner to confirm).**
+- `j5_lay` (new ID) is the "lay the planks" prompt. B17 has it as the second use of `j5_gap`; an interactable cannot change what it does by flag, so it is a second prompt at the same spot. Rotten planks set `j5_rot1`.. flags (new) so a crumbled plank stays crumbled.
+- **Which planks are sound (2, 4 and 5) is the implementation's choice.** B10 says only "three of six". It is played by ear, not deduced.
+- A pickup with its own caption now shows that caption instead of "<item> added" (only the sound planks have both).
+- Not built: the steps one beat late behind the hero on the hill, the knock answered from under the water, the river going still and the boats drifting upstream (a caption only: "The river goes still."), the wet small prints after the watcher, the curtain falling in Wynne's window, the plank creak. The festival glow is a scatter of lights, not houses.
+
+**DRAFT text added in this slice (owner to confirm or replace).**
+- Sub-objective wordings: "Notice who is watching", "Examine the gap in the bridge", "Find three sound planks", "Lay the planks across the gap", "Read the toll ledger", "Pick up the paper boat", "Read the old signpost", "Hush when the bell rings", "Look down on the village", "Read the carvings in the pilgrims' shelter".
+- Captions: "Three planks are missing from the middle. The water below is black and still." / "It rings true. You take it." / "A dull thud. It crumbles." / "The three planks fit. The bridge holds." / "You have nothing to cross it with." / "A paper lamp-boat, drifted against the bank. There is no name on its prow." / "The river goes still."
+- Labels: "Examine the gap", "Lay the planks across the gap", "Knock on the plank", "Read the toll ledger", "Pick up the paper boat", "Read the old signpost", "Read the carvings", "Look down on the valley".
+- Document titles "The toll ledger", "The old signpost", "The pilgrims' shelter", and the shelter's lines (B15 has no text for it; they are B10's description).
+- Item `planks` description. The second and third watcher spots. The layout of the toll hut, the shelter, the overlook cairn and the festival lights.
+
+**New IDs.** Flags `j4_seen`, `j5_gap`, `j5_pt1`, `j5_pt2`, `j5_pt3`, `j5_planks`, `j5_bridge`, `j5_ledger`, `j5_boat`, `j6_post`, `j6_hush`, `j6_view`, `j6_rest` (as B17), plus `j5_rot1` .. `j5_rot6` (new). Item `planks` (as B17). Interactables `j5_gap`, `j5_plank_1` to `j5_plank_6`, `j5_ledger`, `j5_boat`, `j6_post`, `j6_view`, `j6_rest` (as B17), plus `j5_lay` (new). Prop `j5_deck_gap`. Documents `toll_ledger`, `signpost`, `shelter`. Fx kinds `ring`, `thud`, `fogPulse`. Sounds `ring`, `thud` (generated).
+
+### Slice 7: deferred Stage 8 details (B12 8.2, 8.3). Status: built, unit-tested, not yet walked in a browser.
+
+**Built.**
+- **The Gallery jars (8.3).** Eight lamp jars on alternating walls of the corridor. Each goes out once the hero has been 1 m past it, and walking back does not relight it ("so there is no retreat"). Visual only: it changes nothing about hearing.
+- **The tunnel echo (8.3).** Each time the hero starts to walk or sprint in the Keeper's Way, the footsteps come back once, then twice, then three times (at most one echo every 4 s). A scripted cue, not detection: it never registers a strike. Generated sound (`echo1` to `echo3`).
+- **The second photograph (8.2).** A framed picture on the memory room's west wall, "Look at the photograph", available once the cellar is done. It sets no flag and gates nothing.
+
+**Deviations (owner to confirm).**
+- After a soft fail in the Gallery the jars relight and the echo starts again from one: the corridor "walks you in circles", so the round starts over.
+- Creeping does not start an echo (B12: "each time the hero walks").
+- The photograph is only a frame and a caption; there is no image of the faces.
+
+**DRAFT text.** Label "Look at the photograph". Caption "The green-door photograph. The faces are clear now. Where the baby should be, it is your face." (B12 wording, shortened). The jar and frame positions.
+
+**New IDs.** Interactable `u_photo`. Sounds `echo1`, `echo2`, `echo3` (generated). No flags.
+
+### Slice 8: deferred journey details (B10 sections 4 to 6). Status: built, unit-tested, not yet walked in a browser.
+
+**Built.**
+- **Hill (Section 6): steps one beat late.** While the bell is listening (from the toll until the hero hushes), any movement is followed by a footstep behind, 0.45 s late, at most every 0.9 s. They stop when the hero stands still, and for good once `j6_hush` is set. A scripted cue, not detection: it changes nothing about hearing.
+- **Dunmere (Section 4).** Each time the watcher goes, a short trail of small wet prints leads from where it stood toward where it stands next. Reading Wynne's note draws a curtain across both front windows of her house (`v2_w_528`). Taking the photograph leaves a small wet print on the sill.
+- **Aske Bridge (Section 5).** Every plank knock is answered once, about a second later, by a muffled knock from under the water. After the gap is examined, three paper lamp-boats drift **upstream** along the river, under the bridge, and loop. When the planks are laid the caption names them (D. PELL, S. VARLEY, I. HALLAM). B10's proposed addition is in: completing `j_river` puts the boats' lights out. The blank fourth boat is the existing `j5_boat` on the bank.
+
+**Deviations (owner to confirm).**
+- The boats' names are a caption, not lettering on the prows.
+- "Upstream" is toward the start of the river line (`RIVER_PTS`); the river has no flow of its own in the game.
+- The river going still and reflecting a clear sky is still only the caption "The river goes still.".
+- The plank creak on `j5_gap` is not built.
+
+**DRAFT text.** Caption "Paper boats drift against the current. On their prows: D. PELL, S. VARLEY, I. HALLAM." (B10 wording). The positions of the prints, the curtain and the boats.
+
+**New IDs.** Fx kind `underKnock`. Light id `river_boats`. Sounds `underKnock`, `lateStep` (generated). No flags.
+
+### Slice 9: the seated Quiet Ones in the dark windows (`sitters`, B12 Stages 6 and 7, R5). Status: built, unit-tested, not yet walked in a browser.
+
+**Built.**
+- Six dark windows (the two front windows of each dark house) can show a seated Quiet One: a dark head and shoulders against a faint cold light behind the glass.
+- **Stage 6:** after `n_survive` every dark window lights for 1.5 s to show a seated Quiet One, then goes dark (`windowFlash`).
+- **Stage 7:** `i_school`, `i_reeve` and `i_hallam` each add two (B12: "sitters 2, 4, 6"), in whatever order the houses are searched. They stay.
+- **Silas** sits in a window of his own house once its light has gone out (B4a, B13: "seated in his window since Stage 4").
+- Each head leans a little after the hero as they cross the square. They never hear: no encounter is configured for them (B14), so they never register a strike.
+
+**Deviations (owner to confirm).**
+- The heads lean toward the hero rather than turn: the window glass is opaque, so the figures are flat silhouettes against it, and a turn would not show.
+- The order the windows fill (dark house A, then B, then C) is the implementation's choice.
+- B12 Stage 6 also says the silhouettes "appear one by one" during the night. Only the flash after the night is built; the one-by-one filling is Stage 7's.
+- Dorrit (if lost) is not shown in a window: Stage 7 finds her in her chair indoors.
+
+**New IDs.** Fx kinds `sitters`, `windowFlash`. No flags.
+
+**Owner decisions on slice 9 (approved).**
+1. The heads lean toward the hero; they do not turn.
+2. Opaque glass and flat silhouettes stay.
+3. The windows fill in the order dark house A, then B, then C.
+4. If Dorrit is lost she is not shown in a window; she remains in her chair indoors.
+
+**Correction (owner): the B12 Stage 6 sequence.** The silhouettes now appear one by one during the night, as B12 says. When the Lamplighter starts walking (`n_windows`), one more dark window shows a seated Quiet One every 8 s, six in all (first at 4 s; the timing is a DRAFT choice, `NIGHT_SITTER_MS`). They stay until the night ends. At `n_survive` every dark window flashes for 1.5 s and goes dark; the night's silhouettes are then gone. A late appearance after `n_survive` changes nothing. Stage 7's two permanent figures per searched house are unchanged. New Fx kind `nightSitter`. No flags, IDs or progression changed.

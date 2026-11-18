@@ -4,6 +4,7 @@ import { Player } from './Player'
 import { House } from './HouseInterior'
 import { Interior } from './Interiors'
 import { Way } from './Way'
+import { Hollow } from './Hollow'
 import { Journey } from './Journey'
 import { Room } from './Room'
 import { Village } from './Village'
@@ -28,6 +29,8 @@ export function GameCanvas() {
         <Village />
       ) : scene === 'way' ? (
         <Way />
+      ) : scene === 'hollow' ? (
+        <Hollow />
       ) : (
         <Interior scene={scene} />
       )}

@@ -27,6 +27,7 @@ import { useGame } from '../state/store'
 import { tex } from './textures'
 import { Shadow } from './Shadow'
 import { JourneyProps } from './JourneyProps'
+import { JourneyEvents } from './JourneyEvents'
 import { Marker } from './Marker'
 import { Batch, House, at, deadTree, noRay, rng, seg } from './Village'
 
@@ -621,7 +622,10 @@ function Weather({ hemi }: { hemi: RefObject<THREE.HemisphereLight> }) {
     weatherAt(live.x, live.z, weather)
     const k = Math.min(1, dt * 1.5)
     live.rain += (weather.rain - live.rain) * k
-    live.fogFar += (weather.fogFar - live.fogFar) * k
+    // The fog closes in for the signpost's pulse and the hill's bell (B10 Section 6: to 8 m).
+    const pulse = performance.now() < useGame.getState().fx.fogUntil ? 8 : Infinity
+    const fogTarget = Math.min(weather.fogFar, live.fogCap, pulse)
+    live.fogFar += (fogTarget - live.fogFar) * k
     const fog = scene.fog as THREE.Fog | null
     if (fog) fog.far = live.fogFar
 
@@ -669,6 +673,7 @@ export function Journey() {
       <Weather hemi={hemi} />
       <Shadow />
       <JourneyProps />
+      <JourneyEvents />
       <Marker />
     </>
   )

@@ -10,7 +10,9 @@ export function HushMeter() {
   const { live, step } = useGame((s) => s.hush)
   const reduce = useGame((s) => s.reduceMotion)
   const steps = reduce ? 2 : 5
-  const shown = live > 0
+  // On the hill the line shows for the whole listening window, with no ticks (B14).
+  const hold = useGame((s) => s.hushHold)
+  const shown = live > 0 || hold
   return (
     <div className={`hush blood ${shown ? 'on' : ''} ${reduce ? 'still' : ''}`} role="status" aria-live="polite">
       <span className="hush-word">Hush.</span>
@@ -21,7 +23,7 @@ export function HushMeter() {
           return <i key={i} style={{ opacity }} />
         })}
       </span>
-      <span className="sr-only">{shown ? `Hush. ${live} of 3.` : ''}</span>
+      <span className="sr-only">{live > 0 ? `Hush. ${live} of 3.` : hold ? 'Hush.' : ''}</span>
     </div>
   )
 }

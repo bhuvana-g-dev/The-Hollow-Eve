@@ -246,6 +246,49 @@ export function distanceToGoal(x: number, z: number): number {
   return ROUTE_LENGTH - ROUTE_CUM[bi] + Math.sqrt(best)
 }
 
+/**
+ * The point `ahead` metres further along the marked route from the route point nearest
+ * (x, z). Writes into `out` and returns it. Allocation-free (the hill's Tall One, slice 6).
+ */
+export function routeAhead(x: number, z: number, ahead: number, out: Pt): Pt {
+  let best = Infinity
+  let bi = 0
+  for (let i = 0; i < ROUTE_X.length; i++) {
+    const dx = x - ROUTE_X[i]
+    const dz = z - ROUTE_Z[i]
+    const d = dx * dx + dz * dz
+    if (d < best) {
+      best = d
+      bi = i
+    }
+  }
+  const target = Math.min(ROUTE_LENGTH, ROUTE_CUM[bi] + ahead)
+  let j = bi
+  while (j < ROUTE_X.length - 1 && ROUTE_CUM[j + 1] < target) j++
+  if (j >= ROUTE_X.length - 1) {
+    out.x = ROUTE_X[ROUTE_X.length - 1]
+    out.z = ROUTE_Z[ROUTE_Z.length - 1]
+    return out
+  }
+  const seg = ROUTE_CUM[j + 1] - ROUTE_CUM[j]
+  const t = seg > 0 ? (target - ROUTE_CUM[j]) / seg : 0
+  out.x = ROUTE_X[j] + (ROUTE_X[j + 1] - ROUTE_X[j]) * t
+  out.z = ROUTE_Z[j] + (ROUTE_Z[j + 1] - ROUTE_Z[j]) * t
+  return out
+}
+
+/**
+ * A point `off` metres past the edge of the road nearest (x, z), on the side (x, z) lies.
+ * For things the hero can reach from a road that does not run north to south.
+ */
+export function offRoad(x: number, z: number, off: number): Pt {
+  const n = nearestRoad(x, z, newNearest())
+  const dx = x - n.x
+  const dz = z - n.z
+  const d = Math.hypot(dx, dz) || 1
+  return { x: n.x + (dx / d) * (n.halfWidth + off), z: n.z + (dz / d) * (n.halfWidth + off) }
+}
+
 /** Is this point on the marked route (rather than a wrong branch)? */
 export function onMarkedRoute(x: number, z: number): boolean {
   const n = nearestRoad(x, z, SCRATCH)

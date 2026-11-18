@@ -8,7 +8,8 @@
  *
  * Jumps skip the story: earlier tasks are marked done and the items the story would
  * have given you are added, so the target scene behaves as if you walked there.
- * Keyboard: Alt+1 room, Alt+2 journey, Alt+3 village, Alt+4 house, Alt+5 the night
+ * Keyboard: Alt+1 room, Alt+2 journey, Alt+3 village, Alt+4 house, Alt+5 the night,
+ * Alt+6 the investigation, Alt+7 the underground, Alt+8 the hollow
  * (works while the mouse is captured).
  */
 import { useEffect, useState } from 'react'
@@ -16,7 +17,7 @@ import { COMPOSITES, TASKS, WORLD, type SceneId } from '../core/content'
 import { audio } from '../audio/audio'
 import { resetLive } from '../state/live'
 import { useGame } from '../state/store'
-import { stopEncounter } from '../state/encounter'
+import { resetChorusState, resetGalleryState, resetJourneyEvents, stopEncounter } from '../state/encounter'
 
 interface Target {
   scene: SceneId
@@ -37,6 +38,8 @@ const TARGETS: Target[] = [
   { scene: 'village', label: 'The Investigation', tasksDone: 7, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
   // Stage 8 starts at the foot of the stair under the hearth.
   { scene: 'way', label: 'The Underground', tasksDone: 8, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue'] },
+  // Stage 9 starts at the chamber door, with the shoe and the iron key from Stage 8.
+  { scene: 'hollow', label: 'The Hollow', tasksDone: 9, inventory: ['letter', 'map', 'matches', 'hoodlamp', 'clue', 'ckey', 'shoe'] },
 ]
 
 /** Every flag a finished task implies, following composite flags down to their parts. */
@@ -50,6 +53,18 @@ function flagsForTasks(count: number): Record<string, true> {
   for (const t of TASKS.slice(0, count)) {
     for (const step of t.steps) add(step.flag)
   }
+  // Also set every composite that is now complete (task1_done ...). Otherwise the first flag set
+  // after a jump completes them all at once and replays old reactions (task4_done's arrive).
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const [c, parts] of Object.entries(COMPOSITES)) {
+      if (!out[c] && parts.every((p) => out[p])) {
+        out[c] = true
+        changed = true
+      }
+    }
+  }
   return out
 }
 
@@ -57,10 +72,16 @@ function jump(t: Target) {
   const spawn = WORLD[t.scene].spawn
   resetLive(spawn.x, spawn.z)
   stopEncounter()
+  resetGalleryState()
+  resetChorusState()
+  resetJourneyEvents()
   audio.unlock()
   audio.setScene(t.scene)
   document.exitPointerLock?.()
   useGame.setState((s) => ({
+    // Re-read the spawn even when jumping into the scene already shown.
+    spawnOverride: null,
+    spawnNonce: s.spawnNonce + 1,
     phase: 'playing',
     scene: t.scene,
     flags: flagsForTasks(t.tasksDone),
@@ -74,6 +95,10 @@ function jump(t: Target) {
       ...s.fx,
       flickerUntil: 0,
       lanternOut: false,
+      // All three houses searched by Stage 8: six sitters (B12). None before.
+      sitters: t.tasksDone >= 8 ? 6 : 0,
+      windowFlashUntil: 0,
+      nightSitters: 0,
       lightsOut:
         t.tasksDone >= 7
           ? ['lit_house_b', 'lit_house_a', 'post_1', 'post_2', 'post_3'] // as if Dorrit's lamp was lost
@@ -82,6 +107,9 @@ function jump(t: Target) {
             : [],
     },
     hush: { live: 0, step: 0 },
+    hushHinted: false,
+    hushHold: false,
+    ending: null,
   }))
 }
 

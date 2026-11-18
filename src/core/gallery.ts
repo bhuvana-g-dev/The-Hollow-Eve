@@ -19,6 +19,30 @@ export const GALLERY = {
   nicheX: 1.8,
 }
 
+/**
+ * The lamp jars along the Gallery wall (B12 8.3): they die one by one as the hero passes,
+ * so there is no retreat. Each jar's z, alternating walls. A jar goes out once the hero has
+ * been `JAR_PASS` metres beyond it. Visual only: it changes nothing about hearing.
+ */
+export const GALLERY_JARS: readonly number[] = [-3, -7, -11, -15, -19, -23, -27, -31]
+export const JAR_PASS = 1
+
+/** `furthestZ` is the farthest north (lowest z) the hero has reached in the corridor this round. */
+export function jarLit(jarZ: number, furthestZ: number): boolean {
+  return furthestZ > jarZ - JAR_PASS
+}
+
+/**
+ * The tunnel echo (B12 8.3): a scripted cue, not detection. Each time the hero starts walking
+ * in the Keeper's Way their steps come back once, then twice, then three times.
+ */
+export const ECHO = { max: 3, gapS: 4 }
+
+/** How many echoes the `n`th walk (counting from 0) gets. */
+export function echoCount(n: number): 1 | 2 | 3 {
+  return Math.min(ECHO.max, Math.max(0, Math.floor(n)) + 1) as 1 | 2 | 3
+}
+
 export interface Figure {
   homeX: number
   homeZ: number
@@ -32,8 +56,13 @@ export const FIGURE_HOMES: ReadonlyArray<readonly [number, number]> = [
   [-1.8, -6], [1.8, -9], [-1.8, -12], [1.8, -15], [-1.8, -18], [1.8, -21], [-1.8, -24], [1.8, -27],
 ]
 
+/** Figures standing at the given homes (the Gallery's niches, or the Chorus's ring in Stage 9). */
+export function newFigures(homes: ReadonlyArray<readonly [number, number]>): Figure[] {
+  return homes.map(([x, z]) => ({ homeX: x, homeZ: z, x, z, ear: newEar() }))
+}
+
 export function newGallery(): Figure[] {
-  return FIGURE_HOMES.map(([x, z]) => ({ homeX: x, homeZ: z, x, z, ear: newEar() }))
+  return newFigures(FIGURE_HOMES)
 }
 
 export function resetGallery(fs: Figure[]): void {

@@ -184,11 +184,12 @@ describe('Stage 8 content and progression', () => {
     expect(flags.u_truth).toBe(true)
     use('u_irondoor')
     expect(flags.task9_done).toBe(true)
-    expect(activeTaskIndex(flags)).toBe(TASKS.length)
+    expect(activeTaskIndex(flags)).toBe(9) // Stage 9 follows since slice 5
   })
 
-  it('the end card now follows Stage 8 and names Stage 9', () => {
-    const end = REACTIONS.task9_done.find((fx): fx is Extract<Fx, { kind: 'end' }> => fx.kind === 'end')!
-    expect(end.next).toBe('Stage 9: The Hollow')
+  it('the last door leads on into the well chamber (Stage 9), with no end card', () => {
+    expect(REACTIONS.task9_done.some((fx) => fx.kind === 'end')).toBe(false)
+    const enter = REACTIONS.task9_done.find((fx): fx is Extract<Fx, { kind: 'enterScene' }> => fx.kind === 'enterScene')!
+    expect(enter.scene).toBe('hollow')
   })
 })
