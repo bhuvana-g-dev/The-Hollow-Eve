@@ -10,15 +10,35 @@ export function ContentWarning() {
       <Paper seed={5} className="sheet narrow" label="Content warning">
         <h1 className="blood title">Before you begin</h1>
         <p className="blood">This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
-        <p className="blood">Headphones are recommended. You can turn off flicker and motion with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
+        <p className="blood">Headphones are recommended. You can turn off flicker and motion on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
         <button className="btn" onClick={accept} autoFocus>I understand</button>
       </Paper>
     </div>
   )
 }
 
+/** Sound and motion switches, kept between visits. */
+function SettingsRow() {
+  const muted = useGame((s) => s.muted)
+  const toggleMute = useGame((s) => s.toggleMute)
+  const reduce = useGame((s) => s.reduceMotion)
+  const toggleMotion = useGame((s) => s.toggleReduceMotion)
+  return (
+    <>
+      <button className="btn small-btn" onClick={toggleMute} aria-pressed={!muted}>
+        Sound: {muted ? 'off' : 'on'}
+      </button>
+      <button className="btn small-btn" onClick={toggleMotion} aria-pressed={!reduce}>
+        Flicker and motion: {reduce ? 'off' : 'on'}
+      </button>
+    </>
+  )
+}
+
 export function StartScreen() {
   const begin = useGame((s) => s.begin)
+  const resume = useGame((s) => s.continueGame)
+  const hasSave = useGame((s) => s.hasSave)
   const hero = useGame((s) => s.hero)
   const setHero = useGame((s) => s.setHero)
   return (
@@ -51,7 +71,18 @@ export function StartScreen() {
           <li><kbd>J</kbd> objectives</li>
           <li><kbd>Esc</kbd> pause</li>
         </ul>
-        <button className="btn" onClick={begin} autoFocus>Begin</button>
+        <div className="row">
+          <SettingsRow />
+        </div>
+        {hasSave ? (
+          <div className="row">
+            <button className="btn danger" onClick={resume} autoFocus>Continue</button>
+            <button className="btn" onClick={begin}>New game</button>
+          </div>
+        ) : (
+          <button className="btn" onClick={begin} autoFocus>Begin</button>
+        )}
+        <p className="blood small-note">Your progress is saved as you play.</p>
       </Paper>
     </div>
   )
@@ -63,16 +94,12 @@ export function PausePrompt() {
   const locked = useGame((s) => s.locked)
   const modal = useGame((s) => s.modal)
   const fade = useGame((s) => s.fade)
-  const muted = useGame((s) => s.muted)
-  const toggleMute = useGame((s) => s.toggleMute)
   if (phase !== 'playing' || locked || modal !== 'none' || fade) return null
   // Small and out of the way: the hero can still walk while the mouse is free.
   return (
     <div className="cam-hint blood">
       <span>Click the scene to turn the camera with the mouse</span>
-      <button className="btn small-btn" onClick={toggleMute}>
-        Sound: {muted ? 'off' : 'on'}
-      </button>
+      <SettingsRow />
     </div>
   )
 }

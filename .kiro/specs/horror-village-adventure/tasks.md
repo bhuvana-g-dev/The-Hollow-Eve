@@ -16,7 +16,10 @@
 - [x] Stage 5 (House) playable with DRAFT content: enter, search 3 places, find the torn page, world reactions, tests (P6 extended)
 - [ ] Stage 5 not yet checked in a real browser (lighting, camera indoors, shadow figure). Walk it manually.
 - [ ] Owner replaces DRAFT text; owner outline needed for Stages 6+ (Night, Investigation, Underground, Final area)
-- [ ] Not yet built from the plan below: save/load, settings menu, subtitles toggle, GLB pipeline, performance overlay
+- [x] Save and continue: autosave every 3 s and when the tab is hidden (`src/core/save.ts`, pure and tested in `tests/save.test.ts`; storage in `src/state/save.ts`). "Continue" / "New game" on the start screen. A loaded game restarts any encounter round (night, Gallery, Chorus, hill bell) the way a soft fail does; the night resumes on the street, a ringing telephone rings again. The save is cleared at an ending and on a new game. Checked headless in Chrome (journey position, ringing phone, mid-night).
+- [x] Settings: sound and "flicker and motion" switches on the start screen and the pause line, kept between visits with the chosen hero.
+- [ ] Not yet built from the plan below: subtitles toggle, GLB pipeline, performance overlay
+- [ ] Before submission: remove `src/dev/` and the two `DevNav` lines in `src/App.tsx`
 
 Nothing in this plan has been started. Execute tasks in order unless noted. Each task lists the requirements it satisfies. Tasks marked `*` are optional or cuttable if time runs short (see Cut List at the end).
 

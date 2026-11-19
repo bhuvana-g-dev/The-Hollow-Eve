@@ -6,12 +6,15 @@ import {
 import { findDocument } from '../core/documents'
 import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
+import { SAVE_VERSION, resumePlan, type SaveData } from '../core/save'
+import { WATCHER_SPOTS } from '../core/watcher'
 import { audio } from '../audio/audio'
 import { live, resetLive } from './live'
 import {
-  chorus, encounter, gallery, resetChorusState, resetGalleryState, resetJourneyEvents, restartEncounter, startEncounter,
-  stopEncounter,
+  chorus, encounter, gallery, journeyEvents, resetChorusState, resetGalleryState, resetJourneyEvents, restartEncounter,
+  startEncounter, stopEncounter,
 } from './encounter'
+import { clearSave, readSave, readSettings, writeSave, writeSettings } from './save'
 
 /** Where the hero stands after leaving the house at night, facing the street (stage 6). */
 const HOUSE_STEP = { x: 0, z: -21.5, yaw: Math.PI }
@@ -76,9 +79,14 @@ interface GameState {
   endNext: string
   /** Which of the three endings was reached (Stage 9), for the epilogue card. */
   ending: EndingId | null
+  /** A saved game exists that "Continue" can resume. */
+  hasSave: boolean
 
   setHero: (h: Hero) => void
   begin: () => void
+  /** Resume the saved game (src/core/save.ts decides where). */
+  continueGame: () => void
+  toggleReduceMotion: () => void
   acceptWarning: () => void
   finishLoading: () => void
   leaveTitle: () => void
@@ -123,6 +131,10 @@ interface GameState {
 
 const prefersReduced =
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** Settings kept between visits. `motionSetting` null follows the system's setting. */
+const settings = readSettings()
+let motionSetting = settings.reduceMotion
 
 const initialFx = (): FxState => ({
   flickerUntil: 0,
@@ -282,13 +294,20 @@ export const useGame = create<GameState>((set, get) => {
           if (!e) break
           later(EPILOGUES[e].afterMs, () => {
             stopEncounter()
-            set({ phase: 'ended', ending: e })
+            // The story is over: there is nothing left to continue.
+            clearSave()
+            set({ phase: 'ended', ending: e, hasSave: false })
             document.exitPointerLock?.()
           })
           break
         }
       }
     }
+  }
+
+  const persistSettings = () => {
+    const s = get()
+    writeSettings({ muted: s.muted, reduceMotion: motionSetting, hero: s.hero })
   }
 
   return {
@@ -304,10 +323,10 @@ export const useGame = create<GameState>((set, get) => {
     caption: null,
     fade: false,
     panelOpen: true,
-    muted: false,
-    reduceMotion: !!prefersReduced,
+    muted: settings.muted,
+    reduceMotion: motionSetting ?? !!prefersReduced,
     fx: initialFx(),
-    hero: 'girl',
+    hero: settings.hero,
     spawnOverride: null,
     spawnNonce: 0,
     hush: { live: 0, step: 0 },
@@ -315,16 +334,88 @@ export const useGame = create<GameState>((set, get) => {
     hushHinted: false,
     endNext: '',
     ending: null,
+    hasSave: !!readSave(),
 
-    setHero: (h) => set({ hero: h }),
+    setHero: (h) => {
+      set({ hero: h })
+      persistSettings()
+    },
     acceptWarning: () => set({ phase: 'start' }),
     finishLoading: () => set((s) => (s.phase === 'loading' ? { phase: 'title' } : s)),
     leaveTitle: () => set((s) => (s.phase === 'title' ? { phase: 'warning' } : s)),
 
     begin: () => {
+      // A new game replaces any saved one.
+      clearSave()
       audio.unlock()
+      audio.setMuted(get().muted)
       audio.setScene('room')
-      set({ phase: 'playing', scene: 'room' })
+      set({ phase: 'playing', scene: 'room', hasSave: false })
+    },
+
+    continueGame: () => {
+      const save = readSave()
+      if (!save) {
+        set({ hasSave: false })
+        return
+      }
+      const plan = resumePlan(save)
+      clearPending()
+      stopEncounter()
+      resetGalleryState()
+      resetChorusState()
+      resetJourneyEvents()
+      // The watcher in Dunmere has already been noticed: it does not stand in the street again.
+      if (save.flags.j4_seen) journeyEvents.watcher.index = WATCHER_SPOTS.length
+      audio.unlock()
+      audio.setMuted(get().muted)
+      audio.setScene(plan.scene)
+      const sp = plan.spawn ?? WORLD[plan.scene].spawn
+      resetLive(sp.x, sp.z)
+      set((s) => ({
+        phase: plan.ending ? 'ended' : 'playing',
+        ending: plan.ending,
+        endNext: '',
+        scene: plan.scene,
+        flags: save.flags,
+        inventory: save.inventory,
+        hero: save.hero,
+        modal: 'none',
+        docId: null,
+        target: null,
+        caption: null,
+        fade: false,
+        spawnOverride: plan.spawn,
+        spawnNonce: s.spawnNonce + 1,
+        hush: { live: 0, step: 0 },
+        hushHold: false,
+        hushHinted: false,
+        fx: {
+          ...initialFx(),
+          lightsOut: save.lightsOut,
+          doorOpen: save.doorOpen,
+          lanternOut: save.lanternOut,
+          sitters: save.sitters,
+        },
+      }))
+      if (plan.ending) {
+        clearSave()
+        set({ hasSave: false })
+        return
+      }
+      if (plan.night) {
+        // The Lamplighter's round starts over, and the dark windows fill again one by one.
+        startEncounter(!!save.flags.n_answered)
+        runFx(REACTIONS.n_windows.filter((fx) => fx.kind === 'after'))
+      }
+      if (plan.ringPhone) runFx(REACTIONS.n_read)
+      for (const f of plan.finish) get().setFlag(f)
+    },
+
+    toggleReduceMotion: () => {
+      motionSetting = !get().reduceMotion
+      set({ reduceMotion: motionSetting })
+      persistSettings()
     },
 
     setLocked: (v) => set({ locked: v }),
@@ -557,9 +648,11 @@ export const useGame = create<GameState>((set, get) => {
       const muted = !get().muted
       audio.setMuted(muted)
       set({ muted })
+      persistSettings()
     },
 
     restart: () => {
+      clearSave()
       clearPending()
       stopEncounter()
       resetGalleryState()
@@ -569,6 +662,7 @@ export const useGame = create<GameState>((set, get) => {
       audio.setScene('room')
       resetLive()
       set({
+        hasSave: false,
         hushHold: false,
         ending: null,
         endNext: '',
@@ -591,6 +685,42 @@ export const useGame = create<GameState>((set, get) => {
 })
 
 export const worldFor = (scene: SceneId) => WORLD[scene]
+
+/** The saved form of the game right now, or null when there is nothing worth saving yet. */
+function snapshot(): SaveData | null {
+  const s = useGame.getState()
+  // Not mid-fade: the scene and the hero's position may not agree yet.
+  if (s.phase !== 'playing' || s.fade) return null
+  if (Object.keys(s.flags).length === 0) return null
+  return {
+    v: SAVE_VERSION,
+    scene: s.scene,
+    flags: { ...s.flags },
+    inventory: [...s.inventory],
+    hero: s.hero,
+    pos: { x: live.x, z: live.z, yaw: live.heading },
+    lightsOut: [...s.fx.lightsOut],
+    doorOpen: s.fx.doorOpen,
+    lanternOut: s.fx.lanternOut,
+    sitters: s.fx.sitters,
+  }
+}
+
+function autosave() {
+  const data = snapshot()
+  if (!data) return
+  writeSave(data)
+  if (!useGame.getState().hasSave) useGame.setState({ hasSave: true })
+}
+
+// Autosave every few seconds while playing, and when the tab is hidden or closed.
+if (typeof window !== 'undefined') {
+  setInterval(autosave, 3000)
+  window.addEventListener('pagehide', autosave)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') autosave()
+  })
+}
 
 // Dev-only handle for debugging and automated smoke checks. Not present in production builds.
 if (import.meta.env.DEV) (window as unknown as { __game: typeof useGame }).__game = useGame

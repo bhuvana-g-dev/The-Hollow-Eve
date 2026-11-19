@@ -2,7 +2,7 @@
 
 A first-person browser horror adventure for the Kiroween 2026 Costume Contest. The player completes tasks on a torn, blood-written note to move the story forward, and every completed task changes the world.
 
-Status: playable slice of Stages 1 to 4 (Home, Letter, Map, Village). Story source: `.kiro/specs/horror-village-adventure/story.md`.
+Status: all nine stages playable, from the bedroom to the three endings. Progress is saved automatically in the browser; "Continue" on the start screen resumes it. Sound and flicker/motion can be switched off on the start screen or the pause line. Story source: `.kiro/specs/horror-village-adventure/story.md`.
 
 ## Run
 

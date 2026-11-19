@@ -642,6 +642,12 @@ kbd {
   padding: 0 10px;
 }
 
+.small-note {
+  margin: 10px 0 0;
+  font-size: 1.1rem;
+  opacity: 0.8;
+}
+
 /* --------------------------------------------------- screen effects */
 
 .fade {
