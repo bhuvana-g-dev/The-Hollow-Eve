@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { WORLD, type SceneId } from '../src/core/content'
-import { NIGHT_STEP, SAVE_VERSION, parseSave, resumePlan, type SaveData } from '../src/core/save'
+import {
+  DEFAULT_SETTINGS, NIGHT_STEP, SAVE_VERSION, SETTING_RANGES, clampSetting, parseSave, parseSettings, resumePlan,
+  type SaveData,
+} from '../src/core/save'
 
 /** Save and continue (src/core/save.ts). */
 
@@ -108,5 +111,43 @@ describe('resumePlan', () => {
 
   it('shows the epilogue when an ending was reached', () => {
     expect(resumePlan(base({ scene: 'hollow', flags: flags('ending_lie') })).ending).toBe('lie')
+  })
+})
+
+describe('settings (requirement 12.3, 12.4)', () => {
+  it('an old settings record keeps its values and gets defaults for the new ones', () => {
+    const s = parseSettings(JSON.stringify({ muted: true, reduceMotion: false, hero: 'boy' }))
+    expect(s).toEqual({ ...DEFAULT_SETTINGS, muted: true, reduceMotion: false, hero: 'boy' })
+    expect(s.subtitles).toBe(true)
+  })
+
+  it('round-trips valid settings', () => {
+    const s = { ...DEFAULT_SETTINGS, volume: 0.4, sensitivity: 1.7, invertY: true, subtitles: false, uiScale: 1.2, quality: 'low' as const }
+    expect(parseSettings(JSON.stringify(s))).toEqual(s)
+  })
+
+  it('never throws, and every value stays in range whatever is stored', () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), fc.json(), fc.jsonValue().map((v) => JSON.stringify(v))), (raw) => {
+        const s = parseSettings(raw)
+        for (const k of ['volume', 'sensitivity', 'uiScale'] as const) {
+          expect(s[k]).toBeGreaterThanOrEqual(SETTING_RANGES[k].min)
+          expect(s[k]).toBeLessThanOrEqual(SETTING_RANGES[k].max)
+        }
+        expect(['low', 'high']).toContain(s.quality)
+        expect(typeof s.subtitles).toBe('boolean')
+      }),
+    )
+    expect(parseSettings(JSON.stringify({ volume: 7, sensitivity: -2, uiScale: 'big', quality: 'ultra' }))).toMatchObject({
+      volume: 1,
+      sensitivity: SETTING_RANGES.sensitivity.min,
+      uiScale: DEFAULT_SETTINGS.uiScale,
+      quality: DEFAULT_SETTINGS.quality,
+    })
+  })
+
+  it('clampSetting keeps a changed value in range, and NaN falls back to the default', () => {
+    expect(clampSetting('uiScale', 3)).toBe(SETTING_RANGES.uiScale.max)
+    expect(clampSetting('volume', Number.NaN)).toBe(DEFAULT_SETTINGS.volume)
   })
 })

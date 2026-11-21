@@ -8,6 +8,8 @@ import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { SAVE_VERSION, resumePlan, type SaveData } from '../core/save'
 import { WATCHER_SPOTS } from '../core/watcher'
+import { startForest } from '../core/forest'
+import { cues, curtainKey, flareLight, flickerLight, quietRain, resetCues } from './cues'
 import { audio } from '../audio/audio'
 import { live, resetLive } from './live'
 import {
@@ -15,6 +17,8 @@ import {
   startEncounter, stopEncounter,
 } from './encounter'
 import { clearSave, readSave, readSettings, writeSave, writeSettings } from './save'
+import { createScheduler } from '../core/scheduler'
+import { conditionalFx } from '../core/fxlogic'
 
 /** Where the hero stands after leaving the house at night, facing the street (stage 6). */
 const HOUSE_STEP = { x: 0, z: -21.5, yaw: Math.PI }
@@ -39,6 +43,12 @@ interface FxState {
   windowFlashUntil: number
   /** Stage 6: how many night silhouettes have appeared so far. Shown only until n_survive. */
   nightSitters: number
+  /** Stages 6-9 (slice 10): named doors that have swung open (the green door). */
+  doorsOpen: string[]
+  /** Stages 6-9 (slice 10): lasting scene states from `mark` (Marta lies down, dawn). */
+  marks: string[]
+  /** Journey slice 10: lamps or lamp groups lit by `lightOn` (src/core/lamps.ts). */
+  lightsOn: string[]
 }
 
 /** The "Hush." line and its strike ticks (story.md B14). Changes only on a strike or a recovery step. */
@@ -127,6 +137,16 @@ interface GameState {
   togglePanel: () => void
   toggleMute: () => void
   restart: () => void
+
+  // ---- system: pause (requirements 2.7, 11.2, 13.4)
+  /** The pause menu is open: no movement, no frame updates, story timers and audio held. */
+  paused: boolean
+  /** Pause during play (Esc, pointer lock lost, tab hidden). Saves first. */
+  pause: () => void
+  /** Leave the pause menu. The caller re-requests pointer lock from the player's click. */
+  resume: () => void
+  /** Back to the start screen. The save is kept, so "Continue" resumes it. */
+  quitToTitle: () => void
 }
 
 const prefersReduced =
@@ -147,23 +167,28 @@ const initialFx = (): FxState => ({
   sitters: 0,
   windowFlashUntil: 0,
   nightSitters: 0,
+  doorsOpen: [],
+  marks: [],
+  lightsOn: [],
 })
 
 let captionId = 0
 let captionTimer: ReturnType<typeof setTimeout> | undefined
 
-/** Delayed story effects. Cleared on restart so nothing from an old run fires in a new one. */
-const pending = new Set<ReturnType<typeof setTimeout>>()
+/**
+ * Delayed story effects. Cleared on restart so nothing from an old run fires in a new one.
+ * Held while the game is paused, and resumed with the time they had left (src/core/scheduler.ts).
+ */
+const timers = createScheduler({
+  now: () => performance.now(),
+  set: (fn, ms) => setTimeout(fn, ms),
+  clear: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+})
 function later(ms: number, fn: () => void) {
-  const h = setTimeout(() => {
-    pending.delete(h)
-    fn()
-  }, ms)
-  pending.add(h)
+  timers.later(ms, fn)
 }
 function clearPending() {
-  for (const h of pending) clearTimeout(h)
-  pending.clear()
+  timers.clear()
 }
 
 export const useGame = create<GameState>((set, get) => {
@@ -172,7 +197,9 @@ export const useGame = create<GameState>((set, get) => {
     for (const fx of list) {
       switch (fx.kind) {
         case 'flicker':
-          set((s) => ({ fx: { ...s.fx, flickerUntil: performance.now() + fx.ms } }))
+          // Journey slice 10: a flicker with an id only flickers that light (src/state/cues.ts).
+          if (fx.id) flickerLight(fx.id, fx.ms)
+          else set((s) => ({ fx: { ...s.fx, flickerUntil: performance.now() + fx.ms } }))
           break
         case 'shadow':
           set((s) => ({ fx: { ...s.fx, shadowNonce: s.fx.shadowNonce + 1 } }))
@@ -180,9 +207,13 @@ export const useGame = create<GameState>((set, get) => {
         case 'lightOut':
           set((s) => ({ fx: { ...s.fx, lightsOut: [...s.fx.lightsOut, fx.id] } }))
           break
-        case 'openDoor':
-          set((s) => ({ fx: { ...s.fx, doorOpen: true } }))
+        case 'openDoor': {
+          // No id: the abandoned house's door (stage 4). With an id: that house's door (slice 10).
+          const id = fx.id
+          if (id) set((s) => (s.fx.doorsOpen.includes(id) ? s : { fx: { ...s.fx, doorsOpen: [...s.fx.doorsOpen, id] } }))
+          else set((s) => ({ fx: { ...s.fx, doorOpen: true } }))
           break
+        }
         case 'sting':
           audio.sting()
           break
@@ -190,10 +221,10 @@ export const useGame = create<GameState>((set, get) => {
           set((s) => ({ fx: { ...s.fx, thunderAt: performance.now() } }))
           break
         case 'arrive':
-          setTimeout(() => get().enterVillage(), fx.afterMs)
+          later(fx.afterMs, () => get().enterVillage())
           break
         case 'enterHouse':
-          setTimeout(() => get().enterHouse(), fx.afterMs)
+          later(fx.afterMs, () => get().enterHouse())
           break
         case 'end':
           later(fx.afterMs, () => {
@@ -301,9 +332,82 @@ export const useGame = create<GameState>((set, get) => {
           })
           break
         }
+        // ---- journey slice 10
+        case 'lightOn': {
+          const id = fx.id
+          set((s) => ({
+            fx: {
+              ...s.fx,
+              lightsOn: s.fx.lightsOn.includes(id) ? s.fx.lightsOn : [...s.fx.lightsOn, id],
+              lightsOut: s.fx.lightsOut.filter((o) => o !== id),
+            },
+          }))
+          break
+        }
+        case 'curtain': {
+          const id = fx.id
+          set((s) => ({ fx: { ...s.fx, lightsOut: [...s.fx.lightsOut, id, curtainKey(id)] } }))
+          break
+        }
+        case 'silence':
+          audio.silence(fx.ms, fx.to ?? 0)
+          if (fx.rain) quietRain(fx.ms, fx.to ?? 0)
+          break
+        case 'cue':
+          audio.cue(fx.name)
+          break
+        case 'chime':
+          audio.cue('chime')
+          cues.chimeOn = true
+          break
+        case 'drawRoute':
+          cues.routeDrawAt = performance.now()
+          break
+        case 'flare':
+          flareLight(fx.id, fx.ms)
+          break
+        case 'forest':
+          startForest(cues.forest)
+          break
+        case 'lanternWarm':
+          cues.warmAt = performance.now()
+          break
+        // ---- stages 6-9 slice 10
+        case 'sound':
+          audio.stage(fx.name)
+          break
+        case 'lampOut': {
+          const id = fx.id
+          later(fx.afterMs, () => {
+            if (get().fx.lightsOut.includes(id)) return
+            set((s) => ({ fx: { ...s.fx, lightsOut: [...s.fx.lightsOut, id] } }))
+            audio.play('snuff')
+          })
+          break
+        }
+        case 'ifFlag':
+          runFx(conditionalFx(fx, get().flags))
+          break
+        case 'mark': {
+          const id = fx.id
+          set((s) => (s.fx.marks.includes(id) ? s : { fx: { ...s.fx, marks: [...s.fx.marks, id] } }))
+          break
+        }
+        case 'lanternDie': {
+          // Only a burning lantern can die; it burns again after `ms` unless it was relit meanwhile.
+          if (get().fx.lanternOut) break
+          const token = ++lanternDieToken
+          set((s) => ({ fx: { ...s.fx, lanternOut: true } }))
+          later(fx.ms, () => {
+            if (token === lanternDieToken && get().fx.lanternOut) set((s) => ({ fx: { ...s.fx, lanternOut: false } }))
+          })
+          break
+        }
       }
     }
   }
+  /** Stage 7 hearth stone (slice 10): which lantern death may relight on its own. */
+  let lanternDieToken = 0
 
   const persistSettings = () => {
     const s = get()
@@ -365,6 +469,7 @@ export const useGame = create<GameState>((set, get) => {
       resetGalleryState()
       resetChorusState()
       resetJourneyEvents()
+      resetCues() // journey slice 10
       // The watcher in Dunmere has already been noticed: it does not stand in the street again.
       if (save.flags.j4_seen) journeyEvents.watcher.index = WATCHER_SPOTS.length
       audio.unlock()
@@ -498,35 +603,35 @@ export const useGame = create<GameState>((set, get) => {
 
     travel: () => {
       set({ fade: true, modal: 'none' })
-      setTimeout(() => {
+      later(1400, () => {
         // The journey starts outside her house (the owner's stage 1).
         resetLive(WORLD.journey.spawn.x, WORLD.journey.spawn.z)
         set({ scene: 'journey', target: null, fx: { ...get().fx, flickerUntil: 0 } })
         audio.setScene('journey')
         get().setFlag('traveled')
-        setTimeout(() => set({ fade: false }), 400)
-      }, 1400)
+        later(400, () => set({ fade: false }))
+      })
     },
 
     // End of the journey: fade out and walk into the village (stage 4).
     enterVillage: () => {
       set({ fade: true, modal: 'none' })
-      setTimeout(() => {
+      later(1400, () => {
         live.fogCap = Infinity
         set({ scene: 'village', target: null, hushHold: false, fx: { ...get().fx, flickerUntil: 0 } })
         audio.setScene('village')
-        setTimeout(() => set({ fade: false }), 400)
-      }, 1400)
+        later(400, () => set({ fade: false }))
+      })
     },
 
     // End of the village: fade out and step through the opened door (stage 5).
     enterHouse: () => {
       set({ fade: true, modal: 'none' })
-      setTimeout(() => {
+      later(1400, () => {
         set({ scene: 'house', target: null, fx: { ...get().fx, flickerUntil: 0 } })
         audio.setScene('house')
-        setTimeout(() => set({ fade: false }), 400)
-      }, 1400)
+        later(400, () => set({ fade: false }))
+      })
     },
 
     // Stage 6: out through the front door into the village at night.
@@ -658,6 +763,7 @@ export const useGame = create<GameState>((set, get) => {
       resetGalleryState()
       resetChorusState()
       resetJourneyEvents()
+      resetCues() // journey slice 10
       audio.phone(false)
       audio.setScene('room')
       resetLive()
@@ -681,8 +787,70 @@ export const useGame = create<GameState>((set, get) => {
         fx: initialFx(),
       })
     },
+
+    // ---- system: pause (requirements 2.7, 11.2, 11.3, 13.4). Kept apart from the story actions.
+    paused: false,
+
+    pause: () => {
+      const s = get()
+      if (s.phase !== 'playing' || s.paused) return
+      autosave()
+      timers.pause()
+      audio.suspend()
+      set({ paused: true, target: null })
+      document.exitPointerLock?.()
+    },
+
+    resume: () => {
+      if (!get().paused) return
+      timers.resume()
+      audio.resumeAll()
+      set({ paused: false })
+    },
+
+    quitToTitle: () => {
+      // The save is kept: "Continue" on the start screen resumes it.
+      autosave()
+      clearPending()
+      timers.resume()
+      stopEncounter()
+      resetGalleryState()
+      resetChorusState()
+      resetJourneyEvents()
+      resetCues() // journey slice 10
+      audio.phone(false)
+      audio.resumeAll()
+      audio.setScene('room')
+      resetLive()
+      document.exitPointerLock?.()
+      set((s) => ({
+        paused: false,
+        phase: 'start',
+        hasSave: !!readSave(),
+        hushHold: false,
+        ending: null,
+        endNext: '',
+        spawnOverride: null,
+        spawnNonce: s.spawnNonce + 1,
+        hush: { live: 0, step: 0 },
+        hushHinted: false,
+        scene: 'room',
+        flags: {},
+        inventory: [],
+        modal: 'none',
+        docId: null,
+        target: null,
+        caption: null,
+        fade: false,
+        locked: false,
+        fx: initialFx(),
+      }))
+    },
   }
 })
+
+/** True while the pause menu is open. Frame loops can return early on it (no React state per frame). */
+export const isPaused = () => useGame.getState().paused
 
 export const worldFor = (scene: SceneId) => WORLD[scene]
 
@@ -706,7 +874,7 @@ function snapshot(): SaveData | null {
   }
 }
 
-function autosave() {
+export function autosave() {
   const data = snapshot()
   if (!data) return
   writeSave(data)
@@ -719,6 +887,13 @@ if (typeof window !== 'undefined') {
   window.addEventListener('pagehide', autosave)
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') autosave()
+  })
+}
+
+// ---- system: a hidden tab pauses the game (requirement 13.4). Only the player's click resumes it.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') useGame.getState().pause()
   })
 }
 

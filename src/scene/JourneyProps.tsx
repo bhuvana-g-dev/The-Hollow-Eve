@@ -1,5 +1,5 @@
 import { GAP, INTERACT_POS, SOUND_PLANKS } from '../core/content'
-import { baseHeight } from '../core/journey'
+import { HOUSES, LAMPS, baseHeight, groundY, roadside } from '../core/journey'
 import { useGame } from '../state/store'
 
 /** Ray-casting is not needed for any of these; targeting works on positions (core/targeting). */
@@ -14,6 +14,45 @@ function base(id: string, h: number): [number, number, number] {
 const WOOD = '#5a4632'
 const DARK = '#2a2420'
 const PAPER = '#d8c9a8'
+const CHALK = '#e6e1d4'
+
+// ---- journey slice 10 (story.md B10 Section 1): the prints and the chalk arrow at home.
+/** The step lamp (home_lamp) and the front door of the house (its porch faces east). */
+const STEP_JAR = LAMPS.find((l) => l.id === 'home_lamp')!
+const HOME = HOUSES.find((h) => h.id === 'home_house')!
+const HOME_DOOR = { x: HOME.x + HOME.faceX * (HOME.d / 2 - 1.5), z: HOME.z }
+/** B10: the chalk arrow "drawn low on the gatepost beside the jar ≈ (-3.5, -5.5)". */
+const CHALK_POST = { x: -3.5, z: -5.5 }
+
+/** Small bare prints: from the jar to the door, then back to the jar a little to one side. Static. */
+const HOME_PRINTS: { x: number; y: number; z: number; yaw: number }[] = (() => {
+  const out: { x: number; y: number; z: number; yaw: number }[] = []
+  const walk = (ax: number, az: number, bx: number, bz: number, side: number) => {
+    const dx = bx - ax
+    const dz = bz - az
+    const len = Math.hypot(dx, dz)
+    const ux = dx / len
+    const uz = dz / len
+    const n = Math.floor(len / 0.5)
+    for (let k = 1; k < n; k++) {
+      const foot = (k % 2 === 0 ? 0.08 : -0.08) + side
+      const x = ax + ux * k * 0.5 - uz * foot
+      const z = az + uz * k * 0.5 + ux * foot
+      // On the porch the prints lie on its boards (House: porch floor top at 0.24 m).
+      const onPorch = HOME.faceX > 0 ? x < HOME.x + HOME.d / 2 : x > HOME.x - HOME.d / 2
+      out.push({ x, y: groundY(x, z) + (onPorch ? 0.25 : 0.015), z, yaw: Math.atan2(ux, uz) })
+    }
+  }
+  walk(STEP_JAR.x, STEP_JAR.z, HOME_DOOR.x, HOME_DOOR.z, 0.12)
+  walk(HOME_DOOR.x, HOME_DOOR.z, STEP_JAR.x, STEP_JAR.z, 0.12)
+  return out
+})()
+
+/** The ash line spans the final street at z -1020 (j7_ash marks it on the road's east half). */
+const ASH = (() => {
+  const p = roadside('final_street', -1020, 1, -3.8)
+  return { x: p.x, y: groundY(p.x, p.z) + 0.015, z: p.z }
+})()
 
 /**
  * Simple built-in shapes for the journey's interactables (story.md B10, slice 1).
@@ -40,13 +79,32 @@ export function JourneyProps() {
           </mesh>
         </group>
       </group>
-      <group position={base('j1_prints', 0.05)}>
-        {[[0, 0], [0.18, 0.35], [0.02, 0.7], [0.2, 1.05]].map(([x, z], i) => (
-          <mesh key={i} position={[x, 0.01, z]} rotation={[-Math.PI / 2, 0, 0]}>
-            <circleGeometry args={[0.07, 10]} />
-            <meshStandardMaterial color="#1a1612" roughness={0.3} />
+      {/* B10 Section 1 (journey slice 10): wet bare prints from the step lamp to the door and back,
+          ending at the lamp, and a chalk arrow low on the gatepost beside it, pointing up the road */}
+      {HOME_PRINTS.map((p, i) => (
+        <mesh key={i} position={[p.x, p.y, p.z]} rotation={[-Math.PI / 2, 0, p.yaw]}>
+          <circleGeometry args={[0.06, 10]} />
+          <meshStandardMaterial color="#14110e" roughness={0.12} metalness={0.3} />
+        </mesh>
+      ))}
+      <group position={[CHALK_POST.x, 0, CHALK_POST.z]}>
+        <mesh position={[0, 0.5, 0]}>
+          <boxGeometry args={[0.12, 1.0, 0.12]} />
+          <meshStandardMaterial color={WOOD} />
+        </mesh>
+        {/* on the post's road side; local +x points north, up the road */}
+        <group position={[0.065, 0.32, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <mesh>
+            <planeGeometry args={[0.2, 0.022]} />
+            <meshBasicMaterial color={CHALK} />
           </mesh>
-        ))}
+          {[1, -1].map((s) => (
+            <mesh key={s} position={[0.07, s * 0.025, 0]} rotation={[0, 0, s * 0.75]}>
+              <planeGeometry args={[0.08, 0.02]} />
+              <meshBasicMaterial color={CHALK} />
+            </mesh>
+          ))}
+        </group>
       </group>
 
       {/* Section 2: notice board, matches on the chandler's step, wind chime, old man, shrine */}
@@ -255,10 +313,19 @@ export function JourneyProps() {
           )}
         </mesh>
       </group>
-      <mesh position={[INTERACT_POS.j7_ash.x, INTERACT_POS.j7_ash.y - 0.04, INTERACT_POS.j7_ash.z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[8, 0.35]} />
-        <meshStandardMaterial color="#8a8680" roughness={1} />
-      </mesh>
+      {/* B10 Section 7: the ash line across the road, broken in the middle by footprints */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[ASH.x + s * 2.25, ASH.y, ASH.z]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[3.6, 0.35]} />
+          <meshStandardMaterial color="#8a8680" roughness={1} />
+        </mesh>
+      ))}
+      {[[-0.12, 0.3], [0.1, 0.05], [-0.1, -0.2], [0.12, -0.45]].map(([dx, dz], i) => (
+        <mesh key={i} position={[ASH.x + dx, ASH.y + 0.005, ASH.z + dz]} rotation={[-Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.07, 10]} />
+          <meshStandardMaterial color="#2a2622" roughness={1} />
+        </mesh>
+      ))}
     </group>
   )
 }

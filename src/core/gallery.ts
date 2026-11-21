@@ -73,6 +73,35 @@ export function resetGallery(fs: Figure[]): void {
   }
 }
 
+/**
+ * B12 (u_gallery): "the Quiet Ones turn back to the wall together." Each figure that stepped out
+ * goes back into its niche at `speed` m/s. Returns true when every figure is home.
+ */
+export function returnHome(fs: Figure[], dt: number, speed: number): boolean {
+  let home = true
+  const step = speed * dt
+  for (let i = 0; i < fs.length; i++) {
+    const f = fs[i]
+    const dx = f.homeX - f.x
+    const dz = f.homeZ - f.z
+    const d = Math.sqrt(dx * dx + dz * dz)
+    if (d <= step || d < 1e-6) {
+      f.x = f.homeX
+      f.z = f.homeZ
+    } else {
+      f.x += (dx / d) * step
+      f.z += (dz / d) * step
+      home = false
+    }
+  }
+  return home
+}
+
+/** The yaw at which a Gallery figure faces its wall (away from the lane). */
+export function wallYaw(f: Figure): number {
+  return f.homeX < 0 ? -Math.PI / 2 : Math.PI / 2
+}
+
 export interface GalleryOutput {
   strike: StrikeResult
   /** The hero is inside at least one figure's radius (pauses the quiet timer). */

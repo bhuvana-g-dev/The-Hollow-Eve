@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useProgress } from '@react-three/drei'
 import { useGame } from '../state/store'
 import { audio } from '../audio/audio'
 import { Paper } from './Paper'
@@ -10,6 +11,8 @@ const OUT_MS = 700
 /** Milliseconds after mount: flight starts at 300 and lasts 5000, so keyframe % x 50 + 300. */
 const SQUEAK_AT = [800, 1400, 2100, 2800, 3500, 4200, 4800]
 const ARRIVE_MS = 5300
+/** Longest the screen waits for assets after its minimum time. */
+const MAX_WAIT_MS = 20000
 
 /** Fixed sparkles around the ghost (deterministic, so render stays pure). */
 const SPARKS = Array.from({ length: 16 }, (_, i) => ({
@@ -28,7 +31,6 @@ const SPARKS = Array.from({ length: 16 }, (_, i) => ({
 export function LoadingScreen() {
   const finish = useGame((s) => s.finishLoading)
   const reduce = useGame((s) => s.reduceMotion)
-  const [out, setOut] = useState(false)
 
   // Squeaks timed to the turns of the flight (see ld-fly in loading.css), then a chime on arrival.
   useEffect(() => {
@@ -45,15 +47,28 @@ export function LoadingScreen() {
     }
   }, [reduce])
 
+  // Real progress (requirement 3.2): the models preloaded at start (the title ghost) go through
+  // three's loading manager. The screen stays for its minimum time and until they are in,
+  // but never longer than MAX_WAIT_MS: a model that fails has a built-in fallback.
+  const { active, progress, total } = useProgress()
+  const assetsDone = !active && (total === 0 || progress >= 100)
+  const [minDone, setMinDone] = useState(false)
+  const [gaveUp, setGaveUp] = useState(false)
   useEffect(() => {
-    const total = reduce ? SHOW_MS_REDUCED : SHOW_MS
-    const t1 = setTimeout(() => setOut(true), total - OUT_MS)
-    const t2 = setTimeout(finish, total)
-    return () => {
-      clearTimeout(t1)
-      clearTimeout(t2)
-    }
-  }, [finish, reduce])
+    const t = setTimeout(() => setMinDone(true), (reduce ? SHOW_MS_REDUCED : SHOW_MS) - OUT_MS)
+    return () => clearTimeout(t)
+  }, [reduce])
+  useEffect(() => {
+    const t = setTimeout(() => setGaveUp(true), MAX_WAIT_MS)
+    return () => clearTimeout(t)
+  }, [])
+  const out = minDone && (assetsDone || gaveUp)
+  useEffect(() => {
+    if (!out) return
+    const t = setTimeout(finish, OUT_MS)
+    return () => clearTimeout(t)
+  }, [out, finish])
+  const shown = assetsDone ? 100 : Math.round(progress)
 
   return (
     <div
@@ -121,6 +136,9 @@ export function LoadingScreen() {
         <p className="blood title big ld-line1">Build with Kiro IDE</p>
         <p className="blood small ld-line2">Kiroween 2026</p>
       </Paper>
+      <div className="ld-progress" role="progressbar" aria-label="Loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={shown}>
+        <i style={{ width: `${shown}%` }} />
+      </div>
     </div>
   )
 }

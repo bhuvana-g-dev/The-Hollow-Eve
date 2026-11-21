@@ -18,12 +18,18 @@ import {
   groundY,
   heightAt,
   newWeather,
+  pastDryLine,
   weatherAt,
+  type Lamp,
   type Pt,
 } from '../core/journey'
-import type { Prop } from '../core/content'
+import { INTERACT_POS, type Prop } from '../core/content'
+import { OVERLOOK_FOG, STILL_DRY_R, nearBridge, riverStill } from '../core/cues'
+import { lampLevel, lampLit } from '../core/lamps'
+import { cues, flickerUntil } from '../state/cues'
 import { live } from '../state/live'
 import { useGame } from '../state/store'
+import { flickerFactor } from './fx'
 import { tex } from './textures'
 import { Shadow } from './Shadow'
 import { JourneyProps } from './JourneyProps'
@@ -129,6 +135,7 @@ function geometryFrom(pos: number[], uv: number[], idx: number[]) {
 
 function Ground() {
   const terrain = useMemo(buildTerrain, [])
+  const still = useGame((s) => riverStill(s.flags))
   const roads = useMemo(() => {
     const pos: number[] = []
     const uv: number[] = []
@@ -156,9 +163,40 @@ function Ground() {
         <meshStandardMaterial map={tex('mud', 1, 1)} color="#8a7a64" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       <mesh geometry={river} raycast={noRay}>
-        <meshStandardMaterial color="#04100f" roughness={0.06} metalness={0.85} side={THREE.DoubleSide} />
+        {still ? (
+          // B10 Section 5: perfectly still, holding a clear night sky that is not there (journey slice 10)
+          <meshStandardMaterial color="#1e3a4a" emissive="#17303f" emissiveIntensity={0.7} roughness={0.02} metalness={0.25} side={THREE.DoubleSide} />
+        ) : (
+          <meshStandardMaterial color="#04100f" roughness={0.06} metalness={0.85} side={THREE.DoubleSide} />
+        )}
       </mesh>
+      {still && <RiverStars />}
     </>
+  )
+}
+
+/** The clear sky's stars, mirrored on the still river around the bridge (B10 Section 5). Static. */
+function RiverStars() {
+  const positions = useMemo(() => {
+    const r = rng(41)
+    const cx = (BRIDGE.x0 + BRIDGE.x1) / 2
+    const pts = RIVER_PTS.filter((p) => Math.hypot(p.x - cx, p.z - BRIDGE.z) < 90)
+    const a = new Float32Array(160 * 3)
+    for (let i = 0; i < 160; i++) {
+      const p = pts[Math.floor(r() * pts.length)]
+      const x = p.x + (r() - 0.5) * RIVER_HALF_WIDTH * 1.6
+      const z = p.z + (r() - 0.5) * 6
+      a.set([x, baseHeight(x, z) - 0.86, z], i * 3)
+    }
+    return a
+  }, [])
+  return (
+    <points raycast={noRay}>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial color="#dfe8ff" size={0.09} transparent opacity={0.85} depthWrite={false} />
+    </points>
   )
 }
 
@@ -424,39 +462,86 @@ function Houses() {
   )
 }
 
+/**
+ * Journey slice 10 (C1, C2): how bright each lamp is this frame, 0..1 (more while it flares).
+ * Lit or not comes from the store (lightsOut, lightsOn, onWhen flags); flickers from cues.
+ */
+function lampBrightness(l: Lamp, now: number): number {
+  const s = useGame.getState()
+  const lit = lampLit(l, s.flags, s.fx.lightsOut, s.fx.lightsOn)
+  const until = flickerUntil(l.id, l.group)
+  return lampLevel(lit, now < until, flickerFactor(now, until, s.reduceMotion))
+}
+
+const LAMP_ON = new THREE.Color(2.4, 1.7, 0.75)
+const LAMP_OFF = new THREE.Color('#0c1112')
+const GLOW_ON = new THREE.Color('#ffcf8a')
+const GLOW_OFF = new THREE.Color(0, 0, 0)
+const tmpColor = new THREE.Color()
+
+/** Lamp heads and their glow cones, one instance per lamp, coloured by brightness every frame. */
 function Lamps() {
+  const heads = useRef<THREE.InstancedMesh>(null!)
+  const glows = useRef<THREE.InstancedMesh>(null!)
   const m = useMemo(() => {
     const poles: THREE.Matrix4[] = []
-    const on: THREE.Matrix4[] = []
-    const off: THREE.Matrix4[] = []
+    const head: THREE.Matrix4[] = []
     const glow: THREE.Matrix4[] = []
     for (const l of LAMPS) {
       const y = groundY(l.x, l.z)
       poles.push(at(l.x, y + 1.6, l.z, 0.16, 3.2, 0.16))
-      ;(l.on ? on : off).push(at(l.x, y + 3.3, l.z, 0.24, 0.32, 0.24))
-      if (l.on) glow.push(at(l.x, y + 1.6, l.z, 1, 1, 1))
+      head.push(at(l.x, y + 3.3, l.z, 0.24, 0.32, 0.24))
+      glow.push(at(l.x, y + 1.6, l.z, 1, 1, 1))
     }
-    return { poles, on, off, glow }
+    return { poles, head, glow }
   }, [])
+  const level = useMemo(() => new Float32Array(LAMPS.length).fill(-1), [])
+
+  useLayoutEffect(() => {
+    m.head.forEach((mat, i) => {
+      heads.current.setMatrixAt(i, mat)
+      heads.current.setColorAt(i, LAMP_OFF)
+    })
+    m.glow.forEach((mat, i) => {
+      glows.current.setMatrixAt(i, mat)
+      glows.current.setColorAt(i, GLOW_OFF)
+    })
+    heads.current.instanceMatrix.needsUpdate = true
+    glows.current.instanceMatrix.needsUpdate = true
+  }, [m])
+
+  useFrame(() => {
+    const now = performance.now()
+    let changed = false
+    for (let i = 0; i < LAMPS.length; i++) {
+      const k = lampBrightness(LAMPS[i], now)
+      if (k === level[i]) continue
+      level[i] = k
+      changed = true
+      heads.current.setColorAt(i, tmpColor.copy(LAMP_OFF).lerp(LAMP_ON, Math.min(1, k)))
+      glows.current.setColorAt(i, tmpColor.copy(GLOW_OFF).lerp(GLOW_ON, Math.min(1, k)))
+    }
+    if (changed) {
+      if (heads.current.instanceColor) heads.current.instanceColor.needsUpdate = true
+      if (glows.current.instanceColor) glows.current.instanceColor.needsUpdate = true
+    }
+  })
+
   return (
     <>
-      {/* soft cone of light in the mist under each lit lamp */}
-      <Batch mats={m.glow}>
+      {/* soft cone of light in the mist under each lit lamp (black, so invisible, when it is dark) */}
+      <instancedMesh ref={glows} args={[undefined, undefined, LAMPS.length]} frustumCulled={false} raycast={noRay}>
         <coneGeometry args={[1.5, 3.2, 16, 1, true]} />
-        <meshBasicMaterial color="#ffcf8a" transparent opacity={0.035} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
-      </Batch>
+        <meshBasicMaterial color="#ffffff" transparent opacity={0.035} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+      </instancedMesh>
       <Batch mats={m.poles}>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial map={tex('boards', 0.2, 1)} color="#6a5a48" roughness={1} />
       </Batch>
-      <Batch mats={m.on}>
+      <instancedMesh ref={heads} args={[undefined, undefined, LAMPS.length]} frustumCulled={false} raycast={noRay}>
         <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#ffd48a" emissive="#ffaa44" emissiveIntensity={2.4} toneMapped={false} />
-      </Batch>
-      <Batch mats={m.off}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#0c1112" roughness={0.3} metalness={0.5} />
-      </Batch>
+        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+      </instancedMesh>
     </>
   )
 }
@@ -472,8 +557,22 @@ interface Source {
   z: number
   /** House whose light this is, so it can go out. */
   house: string
+  /** Journey slice 10: the lamp whose light this is (it can go out, come on and flicker). */
+  lamp: Lamp | null
+  /** Journey slice 10: lit only once this flag is set (the gate lamp, j7_lamp). */
+  flag?: string
   power: number
   color: number
+}
+
+/** This frame's brightness of a pooled light source, 0..1 (journey slice 10). */
+function sourceLevel(s: Source, out: readonly string[], flags: Readonly<Record<string, true>>, now: number, reduce: boolean): number {
+  if (s.lamp) return lampBrightness(s.lamp, now)
+  if (s.flag && !flags[s.flag]) return 0
+  if (s.house && out.includes(s.house)) return 0
+  const id = s.house || s.flag || ''
+  const until = flickerUntil(id)
+  return now < until ? flickerFactor(now, until, reduce) : 1
 }
 
 /**
@@ -487,17 +586,25 @@ function LightPool() {
     const out: Source[] = []
     for (const h of HOUSES) {
       if (!h.lit) continue
-      out.push({ x: h.x + h.faceX * 4.6, y: groundY(h.x, h.z) + 1.9, z: h.z, house: h.id, power: 16, color: 0xffae5c })
+      out.push({ x: h.x + h.faceX * 4.6, y: groundY(h.x, h.z) + 1.9, z: h.z, house: h.id, lamp: null, power: 16, color: 0xffae5c })
     }
+    // Every lamp can light the road: some start dark and come on, others go out (journey slice 10).
     for (const l of LAMPS) {
-      if (l.on) out.push({ x: l.x, y: groundY(l.x, l.z) + 3.1, z: l.z, house: '', power: 12, color: 0xffcf8a })
+      out.push({ x: l.x, y: groundY(l.x, l.z) + 3.1, z: l.z, house: '', lamp: l, power: 12, color: 0xffcf8a })
     }
+    // The gate lamp, once lit with the matches (B10 Section 7).
+    const g = INTERACT_POS.j7_lamp
+    out.push({ x: g.x, y: g.y + 0.1, z: g.z, house: '', lamp: null, flag: 'j7_lamp', power: 12, color: 0xffcf8a })
     return out
   }, [])
   const picked = useMemo(() => new Int16Array(POOL), [])
+  const levels = useMemo(() => new Float32Array(sources.length), [sources])
 
   useFrame(() => {
-    const out = useGame.getState().fx.lightsOut
+    const g = useGame.getState()
+    const out = g.fx.lightsOut
+    const now = performance.now()
+    for (let i = 0; i < sources.length; i++) levels[i] = sourceLevel(sources[i], out, g.flags, now, g.reduceMotion)
     for (let k = 0; k < POOL; k++) {
       let best = -1
       let bestD = POOL_RANGE * POOL_RANGE
@@ -506,7 +613,8 @@ function LightPool() {
         for (let q = 0; q < k; q++) if (picked[q] === i) taken = true
         if (taken) continue
         const s = sources[i]
-        if (s.house && out.includes(s.house)) continue
+        // A dark source is skipped, unless it is only dipping in a flicker (it keeps its light).
+        if (levels[i] <= 0 && !(s.lamp && now < flickerUntil(s.lamp.id, s.lamp.group))) continue
         const dx = s.x - live.x
         const dz = s.z - live.z
         const d = dx * dx + dz * dz
@@ -524,7 +632,7 @@ function LightPool() {
         const s = sources[best]
         light.position.set(s.x, s.y, s.z)
         light.color.setHex(s.color)
-        light.intensity = s.power
+        light.intensity = s.power * levels[best]
       }
     }
   })
@@ -621,10 +729,22 @@ function Weather({ hemi }: { hemi: RefObject<THREE.HemisphereLight> }) {
   useFrame((_, dt) => {
     weatherAt(live.x, live.z, weather)
     const k = Math.min(1, dt * 1.5)
-    live.rain += (weather.rain - live.rain) * k
+    // Journey slice 10: a `silence` thins the rain; the still river holds it off the bridge;
+    // past the dry line before the gate it stops dead (B9, B10 Sections 3, 5, 7).
+    const st = useGame.getState()
+    const now = performance.now()
+    let rain = weather.rain
+    if (riverStill(st.flags) && nearBridge(live.x, live.z, STILL_DRY_R)) rain = 0
+    const quietOn = now < cues.rainQuietUntil
+    if (quietOn) rain *= cues.rainQuietTo
+    if ((quietOn && cues.rainQuietTo === 0) || pastDryLine(live.x, live.z)) live.rain = rain
+    else live.rain += (rain - live.rain) * k
     // The fog closes in for the signpost's pulse and the hill's bell (B10 Section 6: to 8 m).
-    const pulse = performance.now() < useGame.getState().fx.fogUntil ? 8 : Infinity
-    const fogTarget = Math.min(weather.fogFar, live.fogCap, pulse)
+    const pulse = now < st.fx.fogUntil ? 8 : Infinity
+    // B10 Section 6: once the hero has looked down from the overlook, the fog parts there.
+    const ov = INTERACT_POS.j6_view
+    const parted = st.flags.j6_view && Math.hypot(live.x - ov.x, live.z - ov.z) < OVERLOOK_FOG.r
+    const fogTarget = Math.min(parted ? OVERLOOK_FOG.far : weather.fogFar, live.fogCap, pulse)
     live.fogFar += (fogTarget - live.fogFar) * k
     const fog = scene.fog as THREE.Fog | null
     if (fog) fog.far = live.fogFar

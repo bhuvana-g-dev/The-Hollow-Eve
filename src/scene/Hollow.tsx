@@ -1,15 +1,16 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { WORLD } from '../core/content'
-import { CHORUS } from '../core/chorus'
+import { CHORUS, MARTA, stepToward } from '../core/chorus'
+import { MartaFigure } from './Lamplighter'
 import { VOICES } from '../core/dialogue'
 import { stepGallery } from '../core/gallery'
 import { BURST_RADIUS, heardRadius, recoveryStep, tickClock, tickQuiet } from '../core/hush'
 import { audio } from '../audio/audio'
 import { chorus } from '../state/encounter'
 import { live } from '../state/live'
-import { useGame } from '../state/store'
+import { isPaused, useGame } from '../state/store'
 import { Marker } from './Marker'
 import { Shadow } from './Shadow'
 import { tex } from './textures'
@@ -37,6 +38,7 @@ function Chorus() {
   const refs = useRef<(THREE.Group | null)[]>([])
   const lying = useGame((s) => s.fx.lightsOut.includes('chorus'))
   useFrame(() => {
+    if (isPaused()) return
     const fs = chorus.figures
     for (let i = 0; i < fs.length; i++) {
       const g = refs.current[i]
@@ -70,12 +72,13 @@ function Chorus() {
   )
 }
 
-function Jar({ x, z, lit }: { x: number; z: number; lit: boolean }) {
+function Jar({ x, z, lit, bright = false }: { x: number; z: number; lit: boolean; bright?: boolean }) {
   return (
     <mesh position={[x, 0.1, z]} raycast={noRay}>
       <cylinderGeometry args={[0.07, 0.07, 0.18, 8]} />
       {lit ? (
-        <meshStandardMaterial color="#ffd18a" emissive="#ffae52" emissiveIntensity={2} toneMapped={false} />
+        // Bright: released (ending A, Ines wakes) or held by the hero's voice (ending B). Slice 10.
+        <meshStandardMaterial color="#ffd18a" emissive="#ffae52" emissiveIntensity={bright ? 4.5 : 2} toneMapped={false} />
       ) : (
         <meshStandardMaterial color="#2a2a26" roughness={0.4} />
       )}
@@ -90,6 +93,8 @@ function Oriel() {
   const lamp = !out.includes('oriel_lamp')
   const ines = !out.includes('jar_ines')
   const dorrit = !!flags.dorrit_saved && !out.includes('jar_dorrit')
+  const marks = useGame((s) => s.fx.marks)
+  const bright = marks.includes('wake') || marks.includes('keep')
   return (
     <group position={[ORIEL.x, 0, ORIEL.z]} rotation={[0, -Math.PI / 2, 0]}>
       {/* the chair */}
@@ -116,18 +121,55 @@ function Oriel() {
         <meshStandardMaterial color="#2a2420" emissive="#ff9a3a" emissiveIntensity={lamp ? 1.2 : 0} toneMapped={false} />
       </mesh>
       {lamp && <pointLight position={[0, 0.4, -0.45]} color="#ffa04a" intensity={flags.f_oriel ? 3 : 1.4} distance={5} decay={1.6} />}
-      <Jar x={-0.25} z={-0.55} lit={ines} />
-      {flags.dorrit_saved && <Jar x={0.25} z={-0.55} lit={dorrit} />}
+      <Jar x={-0.25} z={-0.55} lit={ines} bright={bright} />
+      {flags.dorrit_saved && <Jar x={0.25} z={-0.55} lit={dorrit} bright={bright} />}
+      {/* always present so the number of lights never changes: the jars' glow when they flare */}
+      <pointLight position={[0, 0.35, -0.55]} color="#ffb066" intensity={bright && (ines || dorrit) ? 3 : 0} distance={4} decay={1.6} />
     </group>
   )
 }
 
+/**
+ * Marta, the Lamplighter, beyond the pit (B13 endings, slice 10). Not a Listener here: no
+ * encounter is configured for her in the chamber (B14). Ending B: she walks, at walking pace, to
+ * the front of the ring. Ending A: she sets down the snuffer and lies down.
+ */
+function Marta() {
+  const group = useRef<THREE.Group>(null!)
+  const lying = useGame((s) => s.fx.marks.includes('marta_rest'))
+  const pos = useRef({ x: MARTA.home.x, z: MARTA.home.z })
+  useFrame((_, raw) => {
+    if (isPaused()) return
+    const { fx } = useGame.getState()
+    if (fx.marks.includes('marta_front')) stepToward(pos.current, MARTA.front.x, MARTA.front.z, MARTA.speed * Math.min(raw, 0.05))
+    group.current.position.x = pos.current.x
+    group.current.position.z = pos.current.z
+  })
+  // Facing the pit (south, +z).
+  return (
+    <group ref={group} position={[MARTA.home.x, 0, MARTA.home.z]}>
+      <MartaFigure lying={lying} />
+    </group>
+  )
+}
+
+/** Ending A (B13): the lid closes of itself, the rain stops, dawn. */
+function useDawn() {
+  const dawn = useGame((s) => s.fx.marks.includes('dawn'))
+  useEffect(() => {
+    if (dawn) audio.rainStop()
+  }, [dawn])
+  return dawn
+}
+
 export function Hollow() {
   const flags = useGame((s) => s.flags)
+  const dawn = useDawn()
   const voiceAt = useRef(0)
   const voiceIdx = useRef(0)
 
   useFrame((state, raw) => {
+    if (isPaused()) return
     const s = useGame.getState()
     if (s.phase !== 'playing') return
     const f = s.flags
@@ -168,7 +210,7 @@ export function Hollow() {
       <hemisphereLight args={['#5a6478', '#1a1612', 0.3]} />
       <ambientLight intensity={0.07} />
       {/* the cold light of the open lid, far overhead, on the pit */}
-      <pointLight position={[0, 7, 0]} color="#7c92c0" intensity={4} distance={16} decay={1.4} />
+      <pointLight position={[0, 7, 0]} color={dawn ? '#d8b49a' : '#7c92c0'} intensity={dawn ? 2.5 : 4} distance={16} decay={1.4} />
 
       {/* the oil-dark floor */}
       <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
@@ -205,10 +247,12 @@ export function Hollow() {
         <meshBasicMaterial color="#000000" />
       </mesh>
       {/* the column of rain falling through the lid into the pit */}
-      <mesh position={[0, 6, 0]} raycast={noRay}>
-        <cylinderGeometry args={[0.9, 0.9, 12, 24, 1, true]} />
-        <meshBasicMaterial color="#8aa0c8" transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} />
-      </mesh>
+      {!dawn && (
+        <mesh position={[0, 6, 0]} raycast={noRay}>
+          <cylinderGeometry args={[0.9, 0.9, 12, 24, 1, true]} />
+          <meshBasicMaterial color="#8aa0c8" transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
 
       {/* the chain across the lane while Oriel speaks */}
       {!flags.f_oriel && (
@@ -220,6 +264,7 @@ export function Hollow() {
 
       <Oriel />
       <Chorus />
+      <Marta />
       <Shadow />
       <Marker />
     </>

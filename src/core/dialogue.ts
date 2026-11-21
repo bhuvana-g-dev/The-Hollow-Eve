@@ -6,6 +6,23 @@
 /** The false name is never shown as text (B14): always this smear. */
 export const SMEAR = '\u2592\u2592\u2592\u2592'
 
+/**
+ * Split a line on the smear marker, for drawing (B14: "The false name is always shown as a
+ * smeared blood mark and never as text"). Text parts are strings; each `null` is one smear.
+ */
+export function splitSmear(text: string): (string | null)[] {
+  const out: (string | null)[] = []
+  const parts = text.split(SMEAR)
+  for (let i = 0; i < parts.length; i++) {
+    if (i > 0) out.push(null)
+    if (parts[i]) out.push(parts[i])
+  }
+  return out
+}
+
+/** Silas, for one breath (B13 ending A; B15 "Voices of the Answer"). */
+export const SILAS_LINE = '"It was only meant to be one night."'
+
 export interface TalkTopic {
   ask: string
   answer: string[]
@@ -27,7 +44,7 @@ export const ORIEL_TALK = {
   topics: [
     {
       ask: 'Why did you lie?',
-      answer: ['I did not lie. I left it out.', 'It is the same thing, and I have told myself otherwise for twelve years.'],
+      answer: ['I did not lie. I left it out.', 'It is the same thing and I have told myself otherwise for twelve years.'],
     },
     {
       ask: 'Where is my mother?',
@@ -68,7 +85,7 @@ export const VOICES: ReadonlyArray<{ who: string; line: string }> = [
   { who: 'Gran', line: `"${SMEAR}, it's Gran. Take my hand."` },
   { who: 'Greta', line: `"Come in out of the rain, ${SMEAR}."` },
   { who: 'Dorrit', line: `"All present. ${SMEAR}? All present."` },
-  { who: 'Silas', line: '"It was only meant to be one night."' },
+  { who: 'Silas', line: SILAS_LINE },
 ]
 
 /** Tam at the pit (B15). He borrows nobody, so he uses no name. */
@@ -88,7 +105,7 @@ export const EPILOGUES: Record<EndingId, { title: string; lines: string[]; after
   truth: {
     title: 'The Answer',
     lines: ['Dawn. The rain has stopped.', 'In the doorway of the house with the green door,', 'someone says your name.', '____'],
-    afterMs: 27500,
+    afterMs: 35000,
   },
   lie: {
     title: 'The Keeper',

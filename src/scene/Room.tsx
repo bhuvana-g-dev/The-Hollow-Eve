@@ -1,6 +1,7 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
+import { audio } from '../audio/audio'
 import { useGame } from '../state/store'
 import { INTERACT_POS, WORLD } from '../core/content'
 import { flickerFactor } from './fx'
@@ -68,6 +69,22 @@ export function Room() {
   const mapPos = INTERACT_POS.old_map
   const letterPos = INTERACT_POS.letter_pick
   const open = !!flags.trunk_open
+
+  // B9 Stage 1 (journey slice 10): from the trunk, three soft knocks and a pause. That is why the
+  // hero starts searching. Soon after the room opens, then now and then, until the trunk is opened.
+  useEffect(() => {
+    const knock = () => {
+      const s = useGame.getState()
+      if (s.phase !== 'playing' || s.scene !== 'room' || s.modal !== 'none' || s.flags.trunk_open) return
+      audio.cue('tap', 1)
+    }
+    const first = setTimeout(knock, 3000)
+    const again = setInterval(knock, 22000)
+    return () => {
+      clearTimeout(first)
+      clearInterval(again)
+    }
+  }, [])
 
   useFrame(({ clock }) => {
     const { fx, reduceMotion } = useGame.getState()

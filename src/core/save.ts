@@ -93,6 +93,81 @@ export function parseSave(raw: string | null | undefined): SaveData | null {
   }
 }
 
+// --------------------------------------------------------------- settings
+
+export type Quality = 'low' | 'high'
+
+/** Player settings, kept between visits (requirement 12.3, 12.4). */
+export interface Settings {
+  muted: boolean
+  /** null: follow the system's "reduce motion" setting. Also turns off light flicker. */
+  reduceMotion: boolean | null
+  hero: 'girl' | 'boy'
+  /** Master volume, 0 to 1. */
+  volume: number
+  /** Mouse sensitivity multiplier. */
+  sensitivity: number
+  invertY: boolean
+  /** Show captions for speech and sound cues. */
+  subtitles: boolean
+  /** Size of all HUD text. */
+  uiScale: number
+  /** low: no anti-aliasing and pixel ratio 1. high: anti-aliasing and pixel ratio up to 1.5. */
+  quality: Quality
+}
+
+export const SETTING_RANGES = {
+  volume: { min: 0, max: 1 },
+  sensitivity: { min: 0.3, max: 2.5 },
+  uiScale: { min: 0.85, max: 1.4 },
+} as const
+
+export const DEFAULT_SETTINGS: Settings = {
+  muted: false,
+  reduceMotion: null,
+  hero: 'girl',
+  volume: 1,
+  sensitivity: 1,
+  invertY: false,
+  subtitles: true,
+  uiScale: 1,
+  quality: 'high',
+}
+
+const clampTo = (n: number, r: { min: number; max: number }) => Math.min(r.max, Math.max(r.min, n))
+
+/**
+ * Read settings. Missing or invalid fields take their defaults (older saves had only
+ * muted, reduceMotion and hero); numbers are clamped to their ranges. Never throws.
+ */
+export function parseSettings(raw: string | null | undefined): Settings {
+  const out: Settings = { ...DEFAULT_SETTINGS }
+  if (!raw) return out
+  let o: unknown
+  try {
+    o = JSON.parse(raw)
+  } catch {
+    return out
+  }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out
+  const d = o as Record<string, unknown>
+  if (typeof d.muted === 'boolean') out.muted = d.muted
+  if (typeof d.reduceMotion === 'boolean') out.reduceMotion = d.reduceMotion
+  if (d.hero === 'boy' || d.hero === 'girl') out.hero = d.hero
+  if (isNum(d.volume)) out.volume = clampTo(d.volume, SETTING_RANGES.volume)
+  if (isNum(d.sensitivity)) out.sensitivity = clampTo(d.sensitivity, SETTING_RANGES.sensitivity)
+  if (typeof d.invertY === 'boolean') out.invertY = d.invertY
+  if (typeof d.subtitles === 'boolean') out.subtitles = d.subtitles
+  if (isNum(d.uiScale)) out.uiScale = clampTo(d.uiScale, SETTING_RANGES.uiScale)
+  if (d.quality === 'low' || d.quality === 'high') out.quality = d.quality
+  return out
+}
+
+/** Clamp a setting the player changed to its allowed range. */
+export function clampSetting(key: keyof typeof SETTING_RANGES, value: number): number {
+  return isNum(value) ? clampTo(value, SETTING_RANGES[key]) : DEFAULT_SETTINGS[key]
+}
+
 /** What the store must do to resume a saved game. */
 export interface ResumePlan {
   scene: SceneId

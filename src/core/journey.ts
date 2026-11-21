@@ -354,10 +354,24 @@ interface FogZone extends Zone {
 /** Rain falls in some places and not in others. Edges fade out smoothly. */
 export const RAIN_ZONES: RainZone[] = [
   { x: 0, z: -20, r: 55, fade: 70, level: 0.65 }, // home: the rainy night
+  // Journey slice 10 (B10 Section 3): the rain falls hardest in the forest, from the fork on.
+  { x: 96, z: -345, r: 40, fade: 45, level: 1 }, // the fork and the bend
   { x: 140, z: -420, r: 70, fade: 80, level: 1 }, // deep forest
-  { x: 330, z: -650, r: 80, fade: 60, level: 1 }, // river crossing
-  { x: 610, z: -1040, r: 40, fade: 60, level: 0.5 }, // hidden village
+  { x: 330, z: -650, r: 80, fade: 60, level: 0.92 }, // river crossing (a little less than the forest)
+  // B10 Section 7: it rains up to the gate and stops dead at DRY_LINE; Hollowdene is dry (B11).
+  { x: 600, z: -975, r: 22, fade: 30, level: 0.5 },
 ]
+
+/**
+ * B10 Section 7: "Rain stops dead at an invisible line a few metres before the gate: the ground
+ * beyond is dry." North of this line on the final street there is no rain at all. Kept out of
+ * `rainAt` (which fades smoothly everywhere) and applied by `weatherAt`.
+ */
+export const DRY_LINE = { z: -993, minX: 540 }
+
+export function pastDryLine(x: number, z: number): boolean {
+  return z < DRY_LINE.z && x > DRY_LINE.minX
+}
 
 export const FOG_BASE = 55
 export const FOG_ZONES: FogZone[] = [
@@ -399,7 +413,7 @@ export function fogFarAt(x: number, z: number): number {
 }
 
 export function weatherAt(x: number, z: number, out: Weather): Weather {
-  out.rain = rainAt(x, z)
+  out.rain = pastDryLine(x, z) ? 0 : rainAt(x, z)
   out.fogFar = fogFarAt(x, z)
   return out
 }
@@ -584,31 +598,46 @@ export interface Lamp {
   id: string
   x: number
   z: number
+  /** Lit when the journey starts. */
   on: boolean
+  /**
+   * Journey slice 10 (C1): a set of lamps that a reaction can put out, light or flicker
+   * together (`lightOut`, `lightOn`, `flicker` with this id). See LAMP_GROUPS.
+   */
+  group: string
+  /** Lit for good once this flag is set (so a lamp lit by a reaction stays lit after a reload). */
+  onWhen?: string
 }
 
-function lamps(roadId: string, zs: number[], on: (z: number) => boolean): Lamp[] {
+/** Lamp groups (journey slice 10). */
+export const LAMP_GROUPS = ['home', 'v1_street', 'v2_street', 'bridge', 'final_street', 'forest_trail', 'hill_trail'] as const
+
+function lamps(roadId: string, zs: number[], on: (z: number) => boolean, group: string): Lamp[] {
   const road = ROADS.find((r) => r.id === roadId)!
   return zs.map((z, i) => ({
     id: `${roadId}_lamp_${Math.abs(z)}`,
     x: streetX(roadId, z) + (i % 2 === 0 ? -1 : 1) * (road.halfWidth + 0.9),
     z,
     on: on(z),
+    group,
   }))
 }
 
 export const LAMPS: Lamp[] = [
-  { id: 'home_lamp', x: -4.6, z: -4, on: true },
-  ...lamps('village1_street', [-160, -186, -214, -240], () => true),
+  { id: 'home_lamp', x: -4.6, z: -4, on: true, group: 'home' },
+  ...lamps('village1_street', [-160, -186, -214, -240], () => true, 'v1_street'),
   // Dead lamps in the nearly empty village.
-  ...lamps('village2_street', [-520, -548, -590], () => false),
-  { id: 'bridge_lamp_w', x: 319, z: -647.4, on: true },
-  { id: 'bridge_lamp_e', x: 339, z: -654, on: true },
-  ...lamps('final_street', [-1000, -1040], (z) => z === -1000),
+  ...lamps('village2_street', [-520, -548, -590], () => false, 'v2_street'),
+  // B10 Section 5: the bridge lamps are dark until the planks are laid ("the bridge lamps come on").
+  { id: 'bridge_lamp_w', x: 319, z: -647.4, on: false, group: 'bridge', onWhen: 'j5_bridge' },
+  { id: 'bridge_lamp_e', x: 339, z: -654, on: false, group: 'bridge', onWhen: 'j5_bridge' },
+  // The street lamp stands past the gate (z -1012), clear of the gate lamp j7_lamp at z -1001
+  // (it used to stand at -1000, about 1 m from it). It dies with the festival lights (j7_lamp).
+  ...lamps('final_street', [-1012, -1040], (z) => z === -1012, 'final_street'),
 ]
 
 /** Old lamp posts at long intervals on the forest road and hill path, so there is light to walk toward. */
-function trailLamps(roadId: string, every: number, first: number) {
+function trailLamps(roadId: string, every: number, first: number, group: string) {
   const ri = ROADS.findIndex((r) => r.id === roadId)
   const road = ROADS[ri]
   let n = 0
@@ -628,13 +657,13 @@ function trailLamps(roadId: string, every: number, first: number) {
       const dx = (b.x - a.x) / len
       const dz = (b.z - a.z) / len
       const off = road.halfWidth + 0.9
-      LAMPS.push({ id: `${roadId}_lamp_${n++}`, x: px - dz * side * off, z: pz + dx * side * off, on: true })
+      LAMPS.push({ id: `${roadId}_lamp_${n++}`, x: px - dz * side * off, z: pz + dx * side * off, on: true, group })
     }
     walked += len
   }
 }
-trailLamps('forest_road', 70, 30)
-trailLamps('hill_path', 85, 40)
+trailLamps('forest_road', 70, 30, 'forest_trail')
+trailLamps('hill_path', 85, 40, 'hill_trail')
 
 // ------------------------------------------------------------- trees
 
@@ -661,6 +690,17 @@ const TREE_CFG: Record<Area, TreeCfg> = {
   river: { step: 4, rows: 4, scale: [1, 1.6], dead: 0.2 },
   hill: { step: 2.8, rows: 6, scale: [1.3, 2.2], dead: 0.12 },
   final: { step: 6, rows: 2, scale: [1, 1.4], dead: 0.3 },
+}
+
+/**
+ * Half the width of the band of trees `generateTrees` plants along a road of this area
+ * (the outermost row's offset plus its jitter), or 0 where there are too few rows to read
+ * as woodland. The full map draws this band so its forests match the scene.
+ */
+export function woodlandHalfWidth(road: Pick<Road, 'area' | 'halfWidth'>): number {
+  const cfg = TREE_CFG[road.area]
+  if (cfg.rows < 2) return 0
+  return road.halfWidth + 1.8 + (cfg.rows - 1) * 3.4 + 2.6
 }
 
 export function mulberry32(seed: number) {

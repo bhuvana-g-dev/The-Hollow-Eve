@@ -77,7 +77,9 @@ function jump(t: Target) {
   resetJourneyEvents()
   audio.unlock()
   audio.setScene(t.scene)
-  document.exitPointerLock?.()
+  // A jump leaves the pause menu (clicking DEV frees the mouse, which pauses). The mouse lock is
+  // kept as it is: releasing it here would open the pause menu again.
+  useGame.getState().resume()
   useGame.setState((s) => ({
     // Re-read the spawn even when jumping into the scene already shown.
     spawnOverride: null,

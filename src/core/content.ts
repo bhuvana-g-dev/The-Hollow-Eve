@@ -8,6 +8,7 @@
 import {
   BOUNDS as JOURNEY_BOUNDS,
   HOUSES as JOURNEY_HOUSES,
+  LAMPS as JOURNEY_LAMPS,
   SPAWN as JOURNEY_SPAWN,
   STEP_ZONES,
   groundY,
@@ -17,7 +18,9 @@ import {
 
 /** The gap in Aske Bridge (B10 Section 5): three planks missing from the middle of the deck. */
 export const GAP = { x: 330, w: 2.4 }
-import { TAM_ASKS, VOICES } from './dialogue'
+/** The gate of Hollowdene across the final street, just past the gate board and lamp (journey slice 10). */
+export const GATE_AT = roadside('final_street', -1004, 1, -3.8)
+import { SILAS_LINE, SMEAR, TAM_ASKS, VOICES } from './dialogue'
 
 export type SceneId = 'room' | 'village' | 'journey' | 'house' | 'school' | 'reeve' | 'hallam' | 'way' | 'hollow'
 
@@ -298,6 +301,9 @@ export const UI_FLAGS = [
   // Journey slice 6: the watcher in Dunmere (look-trigger) and the hill's bell (hush window).
   'j4_seen',
   'j6_hush',
+  // Journey slice 10: zones entering Dunmere (far bell, the bark) and past the gate of Hollowdene.
+  'j4_enter',
+  'j7_through',
   // Stage 6: set by closing the torn page, the telephone timer or reaction, and the Lamplighter.
   'n_read',
   'n_phone',
@@ -321,10 +327,16 @@ export const UI_FLAGS = [
 // ------------------------------------------------------ world reactions
 
 export type Fx =
-  | { kind: 'flicker'; ms: number }
+  /**
+   * Lights flicker for `ms`. No id: the room lamps and the hero's lantern (as before). With an id
+   * (journey slice 10): only that journey lamp, lamp group (LAMP_GROUPS), house window or named
+   * light flickers (`watcher_<i>`, `festival`, `j7_lamp`).
+   */
+  | { kind: 'flicker'; ms: number; id?: string }
   | { kind: 'shadow' }
   | { kind: 'lightOut'; id: string }
-  | { kind: 'openDoor' }
+  /** A door swings open. No id: the abandoned house (stage 4). With an id: that house's door (slice 10). */
+  | { kind: 'openDoor'; id?: string }
   | { kind: 'sting' }
   | { kind: 'thunder' }
   /** The "To be continued" card. `next` names the stage that is not built yet. */
@@ -389,6 +401,75 @@ export type Fx =
   | { kind: 'tam' }
   /** The ending card for whichever ending flag is set (N14), after that ending's captions. */
   | { kind: 'ending' }
+  // journey slice 10 (story.md B9 to B11, B16 N5)
+  /** A journey lamp or lamp group (LAMP_GROUPS) is lit, and stays lit. */
+  | { kind: 'lightOn'; id: string }
+  /**
+   * The rain and the drone fall to `to` (default 0: silence) for `ms`, then come back. With
+   * `rain`, the falling rain on the journey thins the same way (B9 "the rain stops for two seconds").
+   */
+  | { kind: 'silence'; ms: number; to?: number; rain?: boolean }
+  /** A generated journey sound (audio.ts, journey slice 10 block). */
+  | { kind: 'cue'; name: CueSound }
+  /** The red route draws itself once on the opened map (B10 Section 1, j1_map). */
+  | { kind: 'drawRoute' }
+  /** A curtain falls across a journey house's front windows and its light goes out (Tallow Green). */
+  | { kind: 'curtain'; id: string }
+  /** A named light flares brighter for `ms` (the valley's festival glow, B10 Section 6). */
+  | { kind: 'flare'; id: string; ms: number }
+  /** "The Answering Wood" starts (src/core/forest.ts): silence, late steps, the trail lamps. */
+  | { kind: 'forest' }
+  /** The hero's light steadies and warms (the hooded lamp, B10 Section 3). */
+  | { kind: 'lanternWarm' }
+  /** The Tallow Green wind chime plays; it stops mid-note if the hero turns away. */
+  | { kind: 'chime' }
+  // stages 6-9 slice 10
+  /** A generated story sound for Stages 6 to 9 (audio.ts, slice 10 block). */
+  | { kind: 'sound'; name: StageSound }
+  /**
+   * A light dies after `afterMs`, with a soft exhale (the street lamps dying one by one).
+   * Not an `after`, so a resumed night does not replay it: the save keeps the lights that went out.
+   */
+  | { kind: 'lampOut'; id: string; afterMs: number }
+  /** Run `fx` only if `flag` is set (e.g. Dorrit's jar exists only if she was saved). */
+  | { kind: 'ifFlag'; flag: string; fx: Fx[] }
+  /** A lasting visual state of a scene (Marta lies down, dawn in the chamber). Read by the scene. */
+  | { kind: 'mark'; id: string }
+  /** The hero's lantern dies for `ms`, then burns again if nobody relit it (the hearth stone, B12). */
+  | { kind: 'lanternDie'; ms: number }
+
+/** Generated sounds for Stages 6 to 9 (slice 10). Names only: audio.ts builds them. */
+export type StageSound =
+  | 'hiss' // the dead telephone line
+  | 'slam' // the house door slams behind the hero
+  | 'scrape' // the Lamplighter's brass snuffer
+  | 'bolt' // the green door's bolt draws back
+  | 'scratch' // chalk on a slate
+  | 'grind' // the hearth stone
+  | 'humTrue' // a woman humming the Lamp Song, true version (B14)
+  | 'humFalse' // the same, false version: the last note is B, a question (B14)
+  | 'shift' // the Quiet Ones shifting in the corridor
+  | 'count' // a child counting, far off (generated murmur)
+  | 'water' // water rushing through the sluice
+  | 'wellWake' // the well wakes: its hum grows louder
+
+/** Generated sounds for the journey and Stages 1 to 5 (journey slice 10). Names only: audio.ts builds them. */
+export type CueSound =
+  | 'latch' // the garden gate's latch drops (j1_door)
+  | 'creak' // a plank creaks (j5_gap); the gate of Hollowdene swings shut
+  | 'chime' // the Tallow Green wind chime: the six notes of the Lamp Song, true (B14)
+  | 'falseHum' // a woman humming the Lamp Song, false: the last note is B (B14, j4_hum)
+  | 'bark' // one far bark in Dunmere, cut off (B10 Section 4)
+  | 'pageScrape' // the torn page scraping across stone (B9 Stage 5)
+  | 'tap' // three soft knocks and a pause (the trunk, B9 Stage 1; the hollow oak, B10 Section 3)
+  | 'breath' // the hero's own breathing in the silent wood (B10 Section 3)
+  | 'lateStep2' // two steps, one and two beats late (Dunmere, B10 Section 4)
+  | 'shrineVoice' // a faint voice at a roadside shrine (B10, "a faint voice calling the false name")
+
+/** Every CueSound, for checks (audio.ts must build each one: its volume table is keyed by CueSound). */
+export const CUE_SOUNDS: readonly CueSound[] = [
+  'latch', 'creak', 'chime', 'falseHum', 'bark', 'pageScrape', 'tap', 'breath', 'lateStep2', 'shrineVoice',
+]
 
 /**
  * What the world does when a flag is set for the first time.
@@ -402,8 +483,24 @@ export type Fx =
  */
 export const NIGHT_SITTER_MS: readonly number[] = [4000, 12000, 20000, 28000, 36000, 44000]
 
+// ---- journey slice 10: who goes dark in Tallow Green (story.md B10 Section 2)
+/** The notice board stands here; "ahead" is north of it (smaller z). */
+const V1_BOARD_Z = -170
+const V1_LIT = JOURNEY_HOUSES.filter((h) => h.id.startsWith('v1_') && h.lit)
+const delayed = (ids: readonly string[], startMs: number, stepMs: number, make: (id: string) => Fx[]): Fx[] =>
+  ids.map((id, i): Fx => ({ kind: 'after', afterMs: startMs + i * stepMs, fx: make(id) }))
+export const J10 = {
+  /** The street lamps ahead of the board, nearest first: they go out one by one. */
+  v1LampsAhead: JOURNEY_LAMPS.filter((l) => l.group === 'v1_street' && l.z < V1_BOARD_Z).sort((a, b) => b.z - a.z).map((l) => l.id),
+  /** The lit houses ahead of the board, nearest first: then their curtains close. */
+  v1Curtains: V1_LIT.filter((h) => h.z < V1_BOARD_Z).sort((a, b) => b.z - a.z).map((h) => h.id),
+  /** The lit houses behind the board: their windows go dark when the hero leaves (j_village1). */
+  v1Behind: V1_LIT.filter((h) => h.z >= V1_BOARD_Z).map((h) => h.id),
+}
+
 export const REACTIONS: Record<string, Fx[]> = {
-  task1_done: [{ kind: 'flicker', ms: 1800 }, { kind: 'sting' }],
+  // B9 Stage 1: after the flicker and sting, the rain stops for two seconds, then resumes.
+  task1_done: [{ kind: 'flicker', ms: 1800 }, { kind: 'sting' }, { kind: 'silence', ms: 2000 }],
   task2_done: [{ kind: 'thunder' }, { kind: 'sting' }],
   task3_done: [{ kind: 'sting' }],
   explored_village: [{ kind: 'lightOut', id: 'lit_house_b' }],
@@ -411,27 +508,57 @@ export const REACTIONS: Record<string, Fx[]> = {
   // The journey. DRAFT: the owner says strange things start happening in the
   // second village and the mood turns unsettling in the forest. These reactions
   // are the implementation's choice from the existing effects.
-  j_forest: [{ kind: 'thunder' }, { kind: 'sting' }],
+  j_forest: [{ kind: 'thunder' }, { kind: 'sting' }], // the rain falls hardest here (RAIN_ZONES, journey slice 10)
   j_village2: [{ kind: 'lightOut', id: 'v2_w_528' }, { kind: 'shadow' }],
   j_river: [{ kind: 'thunder' }, { kind: 'lightOut', id: 'river_boats' }], // B10 proposed addition: the boats' lights go out
   j_hill: [{ kind: 'flicker', ms: 1400 }, { kind: 'sting' }],
-  // Journey sub-objectives (story.md B10). The bell and the knock-back arrived in slice 2.
-  j1_door: [{ kind: 'lightOut', id: 'home_house' }, { kind: 'flicker', ms: 900 }, { kind: 'bell' }], // the windows go dark, one far bell
+  // B10 proposed: the rain eases for two seconds (a silence beat) as the hero steps onto the road.
+  j_leave: [{ kind: 'silence', ms: 2000, to: 0.3, rain: true }],
+  // B10 proposed: all the lit windows behind the hero go dark.
+  j_village1: J10.v1Behind.map((id): Fx => ({ kind: 'lightOut', id })),
+  // Journey sub-objectives (story.md B10). Journey slice 10 aims each reaction at the light B10 names.
+  // B10: the house lamp (home_lamp) flickers and the windows go dark; a single far bell. The latch drops.
+  j1_door: [
+    { kind: 'lightOut', id: 'home_house' },
+    { kind: 'flicker', ms: 900, id: 'home_lamp' },
+    { kind: 'cue', name: 'latch' },
+    { kind: 'after', afterMs: 1400, fx: [{ kind: 'bell' }] },
+  ],
   j1_prints: [{ kind: 'sting' }],
-  j1_map: [{ kind: 'flicker', ms: 500 }],
-  j2_board: [{ kind: 'lightOut', id: 'v1_w_244' }, { kind: 'lightOut', id: 'v1_e_244' }], // lights ahead go out
+  // B10: the route on the map draws once in red from the house (LiveMap).
+  j1_map: [{ kind: 'flicker', ms: 500 }, { kind: 'drawRoute' }],
+  // B10: the lamps on the street ahead go out one by one, then the curtains close.
+  j2_board: [
+    ...delayed(J10.v1LampsAhead, 700, 800, (id) => [{ kind: 'lightOut', id }, { kind: 'snuff' }]),
+    ...delayed(J10.v1Curtains, 700 + J10.v1LampsAhead.length * 800 + 400, 650, (id) => [{ kind: 'curtain', id }]),
+  ],
   j2_matches: [{ kind: 'sting' }],
-  j3_lamp: [{ kind: 'flicker', ms: 500 }], // the light steadies
+  // B10: the chime plays; it stops mid-note when the hero turns away (JourneyEvents).
+  j2_chime: [{ kind: 'chime' }],
+  // B10: at the shrine, very faintly, a voice calls a name.
+  j2_lane: [{ kind: 'cue', name: 'shrineVoice' }],
+  // B10: the hero's light steadies and warms.
+  j3_lamp: [{ kind: 'lanternWarm' }],
   j3_trail: [{ kind: 'thunder' }],
-  j3_knock: [{ kind: 'knock' }, { kind: 'flicker', ms: 1600 }], // the knock comes back from every side
+  // B10 "The Answering Wood": the knock comes back from every side, then silence, late steps and
+  // the trail lamps flickering out ahead (src/core/forest.ts, run by JourneyEvents).
+  j3_knock: [{ kind: 'knock' }, { kind: 'forest' }],
   j4_note: [{ kind: 'flicker', ms: 700 }],
   j4_photo: [{ kind: 'sting' }],
+  // B10 Section 4: a far bell as the hero comes into Dunmere; later one bark, cut off, breaks the silence.
+  j4_enter: [
+    { kind: 'bell' },
+    { kind: 'after', afterMs: 5000, fx: [{ kind: 'silence', ms: 2600, to: 0.15 }] },
+    { kind: 'after', afterMs: 6900, fx: [{ kind: 'cue', name: 'bark' }] },
+  ],
+  // B10 / B14: the woman in the window hums the Lamp Song with the last note wrong.
+  j4_hum: [{ kind: 'cue', name: 'falseHum' }],
   // Slice 6 (story.md B10 sections 4 to 6).
-  j4_seen: [{ kind: 'flicker', ms: 500 }], // B10: the lit window the figure stood in flickers once
-  j5_gap: [{ kind: 'sting' }], // B10: sting, a plank creaks
-  j5_planks: [{ kind: 'flicker', ms: 600 }], // B10: the lamp on the bridge flickers
+  j4_seen: [{ kind: 'flicker', ms: 500, id: 'watcher_0' }], // B10: the lit window the figure stood in flickers once
+  j5_gap: [{ kind: 'sting' }, { kind: 'cue', name: 'creak' }], // B10: sting, a plank creaks
+  j5_planks: [{ kind: 'flicker', ms: 900, id: 'bridge' }], // B10: the lamp on the bridge flickers
   j5_bridge: [
-    { kind: 'flicker', ms: 500 },
+    { kind: 'lightOn', id: 'bridge' }, // B10: the bridge lamps come on; the river goes still (Journey.tsx)
     { kind: 'say', text: 'The river goes still.', afterMs: 1200 }, // B10 (caption DRAFT)
     { kind: 'say', text: 'Paper boats drift against the current. On their prows: D. PELL, S. VARLEY, I. HALLAM.', afterMs: 4600 }, // B10 (DRAFT wording)
   ],
@@ -440,9 +567,22 @@ export const REACTIONS: Record<string, Fx[]> = {
   j6_post: [{ kind: 'fogPulse', ms: 6000 }], // B10: the fog tightens
   j6_rest: [{ kind: 'flicker', ms: 500 }],
   j6_hush: [{ kind: 'flicker', ms: 400 }], // B10: the silhouette vanishes, the lantern relights (Hill.tsx)
-  j6_view: [{ kind: 'flicker', ms: 1200 }], // B10: the valley glows, then flickers
+  // B10: the valley glows, then flickers. The fog parts at the overlook (Journey.tsx Weather).
+  j6_view: [
+    { kind: 'flare', id: 'festival', ms: 1600 },
+    { kind: 'after', afterMs: 1600, fx: [{ kind: 'flicker', ms: 2600, id: 'festival' }] },
+  ],
   j7_gate: [{ kind: 'sting' }],
-  j7_lamp: [{ kind: 'flicker', ms: 1200 }, { kind: 'bell' }], // far below, a bell tolls once
+  // Far below, a bell tolls once; the festival lights die house by house (JourneyEvents), and the
+  // street lamp past the gate with them.
+  j7_lamp: [
+    { kind: 'flicker', ms: 1200, id: 'j7_lamp' },
+    { kind: 'bell' },
+    { kind: 'after', afterMs: 3800, fx: [{ kind: 'flicker', ms: 900, id: 'final_street' }] },
+    { kind: 'after', afterMs: 4700, fx: [{ kind: 'lightOut', id: 'final_street' }] },
+  ],
+  // B10: "the gate closes behind them without a hand on it."
+  j7_through: [{ kind: 'cue', name: 'creak' }, { kind: 'after', afterMs: 1100, fx: [{ kind: 'cue', name: 'latch' }] }],
   task4_done: [{ kind: 'sting' }, { kind: 'thunder' }, { kind: 'arrive', afterMs: 3000 }],
   task5_done: [
     { kind: 'openDoor' },
@@ -451,7 +591,13 @@ export const REACTIONS: Record<string, Fx[]> = {
     { kind: 'enterHouse', afterMs: 2800 },
   ],
   // The house. DRAFT: reactions are the implementation's choice from the existing effects.
-  searched_house: [{ kind: 'lightOut', id: 'house_lamp' }, { kind: 'shadow' }],
+  // B9 Stage 5 (sound and light): the lamp dies, the page scrapes across stone, a single bell far off.
+  searched_house: [
+    { kind: 'lightOut', id: 'house_lamp' },
+    { kind: 'shadow' },
+    { kind: 'after', afterMs: 900, fx: [{ kind: 'cue', name: 'pageScrape' }] },
+    { kind: 'after', afterMs: 2800, fx: [{ kind: 'bell' }] },
+  ],
   // Owner-approved change: the old `end` (the "To be continued" card) is replaced by the
   // Stage 6 opening. The torn page opens in the reader when it is picked up (clue_pick).
   // The end card now follows task7_done, so the old ending can never run here.
@@ -467,33 +613,47 @@ export const REACTIONS: Record<string, Fx[]> = {
     { kind: 'say', text: 'It heard you. Hush.', afterMs: 3600 }, // B14
     { kind: 'setFlag', flag: 'n_phone', afterMs: 3600 },
   ],
-  n_phone: [{ kind: 'phoneStop' }, { kind: 'flicker', ms: 600 }],
-  n_out: [{ kind: 'thunder' }, { kind: 'exitHouse', afterMs: 1200 }],
+  // B12: dead line, flicker, sting (soft). The dead-line hiss is slice 10.
+  n_phone: [{ kind: 'phoneStop' }, { kind: 'sound', name: 'hiss' }, { kind: 'flicker', ms: 600 }, { kind: 'sting' }],
+  // B12: the house door slams behind the hero (slice 10: once the hero is outside). Thunder.
+  n_out: [{ kind: 'thunder' }, { kind: 'exitHouse', afterMs: 1200 }, { kind: 'after', afterMs: 2700, fx: [{ kind: 'sound', name: 'slam' }] }],
   n_win_a: [{ kind: 'flicker', ms: 500 }],
-  n_win_c: [{ kind: 'flicker', ms: 500 }],
+  // B12 Stage 6 sound: the tune hummed once from window C (true version, quiet).
+  n_win_c: [{ kind: 'flicker', ms: 500 }, { kind: 'after', afterMs: 900, fx: [{ kind: 'sound', name: 'humTrue' }] }],
   n_windows: [
     { kind: 'bell' },
-    // The street lamps die from the south (B12).
-    { kind: 'lightOut', id: 'post_1' },
-    { kind: 'lightOut', id: 'post_2' },
-    { kind: 'lightOut', id: 'post_3' },
+    // The street lamps die from the south, one by one, each with a faint exhale (B12).
+    { kind: 'lampOut', id: 'post_1', afterMs: 1500 },
+    { kind: 'lampOut', id: 'post_2', afterMs: 3300 },
+    { kind: 'lampOut', id: 'post_3', afterMs: 5100 },
     { kind: 'spawnWalker' },
     // B12 Stage 6: the seated silhouettes in the dark windows appear one by one during the night.
     ...NIGHT_SITTER_MS.map((afterMs): Fx => ({ kind: 'after', afterMs, fx: [{ kind: 'nightSitter' }] })),
   ],
-  n_lamp_a_out: [{ kind: 'snuff' }, { kind: 'lightOut', id: 'lit_house_a' }],
+  // B12: the snuffer scrapes, then the small exhale as lamp A dies.
+  n_lamp_a_out: [
+    { kind: 'sound', name: 'scrape' },
+    { kind: 'lightOut', id: 'lit_house_a' },
+    { kind: 'after', afterMs: 450, fx: [{ kind: 'snuff' }] },
+  ],
   n_survive: [
     { kind: 'thunder' },
     { kind: 'flicker', ms: 1200 },
     { kind: 'windowFlash', ms: 1500 }, // B12: every dark window lights to show a seated Quiet One, then goes dark
+    { kind: 'sound', name: 'wellWake' }, // B12: the bell woke the well; it hums louder
     { kind: 'say', text: 'Across the square, a bolt draws back.', afterMs: 1500 }, // DRAFT (B12: the green door's bolt)
+    { kind: 'after', afterMs: 1500, fx: [{ kind: 'sound', name: 'bolt' }] },
   ],
-  // Stage 7 starts here: the green door has opened (B12 transition).
-  task7_done: [{ kind: 'sting' }, { kind: 'say', text: 'The green door stands open.', afterMs: 4200 }], // DRAFT
+  // Stage 7 starts here: the green door swings open and light spills out (B12 transition).
+  task7_done: [
+    { kind: 'sting' },
+    { kind: 'after', afterMs: 3000, fx: [{ kind: 'openDoor', id: 'lit_house_c' }] },
+    { kind: 'say', text: 'The green door stands open.', afterMs: 4200 }, // DRAFT
+  ],
 
   // ---- Stage 7, The Investigation (story.md B12)
   s_register: [{ kind: 'bell' }],
-  s_slate: [{ kind: 'flicker', ms: 500 }],
+  s_slate: [{ kind: 'flicker', ms: 500 }, { kind: 'sound', name: 'scratch' }], // B12: a slate being scratched
   s_desk: [{ kind: 'flicker', ms: 500 }],
   r_ledger: [{ kind: 'sting' }, { kind: 'flicker', ms: 900 }], // the window glass cracks across
   r_box: [{ kind: 'flicker', ms: 600 }],
@@ -505,7 +665,13 @@ export const REACTIONS: Record<string, Fx[]> = {
   i_school: [{ kind: 'bell' }, { kind: 'sitters', add: 2 }],
   i_reeve: [{ kind: 'bell' }, { kind: 'sitters', add: 2 }],
   i_hallam: [{ kind: 'bell' }, { kind: 'sitters', add: 2 }],
-  i_stone: [{ kind: 'thunder' }, { kind: 'sting' }, { kind: 'say', text: 'The stone grinds aside. A stair goes down. Far below, a child is counting.', afterMs: 600 }], // B12
+  i_stone: [
+    { kind: 'thunder' },
+    { kind: 'sting' },
+    { kind: 'sound', name: 'grind' },
+    { kind: 'say', text: 'The stone grinds aside. A stair goes down. Far below, a child is counting.', afterMs: 600 }, // B12
+    { kind: 'after', afterMs: 1800, fx: [{ kind: 'sound', name: 'count' }] }, // B12: far below, a child counting
+  ],
   // Stage 8 follows (slice 4): the end card moved on to task9_done.
   task8_done: [{ kind: 'flicker', ms: 800 }],
 
@@ -517,12 +683,16 @@ export const REACTIONS: Record<string, Fx[]> = {
   u_cellar: [{ kind: 'bell' }], // the lit jars flare; the door to the next room opens
   u_memory: [{ kind: 'phoneStop' }, { kind: 'thunder' }, { kind: 'say', text: 'Behind the wardrobe, the room is only brick.' }], // B12: the replica dissolves
   u_gallery: [{ kind: 'flicker', ms: 900 }, { kind: 'say', text: 'Behind you, the Quiet Ones turn back to the wall together.' }], // B12
-  u_count: [{ kind: 'say', text: '"...forty-one. Forty-two..."' }], // B12: the counting is close
-  u_bells: [{ kind: 'bell' }, { kind: 'thunder' }, { kind: 'say', text: 'The sluice door unseals. Water rushes.' }], // B12
+  u_count: [{ kind: 'sound', name: 'count' }, { kind: 'say', text: '"...forty-one. Forty-two..."' }], // B12: the counting is close
+  u_bells: [{ kind: 'bell' }, { kind: 'thunder' }, { kind: 'sound', name: 'water' }, { kind: 'say', text: 'The sluice door unseals. Water rushes.' }], // B12
   u_lid: [{ kind: 'flicker', ms: 500 }],
   u_shoe: [{ kind: 'say', text: 'The counting stops.' }], // B12
   u_truth: [{ kind: 'sting' }],
-  u_door: [{ kind: 'thunder' }, { kind: 'say', text: 'The iron door opens. Beyond it, rain falls in a column.' }], // B12
+  u_door: [
+    { kind: 'thunder' },
+    { kind: 'lightOut', id: 'way_jars' }, // B12: the last jars go out, only the hero's lamp remains (Way.tsx)
+    { kind: 'say', text: 'The iron door opens. Beyond it, rain falls in a column.' }, // B12
+  ],
   // Stage 9 follows (slice 5): the hero steps into the well chamber (B12 transition).
   task9_done: [{ kind: 'enterScene', scene: 'hollow', afterMs: 4500 }],
 
@@ -542,12 +712,20 @@ export const REACTIONS: Record<string, Fx[]> = {
   ending_truth: [
     { kind: 'say', text: '"No one came for you, Tam. They chose the oil."' },
     { kind: 'say', text: '"I\u2019m sorry it took so long. You can stop calling."', afterMs: 3400 },
-    { kind: 'after', afterMs: 6800, fx: [{ kind: 'lightOut', id: 'chorus' }, { kind: 'say', text: 'The voices fall silent, in the order they were taken.' }] }, // DRAFT (B13 narration)
+    { kind: 'after', afterMs: 6800, fx: [{ kind: 'say', text: 'The voices fall silent, in the order they were taken.' }] }, // DRAFT (B13 narration)
     { kind: 'after', afterMs: 10200, fx: [{ kind: 'tam' }, { kind: 'say', text: '"...Is that all?"' }] },
     { kind: 'say', text: '"I thought it would be longer."', afterMs: 13600 },
     { kind: 'say', text: '"Thank you."', afterMs: 17000 },
     { kind: 'after', afterMs: 20400, fx: [{ kind: 'lightOut', id: 'oriel_lamp' }, { kind: 'snuff' }, { kind: 'say', text: 'Oriel closes her eyes. "Is that all it ever was?"' }] }, // B13 ("Oriel closes her eyes" as caption: DRAFT)
-    { kind: 'after', afterMs: 23800, fx: [{ kind: 'bell' }] },
+    // Slice 10 (B13): what the Answer held is released. Ines wakes, and Dorrit if she was saved:
+    // their jars flare and burn steady (visual only; B13 gives no words for it).
+    { kind: 'after', afterMs: 23800, fx: [{ kind: 'mark', id: 'wake' }] },
+    // B13: Silas's name and voice come back for one breath (B15 line, verbatim).
+    { kind: 'after', afterMs: 25800, fx: [{ kind: 'voice' }, { kind: 'say', text: SILAS_LINE }] },
+    // B13: the Quiet Ones lie down. Marta hears her name, sets down the snuffer and lies down.
+    { kind: 'after', afterMs: 28800, fx: [{ kind: 'lightOut', id: 'chorus' }, { kind: 'mark', id: 'marta_rest' }] },
+    // B13: the lid closes of itself; dawn, the rain stops (the column of rain ends).
+    { kind: 'after', afterMs: 31600, fx: [{ kind: 'mark', id: 'dawn' }, { kind: 'bell' }] },
     { kind: 'setFlag', flag: 'f_choice' },
   ],
   // Ending B, the Keeper (B13). The old lie: an answer in the old sense.
@@ -555,6 +733,9 @@ export const REACTIONS: Record<string, Fx[]> = {
     { kind: 'say', text: '"I\u2019m here."' },
     { kind: 'after', afterMs: 3400, fx: [{ kind: 'voice' }, { kind: 'say', text: 'The Chorus quiets.' }] }, // B13
     { kind: 'after', afterMs: 6800, fx: [{ kind: 'say', text: 'Oriel smiles, and is still.' }] }, // DRAFT (B13: "Oriel smiles and dies")
+    // Slice 10 (B13): the claimed lamps burn on (the hero's voice pays now), and Marta, held by
+    // that voice, walks to the front of the ring at the pit. Visual only.
+    { kind: 'after', afterMs: 7600, fx: [{ kind: 'mark', id: 'keep' }, { kind: 'mark', id: 'marta_front' }] },
     { kind: 'after', afterMs: 10200, fx: [{ kind: 'bell' }] },
     { kind: 'setFlag', flag: 'f_choice' },
   ],
@@ -563,7 +744,8 @@ export const REACTIONS: Record<string, Fx[]> = {
     { kind: 'say', text: 'You turn away, and answer no one.' }, // DRAFT
     { kind: 'after', afterMs: 3400, fx: [{ kind: 'say', text: 'Behind you, Oriel\u2019s voice fails.' }] }, // DRAFT (B13)
     { kind: 'after', afterMs: 6800, fx: [{ kind: 'lightOut', id: 'jar_ines' }, { kind: 'snuff' }, { kind: 'say', text: 'The lamps go out one by one.' }] }, // B13
-    { kind: 'after', afterMs: 8300, fx: [{ kind: 'lightOut', id: 'jar_dorrit' }, { kind: 'snuff' }] },
+    // Dorrit's jar is only there if she was saved: no snuff for a jar that does not exist (slice 10).
+    { kind: 'after', afterMs: 8300, fx: [{ kind: 'ifFlag', flag: 'dorrit_saved', fx: [{ kind: 'lightOut', id: 'jar_dorrit' }, { kind: 'snuff' }] }] },
     { kind: 'after', afterMs: 9800, fx: [{ kind: 'lightOut', id: 'oriel_lamp' }, { kind: 'snuff' }] },
     { kind: 'after', afterMs: 11400, fx: [{ kind: 'tam' }, { kind: 'say', text: TAM_ASKS }] }, // B13: very faintly, a child asks
     { kind: 'setFlag', flag: 'f_choice' },
@@ -604,13 +786,34 @@ export function checkTune(seq: readonly string[]): boolean {
 export const BELLS_WRONG: Fx[] = [
   { kind: 'flicker', ms: 6000 },
   { kind: 'say', text: 'The jars go out. Behind you, in the corridor, something shifts.' }, // DRAFT
+  { kind: 'after', afterMs: 900, fx: [{ kind: 'sound', name: 'shift' }] }, // B12 8.4: the Quiet Ones heard shifting (slice 10)
 ]
 
-/** Shown when the hearth stone is turned in the wrong order (B12). */
+/** Shown when the hearth stone is turned in the wrong order (B12: the stone shudders and the lamp dies for 6 s). */
 export const STONE_WRONG: Fx[] = [
-  { kind: 'flicker', ms: 2500 },
+  { kind: 'sound', name: 'grind' },
+  { kind: 'lanternDie', ms: 6000 },
   { kind: 'say', text: 'The stone shudders, and stops.' }, // DRAFT
 ]
+
+/**
+ * Stage 8.2 (B12): mother's voice (false) calls the false name from the corridor while the hero
+ * is in the memory room. Being called costs nothing; only answering the telephone does (B14).
+ * B14 table: the Lamp Song is heard here, false (slice 10).
+ */
+export const MEMORY_CALL: Fx[] = [
+  { kind: 'voice' },
+  { kind: 'say', text: `"${SMEAR}. Come to bed, come to bed."` }, // DRAFT arrangement of B12's line with the smear
+  { kind: 'after', afterMs: 4200, fx: [{ kind: 'sound', name: 'humFalse' }] },
+]
+
+/** Stage 8.4 (B12): from behind the sluice door, a woman's voice hums the tune, wrong. Repeats while the hero is there. */
+export const BELL_HUM: Fx[] = [
+  { kind: 'sound', name: 'humFalse' },
+  { kind: 'say', text: 'Behind the door, a woman hums the tune. The last note is wrong.' }, // DRAFT (B12 8.4 as a caption)
+]
+/** Seconds between the hums at the sluice door. DRAFT. */
+export const BELL_HUM_EVERY_S = 18
 
 /** The hearth puzzle (B12): three names, in the order Oriel claimed them (Dorrit's register). */
 export const STONE = {
@@ -784,6 +987,8 @@ export const INTERACTABLES: InteractDef[] = [
     id: 'key_spot',
     scene: 'village',
     label: 'Pick up the rusty key', // DRAFT
+    // B11 proposed text, word for word: the pickup shows it instead of "Rusty key added".
+    text: "A rusty key on a string. The tag reads: KEEPER'S HOUSE. The string is wet.",
     setFlag: 'has_key',
     give: 'key',
     hiddenWhen: 'has_key',
@@ -875,7 +1080,7 @@ export const INTERACTABLES: InteractDef[] = [
     scene: 'village',
     label: 'Ring the well bell',
     text: 'The bell rings out over the square.', // DRAFT
-    fx: [{ kind: 'bell' }, { kind: 'decoy', x: 0, z: 1 }],
+    fx: [{ kind: 'bell' }, { kind: 'decoy', x: 0, z: 1 }, { kind: 'sound', name: 'wellWake' }], // B12: the bell wakes the well
     shownWhen: 'n_windows',
     hiddenWhen: 'n_survive',
   },
@@ -1200,7 +1405,7 @@ export const INTERACTABLES: InteractDef[] = [
     id: 'j1_prints',
     scene: 'journey',
     label: 'Look at the small footprints',
-    text: 'Small. Bare. They start at the lamp I lit, go to the door, come back to the lamp, and stop.', // B10
+    text: 'Small. Bare. They start at the lamp I lit, go to the door, come back to the lamp, and stop. The rain has not touched them.', // B10, word for word
     setFlag: 'j1_prints',
     hiddenWhen: 'j1_prints',
   },
@@ -1441,6 +1646,11 @@ export const ZONES: Zone[] = [
   }),
   // The bend in the forest road where the small prints lead (B10 Section 3).
   { flag: 'j3_trail', scene: 'journey', x: 92, z: -378, r: 6 },
+  // Journey slice 10. Coming into Dunmere's street (B10 Section 4: a far bell, one bark cut off).
+  { flag: 'j4_enter', scene: 'journey', x: 192, z: -516, r: 6 },
+  // Past the gate of Hollowdene once the gate lamp is lit: the gate closes behind (B10 Section 7).
+  // It waits for j7_lamp, so the gate can never shut the hero away from the lamp.
+  { flag: 'j7_through', scene: 'journey', ...roadside('final_street', -1015, 1, -3.8), r: 5, requires: ['j7_lamp'] },
   // Stage 8, the Keeper's Way.
   { flag: 'u_descend', scene: 'way', x: 0, z: 19.5, r: 1.5 },
   { flag: 'u_gallery', scene: 'way', x: 0, z: -31.5, r: 1.2 },
@@ -1464,11 +1674,13 @@ export interface Prop {
   interact?: string
   /** A dynamic blocker (N4): solid only until this flag is set (a door that opens). */
   until?: string
+  /** The opposite (journey slice 10): solid only once this flag is set (a gate that closes behind). */
+  after?: string
 }
 
 /** The props that block movement right now: solid, and not a blocker whose flag is set. */
 export function blockingProps(world: World, flags: Readonly<Record<string, true>>): Prop[] {
-  return world.props.filter((p) => p.solid && !(p.until && flags[p.until]))
+  return world.props.filter((p) => p.solid && !(p.until && flags[p.until]) && !(p.after && !flags[p.after]))
 }
 
 export interface World {
@@ -1630,6 +1842,8 @@ export const WORLD: Record<SceneId, World> = {
       })),
       // Section 5 (N4): the missing planks in the middle of Aske Bridge, until they are laid.
       { id: 'j5_deck_gap', x: GAP.x, z: -650, w: GAP.w, d: 4, h: 0.2, color: '#05070a', solid: true, until: 'j5_bridge' },
+      // Section 7 (journey slice 10): the gate of Hollowdene, shut behind the hero (drawn by JourneyProps).
+      { id: 'j7_gate_shut', ...GATE_AT, w: 8.4, d: 0.4, h: 2.0, color: '#2a2420', solid: true, after: 'j7_through' },
     ],
   },
 }

@@ -1,7 +1,37 @@
+import { useEffect, useRef, useState } from 'react'
 import { INTERACTABLES } from '../core/content'
-import { EPILOGUES } from '../core/dialogue'
+import { EPILOGUES, splitSmear } from '../core/dialogue'
+import { SETTING_RANGES } from '../core/save'
 import { useGame } from '../state/store'
+import { useSettings } from '../state/settings'
+import { useSystem } from '../state/system'
+import { ControlsList } from './Controls'
+import { useFocusTrap } from './focus'
 import { Paper } from './Paper'
+
+/** Capture the mouse for the camera again. Must be called from the player's click. */
+function requestGameLock() {
+  const canvas = document.querySelector<HTMLCanvasElement>('.game-canvas canvas')
+  if (!canvas) return
+  try {
+    const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined
+    r?.catch?.(() => {})
+  } catch {
+    /* the camera hint asks the player to click the scene */
+  }
+}
+
+/** Esc goes back one step in a menu (not out of the pause menu: resuming needs a click). */
+function useEscapeBack(active: boolean, back: () => void) {
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') back()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active, back])
+}
 
 export function ContentWarning() {
   const accept = useGame((s) => s.acceptWarning)
@@ -17,21 +47,103 @@ export function ContentWarning() {
   )
 }
 
-/** Sound and motion switches, kept between visits. */
-function SettingsRow() {
+/** An on/off switch row in the settings. */
+function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange: () => void }) {
+  return (
+    <div className="set-row">
+      <span className="blood set-label">{label}</span>
+      <button className="btn small-btn" onClick={onChange} aria-pressed={on} aria-label={label}>
+        {on ? 'on' : 'off'}
+      </button>
+    </div>
+  )
+}
+
+/** A slider row in the settings. `show` formats the value for the eye and for screen readers. */
+function Slider(props: {
+  id: string
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  show: (v: number) => string
+  onChange: (v: number) => void
+}) {
+  const { id, label, value, min, max, step, show, onChange } = props
+  return (
+    <div className="set-row">
+      <label className="blood set-label" htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className="set-range"
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-valuetext={show(value)}
+        onChange={(e) => onChange(Number(e.currentTarget.value))}
+      />
+      <output className="blood set-value" htmlFor={id}>{show(value)}</output>
+    </div>
+  )
+}
+
+const pct = (v: number) => `${Math.round(v * 100)}%`
+
+/**
+ * Settings (requirement 12.3), kept between visits. Reached from the start screen and the
+ * pause menu. "Flicker and motion" covers both reduce-motion and reduce-flicker: the scenes
+ * read one switch for light flicker, drips, bob and shake.
+ */
+function SettingsPanel({ onBack }: { onBack: () => void }) {
   const muted = useGame((s) => s.muted)
   const toggleMute = useGame((s) => s.toggleMute)
   const reduce = useGame((s) => s.reduceMotion)
   const toggleMotion = useGame((s) => s.toggleReduceMotion)
+  const st = useSettings()
+  const R = SETTING_RANGES
   return (
-    <>
-      <button className="btn small-btn" onClick={toggleMute} aria-pressed={!muted}>
-        Sound: {muted ? 'off' : 'on'}
-      </button>
-      <button className="btn small-btn" onClick={toggleMotion} aria-pressed={!reduce}>
-        Flicker and motion: {reduce ? 'off' : 'on'}
-      </button>
-    </>
+    <div className="settings">
+      <h2 className="blood title small-title">Settings</h2>
+      <Toggle label="Sound" on={!muted} onChange={toggleMute} />
+      <Slider id="set-volume" label="Volume" value={st.volume} min={R.volume.min} max={R.volume.max} step={0.05} show={pct} onChange={st.setVolume} />
+      <Toggle label="Subtitles" on={st.subtitles} onChange={() => st.setSubtitles(!st.subtitles)} />
+      <Slider
+        id="set-sens"
+        label="Mouse sensitivity"
+        value={st.sensitivity}
+        min={R.sensitivity.min}
+        max={R.sensitivity.max}
+        step={0.1}
+        show={(v) => `x${v.toFixed(1)}`}
+        onChange={st.setSensitivity}
+      />
+      <Toggle label="Invert camera up/down" on={st.invertY} onChange={() => st.setInvertY(!st.invertY)} />
+      <Toggle label="Flicker and motion" on={!reduce} onChange={toggleMotion} />
+      <Slider id="set-scale" label="Text size" value={st.uiScale} min={R.uiScale.min} max={R.uiScale.max} step={0.05} show={pct} onChange={st.setUiScale} />
+      <div className="set-row" role="radiogroup" aria-label="Quality">
+        <span className="blood set-label">Quality</span>
+        <span className="set-choices">
+          {(['low', 'high'] as const).map((q) => (
+            <button
+              key={q}
+              className={`btn small-btn ${st.quality === q ? 'danger' : ''}`}
+              role="radio"
+              aria-checked={st.quality === q}
+              onClick={() => st.setQuality(q)}
+            >
+              {q === 'low' ? 'Low' : 'High'}
+            </button>
+          ))}
+        </span>
+      </div>
+      <p className="blood small-note">Low quality draws fewer pixels. Edge smoothing changes the next time the game view opens.</p>
+      <div className="row">
+        <button className="btn" onClick={onBack}>Back <kbd>Esc</kbd></button>
+      </div>
+    </div>
   )
 }
 
@@ -41,8 +153,37 @@ export function StartScreen() {
   const hasSave = useGame((s) => s.hasSave)
   const hero = useGame((s) => s.hero)
   const setHero = useGame((s) => s.setHero)
+  const [view, setView] = useState<'main' | 'settings' | 'confirm'>('main')
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref, view)
+  useEscapeBack(view !== 'main', () => setView('main'))
+
+  if (view === 'settings') {
+    return (
+      <div className="screen dark" ref={ref}>
+        <Paper seed={19} className="sheet narrow" label="Settings">
+          <SettingsPanel onBack={() => setView('main')} />
+        </Paper>
+      </div>
+    )
+  }
+  if (view === 'confirm') {
+    // Requirement 11.6: a new game erases the saved one, so ask first.
+    return (
+      <div className="screen dark" ref={ref}>
+        <Paper seed={29} className="sheet narrow" label="Start a new game">
+          <h2 className="blood title small-title">Start a new game?</h2>
+          <p className="blood">This erases your saved progress.</p>
+          <div className="row">
+            <button className="btn" onClick={() => setView('main')} autoFocus>Keep my save</button>
+            <button className="btn danger" onClick={begin}>Erase and begin</button>
+          </div>
+        </Paper>
+      </div>
+    )
+  }
   return (
-    <div className="screen dark">
+    <div className="screen dark" ref={ref}>
       <Paper seed={9} className="sheet narrow" label="Start">
         <h1 className="blood title big">Kiroween Village</h1>
         <div className="row hero-pick" role="radiogroup" aria-label="Choose your character">
@@ -58,26 +199,14 @@ export function StartScreen() {
             </button>
           ))}
         </div>
-        <ul className="keys blood">
-          <li><kbd>W A S D</kbd> move</li>
-          <li><kbd>Mouse</kbd> camera</li>
-          <li><kbd>Shift</kbd> run</li>
-          <li><kbd>C</kbd> creep (hold)</li>
-          <li><kbd>Q</kbd> hood the lamp (hold)</li>
-          <li><kbd>R</kbd> strike a match (hold)</li>
-          <li><kbd>E</kbd> interact</li>
-          <li><kbd>Tab</kbd> belongings</li>
-          <li><kbd>M</kbd> map</li>
-          <li><kbd>J</kbd> objectives</li>
-          <li><kbd>Esc</kbd> pause</li>
-        </ul>
+        <ControlsList />
         <div className="row">
-          <SettingsRow />
+          <button className="btn small-btn" onClick={() => setView('settings')}>Settings</button>
         </div>
         {hasSave ? (
           <div className="row">
             <button className="btn danger" onClick={resume} autoFocus>Continue</button>
-            <button className="btn" onClick={begin}>New game</button>
+            <button className="btn" onClick={() => setView('confirm')}>New game</button>
           </div>
         ) : (
           <button className="btn" onClick={begin} autoFocus>Begin</button>
@@ -88,18 +217,107 @@ export function StartScreen() {
   )
 }
 
-/** Shown while the mouse is not captured (start, after Esc). */
+/** Shown while the mouse is not captured but the game is not paused (a lock the browser refused). */
 export function PausePrompt() {
   const phase = useGame((s) => s.phase)
   const locked = useGame((s) => s.locked)
   const modal = useGame((s) => s.modal)
   const fade = useGame((s) => s.fade)
-  if (phase !== 'playing' || locked || modal !== 'none' || fade) return null
+  const paused = useGame((s) => s.paused)
+  if (phase !== 'playing' || locked || modal !== 'none' || fade || paused) return null
   // Small and out of the way: the hero can still walk while the mouse is free.
   return (
     <div className="cam-hint blood">
       <span>Click the scene to turn the camera with the mouse</span>
-      <SettingsRow />
+      <span><kbd>Esc</kbd> pause</span>
+    </div>
+  )
+}
+
+/** The pause menu (requirements 2.7, 11.2): Resume, Settings, Controls, Quit to title. */
+export function PauseMenu() {
+  const paused = useGame((s) => s.paused)
+  const phase = useGame((s) => s.phase)
+  const fault = useSystem((s) => s.fault)
+  if (!paused || phase !== 'playing' || fault) return null
+  return <PauseSheet />
+}
+
+function PauseSheet() {
+  const resume = useGame((s) => s.resume)
+  const quit = useGame((s) => s.quitToTitle)
+  const [view, setView] = useState<'menu' | 'settings' | 'controls'>('menu')
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref, view)
+  useEscapeBack(view !== 'menu', () => setView('menu'))
+  const onResume = () => {
+    resume()
+    // A panel that was open when the game paused (tab hidden) keeps the mouse free.
+    if (useGame.getState().modal === 'none') requestGameLock()
+  }
+  return (
+    <div className="screen dim pause" ref={ref} role="dialog" aria-modal="true" aria-label="Paused">
+      <Paper seed={61} className="sheet narrow">
+        {view === 'settings' ? (
+          <SettingsPanel onBack={() => setView('menu')} />
+        ) : view === 'controls' ? (
+          <>
+            <h2 className="blood title small-title">Controls</h2>
+            <ControlsList />
+            <div className="row">
+              <button className="btn" onClick={() => setView('menu')}>Back <kbd>Esc</kbd></button>
+            </div>
+          </>
+        ) : (
+          <>
+            <h1 className="blood title">Paused</h1>
+            <div className="talk-col">
+              <button className="btn danger" onClick={onResume} autoFocus>Resume</button>
+              <button className="btn" onClick={() => setView('settings')}>Settings</button>
+              <button className="btn" onClick={() => setView('controls')}>Controls</button>
+              <button className="btn" onClick={quit}>Quit to title</button>
+            </div>
+            <p className="blood small-note">Your progress is saved. Quit keeps it for Continue.</p>
+          </>
+        )}
+      </Paper>
+    </div>
+  )
+}
+
+/** No WebGL2, a lost WebGL context, or a crash (requirements 3.1, 3.3, 3.8). */
+export function FaultScreen() {
+  const fault = useSystem((s) => s.fault)
+  const phase = useGame((s) => s.phase)
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref, `${fault?.kind}-${phase}`)
+  // The loading screen draws nothing in WebGL, so it plays out before the unsupported notice.
+  if (!fault || (fault.kind === 'noWebGL2' && phase === 'loading')) return null
+  const reload = () => location.reload()
+  return (
+    <div className="screen dark fault" ref={ref} role="alertdialog" aria-modal="true" aria-labelledby="fault-title">
+      <Paper seed={47} className="sheet narrow">
+        {fault.kind === 'noWebGL2' ? (
+          <>
+            <h1 id="fault-title" className="blood title">This browser cannot draw the game</h1>
+            <p className="blood">The game needs WebGL2, and this browser or its graphics driver does not offer it.</p>
+            <p className="blood">Try a current Chrome, Edge or Firefox on a desktop computer, with hardware acceleration turned on in the browser settings.</p>
+            <button className="btn" onClick={reload}>Try again</button>
+          </>
+        ) : fault.kind === 'contextLost' ? (
+          <>
+            <h1 id="fault-title" className="blood title">The picture was lost</h1>
+            <p className="blood">The graphics card stopped drawing the game (the WebGL context was lost). Your progress has been saved.</p>
+            <button className="btn" onClick={reload}>Reload</button>
+          </>
+        ) : (
+          <>
+            <h1 id="fault-title" className="blood title">Something went wrong</h1>
+            <p className="blood">An error stopped {fault.area}. Your progress is saved every few seconds.</p>
+            <button className="btn" onClick={reload}>Try again</button>
+          </>
+        )}
+      </Paper>
     </div>
   )
 }
@@ -151,12 +369,34 @@ export function Prompt() {
   )
 }
 
+/**
+ * A line of words where the false name, if any, is a blood smear and never text (story.md B14,
+ * slice 10). Screen readers hear a description of the mark, not the block characters.
+ */
+export function SmearText({ text }: { text: string }) {
+  const parts = splitSmear(text)
+  if (parts.length === 1 && parts[0] !== null) return <>{parts[0]}</>
+  return (
+    <>
+      {parts.map((part, i) =>
+        part === null ? (
+          <span key={i} className="smear" role="img" aria-label="a name you do not know" /> // DRAFT label
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
+  )
+}
+
 export function Caption() {
   const caption = useGame((s) => s.caption)
-  if (!caption) return null
+  // Requirement 10.8: captions can be turned off in the settings (on by default).
+  const subtitles = useSettings((s) => s.subtitles)
+  if (!caption || !subtitles) return null
   return (
     <div className="caption blood" key={caption.id} role="status">
-      {caption.text}
+      <SmearText text={caption.text} />
     </div>
   )
 }

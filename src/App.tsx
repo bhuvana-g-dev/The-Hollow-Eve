@@ -1,10 +1,13 @@
 import { GameCanvas } from './scene/GameCanvas'
-import { useGame } from './state/store'
+import { useGame, type Modal, type Phase } from './state/store'
+import type { SceneId } from './core/content'
 import { GhostCursor } from './hud/GhostCursor'
 import { LoadingScreen } from './hud/LoadingScreen'
 import { TitleCard } from './hud/TitleCard'
 import { BellsModal, ChoiceModal, ComboModal, DocModal, InventoryModal, LetterModal, MapModal, TalkModal } from './hud/Panels'
-import { Caption, ContentWarning, EndCard, Fade, PausePrompt, Prompt, StartScreen } from './hud/Screens'
+import { Caption, ContentWarning, EndCard, Fade, FaultScreen, PauseMenu, PausePrompt, Prompt, StartScreen } from './hud/Screens'
+import { ErrorBoundary } from './hud/ErrorBoundary'
+import { useSystem } from './state/system'
 import { TaskPanel } from './hud/TaskPanel'
 import { HushMeter, LanternHint } from './hud/Hush'
 import { JourneyMapModal, MiniMap } from './hud/LiveMap'
@@ -28,13 +31,39 @@ export default function App() {
   const phase = useGame((s) => s.phase)
   const modal = useGame((s) => s.modal)
   const scene = useGame((s) => s.scene)
-  const playing = phase === 'playing' || phase === 'ended'
+  const reduceMotion = useGame((s) => s.reduceMotion)
+  // Without WebGL2 nothing after the loading screen can draw: only the notice is shown (req 3.1).
+  const webgl2 = useSystem((s) => s.webgl2)
+  const playing = (phase === 'playing' || phase === 'ended') && webgl2
   return (
     <>
       <SvgDefs />
-      {playing && <GameCanvas />}
+      <ErrorBoundary area="the game">
+        {playing && (
+          <ErrorBoundary area="the 3D scene">
+            <GameCanvas />
+          </ErrorBoundary>
+        )}
+        <GameScreens phase={phase} modal={modal} scene={scene} reduceMotion={reduceMotion} webgl2={webgl2} />
+      </ErrorBoundary>
+      <FaultScreen />
+      <div className="vignette" aria-hidden="true" />
+      <div className="grain" aria-hidden="true" />
+      <GhostCursor />
+      {import.meta.env.DEV && <DevNav />} {/* TEMP DEV: remove before submission */}
+    </>
+  )
+}
+
+/** Everything drawn in the DOM over the canvas: HUD, menus and screens. */
+function GameScreens(props: { phase: Phase; modal: Modal; scene: SceneId; reduceMotion: boolean; webgl2: boolean }) {
+  const { phase, modal, scene, reduceMotion, webgl2 } = props
+  if (!webgl2 && phase !== 'loading') return null
+  return (
+    <>
       {phase === 'playing' && (
-        <div className="hud">
+        // `calm`: the in-game reduce-motion setting, for the CSS (requirement 7.9).
+        <div className={`hud ${reduceMotion ? 'calm' : ''}`}>
           <TaskPanel />
           <Prompt />
           <Caption />
@@ -52,16 +81,13 @@ export default function App() {
           <PausePrompt />
         </div>
       )}
+      <PauseMenu />
       {phase === 'loading' && <LoadingScreen />}
       {phase === 'title' && <TitleCard />}
       {phase === 'warning' && <ContentWarning />}
       {phase === 'start' && <StartScreen />}
       <EndCard />
       <Fade />
-      <div className="vignette" aria-hidden="true" />
-      <div className="grain" aria-hidden="true" />
-      <GhostCursor />
-      {import.meta.env.DEV && <DevNav />} {/* TEMP DEV: remove before submission */}
     </>
   )
 }

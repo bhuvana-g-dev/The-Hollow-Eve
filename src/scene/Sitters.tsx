@@ -1,9 +1,9 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
-import { SILAS_WINDOW, SITTER_WINDOWS, headLean, sitterShown, type SitterWindow } from '../core/sitters'
+import { SILAS_WINDOW, SITTER_WINDOWS, headLean, leanTargetZ, sitterShown, type SitterWindow } from '../core/sitters'
 import { live } from '../state/live'
-import { useGame } from '../state/store'
+import { isPaused, useGame } from '../state/store'
 
 /**
  * The seated Quiet Ones in the dark windows (story.md B12, R5). A dark silhouette against a faint
@@ -45,9 +45,12 @@ export function Sitters() {
   const silas = useRef<Slot>({ group: null, head: null, glow: null })
 
   useFrame(() => {
+    if (isPaused()) return
     const { fx, flags } = useGame.getState()
     const flashing = performance.now() < fx.windowFlashUntil
     const nightOver = !!flags.n_survive
+    // B12 n_answered: the Answer learned the hero's voice, and its Quiet Ones lean toward the house.
+    const towardZ = leanTargetZ(live.z, !!flags.n_answered, nightOver)
     for (let i = 0; i < SITTER_WINDOWS.length; i++) {
       const s = slots.current[i]
       const w = SITTER_WINDOWS[i]
@@ -56,12 +59,12 @@ export function Sitters() {
       if (!s.group.visible) continue
       if (s.glow) s.glow.color.setHex(flashing ? 0x9fb0c8 : 0x2c3846) // the flash lights the room behind
       // Along the facade, local +x is world -z for a window facing east, +z facing west.
-      if (s.head) s.head.position.x = -w.face * headLean(w.z, live.z)
+      if (s.head) s.head.position.x = -w.face * headLean(w.z, towardZ)
     }
     const sg = silas.current
     if (sg.group) {
       sg.group.visible = fx.lightsOut.includes('lit_house_b')
-      if (sg.group.visible && sg.head) sg.head.position.x = -SILAS_WINDOW.face * headLean(SILAS_WINDOW.z, live.z)
+      if (sg.group.visible && sg.head) sg.head.position.x = -SILAS_WINDOW.face * headLean(SILAS_WINDOW.z, towardZ)
     }
   })
 

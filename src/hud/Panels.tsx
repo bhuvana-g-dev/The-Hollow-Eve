@@ -1,19 +1,28 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState, type KeyboardEvent } from 'react'
 import { BELLS, ITEMS, LETTER, STONE } from '../core/content'
+import { useFocusTrap } from './focus'
 import { audio } from '../audio/audio'
 import { findDocument } from '../core/documents'
 import { ORIEL_TALK, TAM_ASKS } from '../core/dialogue'
 import { findInteractable, resolveInteraction } from '../core/flags'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
+import { SmearText } from './Screens' // B14: the false name is a smear, never text (slice 10)
 
+/** Esc closes the open panel (handled in Player.tsx). Focus starts on the first control and Tab stays inside. */
 function useEscapeToClose() {
   const close = useGame((s) => s.closeModal)
   const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    ref.current?.focus()
-  }, [])
+  useFocusTrap(ref)
   return { ref, close }
+}
+
+/** Enter or Space on a focusable SVG target acts like a click (the map's places, req 12.6). */
+const onActivate = (fn: () => void) => (e: KeyboardEvent<SVGGElement>) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault()
+    fn()
+  }
 }
 
 export function InventoryModal() {
@@ -39,7 +48,7 @@ export function InventoryModal() {
             </li>
           ))}
         </ul>
-        <button className="btn close" onClick={close}>Close <kbd>Tab</kbd></button>
+        <button className="btn close" onClick={close}>Close <kbd>Esc</kbd></button>
       </Paper>
     </div>
   )
@@ -209,7 +218,7 @@ export function TalkModal() {
         {reply !== null && <p className="blood small">&ldquo;{T.replies[reply].say}&rdquo;</p>}
         <div className="letter-text doc-text" aria-live="polite">
           {lines.map((l, i) => (
-            <p key={i} className="blood">{l}</p>
+            <p key={i} className="blood"><SmearText text={l} /></p>
           ))}
         </div>
         {!closing && (
@@ -324,6 +333,8 @@ export function MapModal() {
           <g
             transform="translate(486 90)"
             onClick={() => setFlag('located_village')}
+            onKeyDown={onActivate(() => setFlag('located_village'))}
+            tabIndex={0}
             className={`village ${located ? 'located' : ''}`}
             data-hot
             role="button"
@@ -344,6 +355,8 @@ export function MapModal() {
             <g
               transform="translate(420 150)"
               onClick={() => setFlag('found_mark')}
+              onKeyDown={onActivate(() => setFlag('found_mark'))}
+              tabIndex={0}
               data-hot
               role="button"
               aria-label="Marked location"

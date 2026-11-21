@@ -18,7 +18,10 @@
 - [ ] Owner replaces DRAFT text; owner outline needed for Stages 6+ (Night, Investigation, Underground, Final area)
 - [x] Save and continue: autosave every 3 s and when the tab is hidden (`src/core/save.ts`, pure and tested in `tests/save.test.ts`; storage in `src/state/save.ts`). "Continue" / "New game" on the start screen. A loaded game restarts any encounter round (night, Gallery, Chorus, hill bell) the way a soft fail does; the night resumes on the street, a ringing telephone rings again. The save is cleared at an ending and on a new game. Checked headless in Chrome (journey position, ringing phone, mid-night).
 - [x] Settings: sound and "flicker and motion" switches on the start screen and the pause line, kept between visits with the chosen hero.
-- [ ] Not yet built from the plan below: subtitles toggle, GLB pipeline, performance overlay
+- [x] Subtitles toggle, Settings panel (volume, sensitivity, invert-Y, text size, quality), pause menu (Esc, mouse released, hidden tab; stops frame loop, audio and story timers), shared controls list, new-game confirmation, WebGL2 check, lost-context and error screens, dev-only performance overlay (backquote), sound cap, content validation tests (story.md B21 slice 10)
+- [x] Completion pass of world reactions left as captions or unbuilt in B9 to B13 (story.md B21 slice 10)
+- [ ] Not yet built from the plan below: GLB pipeline, positional audio, separate music/effects volume
+- [ ] Slice 10 not yet walked in a real browser (journey lamps and curtains, forest event, gate and dry line, pause menu, settings, Stage 6 window figures, endings)
 - [ ] Before submission: remove `src/dev/` and the two `DevNav` lines in `src/App.tsx`
 
 Nothing in this plan has been started. Execute tasks in order unless noted. Each task lists the requirements it satisfies. Tasks marked `*` are optional or cuttable if time runs short (see Cut List at the end).

@@ -1,7 +1,7 @@
 # Story Flow (owner-supplied)
 
 > **Part A (below) is the owner's outline plus the implementation's DRAFT notes, unchanged.**
-> **Part B (from "PART B: THE HOLLOW EVE") is a complete story proposal for all nine stages, awaiting owner approval. Nothing in Part B is implemented.**
+> **Part B (from "PART B: THE HOLLOW EVE") is a complete story proposal for all nine stages. It is implemented slice by slice under the owner decisions listed there; B21 records what is built.**
 
 Source: the owner's outline (written in Tamil, translated here). This file is the only source of story content. Text marked **DRAFT** is minimal wording written so the game is playable. The owner should replace it.
 
@@ -96,6 +96,8 @@ Map (owner's request): it feels like a live Google map. The dot moves as she mov
 
 - Task panel text for the journey task: title "The Journey", brief "Follow the route on the map.", hint "A wrong turn leads nowhere. Check the map.", and the seven step wordings in src/core/content.ts.
 - Map status wording "On the route" / "Off the route".
+- Full map controls (src/hud/LiveMap.tsx): "Next: <place> · <n> m", "You are there", button labels "Show where I am", "Whole route", "Zoom in", "Zoom out", the screen-reader help "Map. Drag to move, scroll to zoom. Arrow keys move it, plus and minus zoom.", and the legend entries "Woods", "Houses" and "Street lights".
+- The corner map fills the land off the roads with deep woods (src/core/mapart.ts `wildWoods`). The owner did not describe that land; the game treats it as dense forest the hero cannot enter.
 - Reactions (the owner did not say what the strange things are):
   - Forest road reached: thunder, sting
   - Second village passed: one lit house goes dark, a dark figure appears behind her
@@ -134,7 +136,7 @@ The owner's outline for this stage is only "Search for clues". Everything below 
 
 **Revision 2 (continuity pass).** This revision settles the hero's identity and the 2002 timeline (B6, B8), the exact delivery of the letter (B7), the three lamps (B3 R4, B4), what the Answer and Tam are (B3), the hush ramp and the river puzzle (B10), the wording of the final choices and the ending consequences (B12, B13), and adds a continuity table (B20). It supersedes earlier wording wherever they differ.
 
-Status of everything below: **PROPOSED, awaiting owner approval.** Nothing in Part B has been implemented. Part A above (the owner's outline and the implementation's DRAFT notes) is unchanged.
+Status of everything below: the story text is the proposal; the owner decisions above approve its implementation, slice by slice (B21 is the record of what is built). Part A above (the owner's outline and the implementation's DRAFT notes) is unchanged.
 
 ## B0. How to read Part B
 
@@ -1320,9 +1322,9 @@ C. The Road
 
 ---
 
-## B16. New systems and mechanics required (NOT yet implemented)
+## B16. New systems and mechanics required
 
-Nothing here is built. All pure logic goes in `src/core/` and is tested. Rendering stays in `src/scene/`.
+All of N1 to N15 are now built (see B21, slices 1 to 10). This table is kept as the original plan. All pure logic goes in `src/core/` and is tested. Rendering stays in `src/scene/`.
 
 | # | System | Why | Size |
 | --- | --- | --- | --- |
@@ -1691,3 +1693,52 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 4. If Dorrit is lost she is not shown in a window; she remains in her chair indoors.
 
 **Correction (owner): the B12 Stage 6 sequence.** The silhouettes now appear one by one during the night, as B12 says. When the Lamplighter starts walking (`n_windows`), one more dark window shows a seated Quiet One every 8 s, six in all (first at 4 s; the timing is a DRAFT choice, `NIGHT_SITTER_MS`). They stay until the night ends. At `n_survive` every dark window flashes for 1.5 s and goes dark; the night's silhouettes are then gone. A late appearance after `n_survive` changes nothing. Stage 7's two permanent figures per searched house are unchanged. New Fx kind `nightSitter`. No flags, IDs or progression changed.
+
+### Slice 10: completion pass (world reactions B9 to B13 left as captions or unbuilt; system requirements). Status: built, unit-tested (277 tests), production build passes, not yet walked in a browser.
+
+**Corrections to earlier notes.** These items listed as deferred or not built in slices 1 to 6 were built later: the Dunmere look-trigger, the planks and bridge, the hill hush, the signpost and overlook (slice 6); `sitters` and the green door (slices 3 and 9); the `hollow` scene (slice 5); the Gallery jars, the tunnel echo and the second photograph (slice 7); the late steps on the hill, the knock under the water, the boats, the wet prints and Wynne's curtain (slice 8).
+
+**Built, journey and Stages 1 to 5 (B9, B10, B11, B19).**
+- Journey lamps now have state. Lamps have groups (`home`, `v1_street`, `v2_street`, `bridge`, `final_street`, `forest_trail`, `hill_trail`) and can go out, come on, flicker or flare (`src/core/lamps.ts`). `flicker` takes an optional light id. Before this, every journey "the window/lamp flickers" reaction only flickered the hero's lantern.
+- New effect `silence`, which cuts the rain and ambient sound. Used by `task1_done` (rain stops for 2 s), `j_leave` (rain eases for 2 s) and the forest event.
+- `j1_map`: the red route draws itself once on the live map. `j1_door`: the step lamp flickers, and a latch sound plays. The prints now run from the step jar to the door and back, plus the chalk arrow on the gatepost. The prints caption is B10's, word for word.
+- `j2_board`: the street lamps ahead go out one by one, then the curtains close. `j2_chime`: the chime plays the true tune and stops mid-note when the hero turns away. `j_village1`: the lit windows behind go dark. Every wrong branch now ends at a roadside shrine with a lamp jar and a faint voice.
+- Forest: three knocks and a pause near the hollow tree. `j3_knock` gives the knock-back, then 8 s of silence with breathing, then leaf steps one beat late that stop when the hero stops, while the trail lamps ahead go out one by one (`src/core/forest.ts`). These are scripted cues only and never cause a strike. `j3_lamp` steadies and warms the lantern. The rain is heaviest in the forest.
+- Dunmere: when the hero enters (`j4_enter`, new) a far bell rings, then a bark is cut off. Doors stand ajar. The echo steps come back once, then twice. `j4_seen` flickers the light the watcher stood in. `j4_hum` hums the false Lamp Song (E E G E D B).
+- Aske Bridge: `j5_gap` plays a plank creak. `j5_planks` flickers the bridge lamp. The bridge lamps start dark and come on at `j5_bridge`, and the river turns still and shows stars.
+- Hill: at `j6_view` the fog parts and the valley glow flares, then flickers.
+- Gate: the rain stops at a dry line before the gate. A gate on the final street shuts behind the hero (`j7_through`, new, waits for `j7_lamp`). The lintels carry lamp jars and the ash line is broken. At `j7_lamp` the festival dies house by house, leaving the three claimed windows and the gatehouse. A street lamp that stood 1 m from the gate lamp moved to z -1012.
+- Stage 1: three knocks from the trunk until it is opened. Stage 4: the village is dry (B11, B12 "dry air"). Stage 5 (`searched_house`): a page scrape. Key pickup: B11's text, word for word.
+
+**Built, Stages 6 to 9 and the endings (B12, B13, B14, B15).**
+- Stage 6: a seated figure faces a small lamp behind lit windows A and C, breathing, its hand reaching toward the lamp. The street lamps die one by one from the south, each with an exhale. A snuffer scrape plays at lamp A. `n_phone`: a sting and a dead-line hiss. `n_out`: the door slams. The well hums, louder after the bell. The green door unbolts and swings open with light spilling out (`openDoor` with an id). After an answered phone the window figures lean toward the Keeper's House.
+- The Lamplighter's patrol now keeps at least 3 m from every hiding place (B12), and a test checks it. In Stage 7 she turns to face the house the hero is in.
+- Stage 7: the slate scratches, and the village grows quieter after each house. A wrong hearth order kills the lamp for 6 s (B12).
+- Stage 8: set dressing (drawings in house C, the meal and the Daybooks, a chalk tally wall, rain on the memory-room glass, a desk lamp, the grey disc over the black water). The mother's false voice calls from the corridor whether or not the hero answers. The replica fades to brick at `u_memory`. At `u_gallery` the Quiet Ones turn back to the wall. The jars flare at `u_cellar`, and the last jars go out at `u_door`. Behind the Bell Gallery door a woman hums the false tune. A wrong tune makes a shifting sound. The counting, the rushing water and the dripping all play as generated sound.
+- B14: the false name is drawn as a blood smear, not text (screen readers hear "a name you do not know"). The false Lamp Song is generated.
+- Endings: ending A adds Silas's breath line (B13, B15), Marta lying down, Ines and Dorrit (if saved) waking, the rain column stopping and dawn. In ending B Marta stands at the front of the ring and the jars burn bright. Ending C no longer snuffs Dorrit's jar when she was lost. Oriel's line in B15 is now exact.
+
+**Built, systems (requirements 2, 3, 7, 10 to 14).** A pause menu opens on Esc, on loss of the mouse, and when the tab is hidden. It stops the frame loop, the audio and the story timers (`src/core/scheduler.ts`). A Settings panel holds volume, subtitles, mouse sensitivity, invert-Y, text size and quality. A shared controls list is shown on the start screen and in the pause menu. "New game" asks for confirmation before erasing a save. Added: a WebGL2 check, a lost-context screen, and an error boundary with Try again. Reduce-motion now applies to the HUD's CSS animations. The hidden task panel shows a mark when something changes, and a live region announces changes. Tab moves focus inside panels. A dev-only performance overlay toggles with the backquote key. Sounds are capped at 8 at once (`src/core/voices.ts`). Content validation tests are in `tests/content.test.ts`. ASSETS.md lists every generated sound.
+
+**Deviations (owner to confirm).**
+- The village is dry outdoors in Stages 4 to 9. The house interior keeps the rain on the roof.
+- Reduce-flicker is still the same switch as reduce-motion ("Flicker and motion").
+- The true tune plays at Ines's window. The false tune plays in the memory room and the Bell Gallery. B14 lists both tunes for both places, but B12 does not say which plays where.
+- Marta stands beyond the pit, at (0, -6.6), from the start of Stage 9. She does not hear.
+
+**DRAFT text added in this slice (owner to confirm or replace).**
+- Caption: "▒▒▒▒. Come to bed, come to bed." (B12 8.2, with the false-name smear).
+- Caption: "Behind the door, a woman hums the tune. The last note is wrong." (B12 8.4 as a caption).
+- Smear label for screen readers: "a name you do not know".
+- Timings and placements: the steps follow for 45 s after the forest silence; the festival takes 5.5 s to die; the positions of the three claimed windows; the gate at z -1004 and the dry line at z -993; the Dunmere echo turns double at z -556; the chime stops when the hero turns about 70° away; where the shrines and window figures stand.
+- UI labels (not story): the Settings, Pause, Controls, New game confirmation and error screens.
+
+**Not built (needs owner text or a larger system).**
+- `j2_man`'s four-line dialogue: B15 has no text for it.
+- Map titles and labels: B9 Stage 2 asks for "THE LAMP ROAD", but there are no village names or pencil notes for them in story.md.
+- Ending B: the hero taking the chair, the village windows lighting, and the final view of the festival valley.
+- The glass fogging in Stage 6. The warm kettle in Dunmere. The small fingers under the hearth stone (B9, proposed).
+- The jar caption in the cellar always names I. HALLAM. There is no wording for when both jars are lit.
+- Sound positioned in 3D (requirement 10.3, 10.4). Separate volume for music and effects.
+
+**New IDs.** Flags `j4_enter`, `j7_through`. Prop `j7_gate_shut`. Lamp groups as listed above. Light ids `watcher_0` to `watcher_2`, `festival`, `j7_lamp`, `way_jars`. Mark ids `wake`, `keep`, `marta_front`, `marta_rest`, `dawn`. Named door `lit_house_c`. The lamp `final_street_lamp_1000` is renamed `final_street_lamp_1012`. Fx kinds `lightOn`, `silence`, `cue`, `drawRoute`, `curtain`, `flare`, `forest`, `lanternWarm`, `chime`, `sound`, `lampOut`, `ifFlag`, `mark`, `lanternDie`; `flicker` takes an optional `id` and `openDoor` an optional `id`.

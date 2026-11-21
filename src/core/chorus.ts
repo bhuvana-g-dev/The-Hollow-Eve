@@ -49,6 +49,34 @@ export function newChorus(): Figure[] {
   return newFigures(CHORUS_HOMES)
 }
 
+/**
+ * Marta Varley, the Lamplighter, in the chamber (B13 endings, slice 10). She is not one of the
+ * forty and no encounter is configured for her here, so she never hears or strikes (B14). She
+ * stands beyond the pit, across from the door. In ending B she walks, at walking pace, to the
+ * front of the ring at the pit; in ending A she lies down where she stands. Positions are DRAFT.
+ */
+export const MARTA = {
+  home: { x: 0, z: -6.6 },
+  /** "She stands at the pit again, at the front of the ring" (B13 ending B): inside the inner ring. */
+  front: { x: 0, z: -2.2 },
+  speed: 1.2,
+}
+
+/** Move (x, z) toward (tx, tz) by at most `maxStep`. Writes into `p`. Returns true on arrival. */
+export function stepToward(p: { x: number; z: number }, tx: number, tz: number, maxStep: number): boolean {
+  const dx = tx - p.x
+  const dz = tz - p.z
+  const d = Math.sqrt(dx * dx + dz * dz)
+  if (d <= maxStep) {
+    p.x = tx
+    p.z = tz
+    return true
+  }
+  p.x += (dx / d) * maxStep
+  p.z += (dz / d) * maxStep
+  return false
+}
+
 /** Distance from a point to the lane's centre line (x = 0, from the pit edge to the door). */
 export function laneDistance(x: number, z: number): number {
   const cz = Math.min(CHORUS.doorZ, Math.max(CHORUS.pitEdge, z))

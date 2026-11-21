@@ -30,6 +30,8 @@ export interface WalkerConfig {
   start: Pt
   /** Start used when the hero answered the telephone (B12: the round starts nearer the schoolhouse). */
   startNear: Pt
+  /** The first waypoint walked from `startNear`. */
+  nearFrom: number
   /** Patrol points. After the last it returns to `loopFrom`. */
   path: readonly Pt[]
   loopFrom: number
@@ -50,22 +52,113 @@ export const LAMPLIGHTER: WalkerConfig = {
   listenDecoy: 20,
   blockedWait: 10,
   start: { x: 0, z: 25 },
-  startNear: { x: -1.5, z: 19 },
+  startNear: { x: 0, z: 18.5 },
+  nearFrom: 1,
+  // B12: patrol paths keep at least 3 m from every hiding place (the cart, the dead trees and
+  // the fences in WORLD.village). Checked against the props' footprints in tests/slice10n.
   path: [
-    { x: 0, z: 24 }, // 0 the south end
-    { x: -5, z: 12 }, // 1 house A, the schoolhouse: the lamp is snuffed here
-    { x: -2, z: 4 }, // 2
-    { x: -2, z: -4 }, // 3 past the well, never through it
-    { x: 5, z: -16 }, // 4 house C, the green door: bolted, she stands and listens
-    { x: -2, z: -4 }, // 5
-    { x: -2, z: 4 }, // 6
+    { x: 0.5, z: 24 }, // 0 the south end
+    { x: -0.5, z: 14 }, // 1 up the street, east of the cart
+    { x: -4.5, z: 11.5 }, // 2 house A, the schoolhouse: the lamp is snuffed here
+    { x: -1.5, z: 9 }, // 3 back to the street, clear of the dead tree
+    { x: -2, z: 4 }, // 4
+    { x: -2, z: -4 }, // 5 past the well, never through it
+    { x: 5, z: -16 }, // 6 house C, the green door: bolted, she stands and listens
+    { x: -2, z: -4 }, // 7
+    { x: -2, z: 4 }, // 8
+    { x: -1.5, z: 9 }, // 9
   ],
-  loopFrom: 1,
-  snuffAt: 1,
+  loopFrom: 2,
+  snuffAt: 2,
   snuffSeconds: 2,
-  doorAt: 4,
+  doorAt: 6,
   doorSeconds: 6,
 }
+
+/** Every straight line she walks on her round: in from each start, along the path, and the loop back. */
+export function patrolSegments(cfg: WalkerConfig): [Pt, Pt][] {
+  const segs: [Pt, Pt][] = [
+    [cfg.start, cfg.path[0]],
+    [cfg.startNear, cfg.path[cfg.nearFrom]],
+  ]
+  for (let i = 0; i + 1 < cfg.path.length; i++) segs.push([cfg.path[i], cfg.path[i + 1]])
+  segs.push([cfg.path[cfg.path.length - 1], cfg.path[cfg.loopFrom]])
+  return segs
+}
+
+/** Shortest distance from the segment a-b to an axis-aligned box (0 if they touch). */
+export function segmentBoxDistance(a: Pt, b: Pt, box: Box): number {
+  const ptBox = (x: number, z: number) => {
+    const dx = x < box.minX ? box.minX - x : x > box.maxX ? x - box.maxX : 0
+    const dz = z < box.minZ ? box.minZ - z : z > box.maxZ ? z - box.maxZ : 0
+    return Math.hypot(dx, dz)
+  }
+  const ptSeg = (x: number, z: number) => {
+    const vx = b.x - a.x
+    const vz = b.z - a.z
+    const l2 = vx * vx + vz * vz
+    const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * vx + (z - a.z) * vz) / l2)) : 0
+    return Math.hypot(a.x + vx * t - x, a.z + vz * t - z)
+  }
+  // Does the segment cross the box? (Liang-Barsky clip.)
+  let t0 = 0
+  let t1 = 1
+  const dx = b.x - a.x
+  const dz = b.z - a.z
+  const clip = (p: number, q: number) => {
+    if (p === 0) return q >= 0
+    const r = q / p
+    if (p < 0) {
+      if (r > t1) return false
+      if (r > t0) t0 = r
+    } else {
+      if (r < t0) return false
+      if (r < t1) t1 = r
+    }
+    return true
+  }
+  if (clip(-dx, a.x - box.minX) && clip(dx, box.maxX - a.x) && clip(-dz, a.z - box.minZ) && clip(dz, box.maxZ - a.z)) return 0
+  // Otherwise the closest pair involves an end of the segment or a corner of the box.
+  return Math.min(
+    ptBox(a.x, a.z),
+    ptBox(b.x, b.z),
+    ptSeg(box.minX, box.minZ),
+    ptSeg(box.minX, box.maxZ),
+    ptSeg(box.maxX, box.minZ),
+    ptSeg(box.maxX, box.maxZ),
+  )
+}
+
+/**
+ * Stage 7 (B12): "The Lamplighter stands at the well turned toward whichever house the hero is in."
+ * Index of the door the hero is at (nearest within `within` metres), or -1 when the hero is not at one.
+ */
+export function houseAt(heroX: number, heroZ: number, doors: readonly Pt[], within: number): number {
+  let best = -1
+  let bd = within * within
+  for (let i = 0; i < doors.length; i++) {
+    const dx = doors[i].x - heroX
+    const dz = doors[i].z - heroZ
+    const d = dx * dx + dz * dz
+    if (d < bd) {
+      bd = d
+      best = i
+    }
+  }
+  return best
+}
+
+/** Turn `cur` toward `target` (radians) by at most `maxStep`, the short way round. */
+export function turnToward(cur: number, target: number, maxStep: number): number {
+  let d = (target - cur) % (Math.PI * 2)
+  if (d > Math.PI) d -= Math.PI * 2
+  if (d < -Math.PI) d += Math.PI * 2
+  if (Math.abs(d) <= maxStep) return target
+  return cur + Math.sign(d) * maxStep
+}
+
+/** Where she stands in Stage 7 when the night's round is not running (a resumed game): by the well. */
+export const WELL_STAND: Pt = { x: 0, z: 3.5 }
 
 export type Mode = 'patrol' | 'snuff' | 'door' | 'approach' | 'listen' | 'blocked' | 'done'
 
@@ -105,7 +198,7 @@ export function resetWalker(w: Walker, cfg: WalkerConfig, near: boolean): void {
   w.z = s.z
   w.heading = Math.PI // facing north, up the street
   w.mode = 'patrol'
-  w.wp = near ? cfg.snuffAt : 0
+  w.wp = near ? cfg.nearFrom : 0
   w.timer = 0
   w.decoy = false
   w.pass = 0

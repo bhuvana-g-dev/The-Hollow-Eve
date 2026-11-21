@@ -1,8 +1,8 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { INTERACT_POS, WORLD, type Prop, type SceneId } from '../core/content'
-import { useGame } from '../state/store'
+import { isPaused, useGame } from '../state/store'
 import { flickerFactor } from './fx'
 import { Chair, Wall } from './HouseInterior'
 import { Marker } from './Marker'
@@ -35,6 +35,7 @@ function Furniture({ p }: { p: Prop }) {
 function Seated({ x, z, kind, ry }: { x: number; z: number; kind: 'claimed' | 'taken'; ry: number }) {
   const body = useRef<THREE.Group>(null!)
   useFrame(({ clock }) => {
+    if (isPaused()) return
     const { reduceMotion } = useGame.getState()
     // A claimed person breathes. A Quiet One does not.
     const s = kind === 'claimed' && !reduceMotion ? 1 + Math.sin(clock.elapsedTime * 1.4) * 0.015 : 1
@@ -155,6 +156,59 @@ function ReeveExtras() {
   )
 }
 
+const drawingTex: THREE.CanvasTexture[] = []
+/** A child's crayon drawing (B12 house C: "a child's drawings"): loose loops and strokes, drawn once. */
+function drawingTexture(i: number): THREE.CanvasTexture {
+  if (drawingTex[i]) return drawingTex[i]
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 160
+  const g = c.getContext('2d')!
+  g.fillStyle = '#e4dccb'
+  g.fillRect(0, 0, c.width, c.height)
+  let s = 31 + i * 97
+  const r = () => (s = (s * 16807) % 2147483647) / 2147483647
+  const crayons = ['#b8402c', '#3a5a9a', '#d8a830', '#4a7a3a', '#5a3a6a']
+  g.lineCap = 'round'
+  g.lineJoin = 'round'
+  for (let k = 0; k < 5; k++) {
+    g.strokeStyle = crayons[(i + k) % crayons.length]
+    g.lineWidth = 3 + r() * 2
+    g.beginPath()
+    let x = 20 + r() * 88
+    let y = 20 + r() * 120
+    g.moveTo(x, y)
+    for (let j = 0; j < 7; j++) {
+      x = Math.max(8, Math.min(120, x + (r() - 0.5) * 50))
+      y = Math.max(8, Math.min(152, y + (r() - 0.5) * 50))
+      g.lineTo(x, y)
+    }
+    g.stroke()
+  }
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  drawingTex[i] = t
+  return t
+}
+
+/** The child's drawings pinned on the wall above the bed (B12 Stage 7, house C). */
+function Drawings() {
+  return (
+    <>
+      {[
+        [-2.9, 1.75, 0.04],
+        [-2.2, 1.6, -0.06],
+        [-1.6, 1.85, 0.1],
+      ].map(([z, y, tilt], i) => (
+        <mesh key={i} position={[-4.47, y, z]} rotation={[0, Math.PI / 2, tilt]} raycast={noRay}>
+          <planeGeometry args={[0.36, 0.45]} />
+          <meshStandardMaterial map={drawingTexture(i)} roughness={1} />
+        </mesh>
+      ))}
+    </>
+  )
+}
+
 function HallamExtras() {
   const touched = useGame((s) => !!s.flags.c_ines)
   const props = WORLD.hallam.props
@@ -164,6 +218,7 @@ function HallamExtras() {
   const desk = props.find((p) => p.id === 'c_table')!
   return (
     <>
+      <Drawings />
       {/* Ines, claimed: warm, breathing. Her lamp flares when the hero takes her hand (B12). */}
       <Seated x={chair.x} z={chair.z} kind="claimed" ry={0} />
       <TableLamp p={table} lit bright={touched} />

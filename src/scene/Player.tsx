@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../state/store'
+import { useSettings } from '../state/settings'
 import { WORLD, ZONES, blockingProps } from '../core/content'
 import { boxFromCentre, expand, move, segmentEnter } from '../core/collision'
 import { findInteractable, isAvailable, missingSubText, zoneReady } from '../core/flags'
@@ -12,6 +13,11 @@ import { constrainToRoads, groundY } from '../core/journey'
 import { live, trackTrail } from '../state/live'
 import { encounter } from '../state/encounter'
 import { LAMPLIGHTER } from '../core/walker'
+import { cues } from '../state/cues' // journey slice 10: the lantern warms
+
+/** The lantern's colour before and after the hooded lamp is taken (journey slice 10). Reused every frame. */
+const LANTERN_COLD = new THREE.Color('#ffb765')
+const LANTERN_WARM = new THREE.Color('#ff9a45')
 
 const RADIUS = 0.3
 const WALK = 2.0
@@ -100,7 +106,10 @@ export function Player() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (g().phase !== 'playing') return
-      if (e.code === 'Tab') e.preventDefault()
+      // The pause menu has the keyboard (its own Esc and Tab handling).
+      if (g().paused) return
+      // Tab opens the belongings; inside an open panel it moves focus as usual.
+      if (e.code === 'Tab' && g().modal === 'none') e.preventDefault()
       if (e.repeat) return
       keys.current.add(e.code)
       const s = g()
@@ -109,7 +118,7 @@ export function Player() {
           if (s.modal === 'none' && s.target) s.interact(s.target)
           break
         case 'Tab':
-          s.modal === 'inventory' ? s.closeModal() : s.openModal('inventory')
+          if (s.modal === 'none') s.openModal('inventory')
           break
         case 'KeyM':
           if (s.inventory.includes('map')) s.modal === 'map' ? s.closeModal() : s.openModal('map')
@@ -119,24 +128,34 @@ export function Player() {
           break
         case 'Escape':
           if (s.modal !== 'none') s.closeModal()
+          else s.pause()
           break
       }
     }
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
     const onMouseMove = (e: MouseEvent) => {
-      if (document.pointerLockElement !== el) return
+      if (document.pointerLockElement !== el || g().paused) return
       const b = body.current
-      b.yaw -= e.movementX * SENS
-      b.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, b.pitch + e.movementY * SENS))
+      // Sensitivity and invert-Y from the settings (read on the event, not through React state).
+      const st = useSettings.getState()
+      const k = SENS * st.sensitivity
+      b.yaw -= e.movementX * k
+      b.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, b.pitch + e.movementY * k * (st.invertY ? -1 : 1)))
     }
     const onLockChange = () => {
       const locked = document.pointerLockElement === el
       g().setLocked(locked)
-      if (!locked) keys.current.clear()
+      if (!locked) {
+        keys.current.clear()
+        // Losing the mouse during play (Esc, a window switch) opens the pause menu (req 2.7).
+        // Opening a panel releases it on purpose; that is not a pause.
+        const s = g()
+        if (s.phase === 'playing' && s.modal === 'none') s.pause()
+      }
     }
     const onClick = () => {
       const s = g()
-      if (s.phase === 'playing' && s.modal === 'none' && !s.locked) requestLock(el)
+      if (s.phase === 'playing' && s.modal === 'none' && !s.locked && !s.paused) requestLock(el)
     }
     const onBlur = () => keys.current.clear()
 
@@ -162,7 +181,7 @@ export function Player() {
 
   useFrame((_, rawDt) => {
     const g = useGame.getState()
-    if (g.phase !== 'playing') return
+    if (g.phase !== 'playing' || g.paused) return
     const b = body.current
     const dt = Math.min(rawDt, 0.05)
     const canMove = g.modal === 'none' && !g.fade
@@ -269,7 +288,11 @@ export function Player() {
     // lantern light, flickers with the room lamp during reactions
     // Out: no light until relit. Hooded: a dim glow (Q, with the hooded lamp).
     const lampK = g.fx.lanternOut ? 0 : live.hooded ? 0.3 : 1
-    lantern.current.intensity = cam.lantern * lampK * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceMotion)
+    // Journey slice 10 (B10 Section 3): with the hooded lamp the light steadies and warms,
+    // easing in over 1.5 s from the moment it is taken.
+    const warm = g.inventory.includes('hoodlamp') ? Math.min(1, Math.max(0, (performance.now() - cues.warmAt) / 1500)) : 0
+    lantern.current.color.copy(LANTERN_COLD).lerp(LANTERN_WARM, warm)
+    lantern.current.intensity = cam.lantern * lampK * (1 + 0.15 * warm) * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceMotion)
 
     // follow camera, pulled in when a wall or tall object is in the way
     const horiz = cam.dist * Math.cos(b.pitch)

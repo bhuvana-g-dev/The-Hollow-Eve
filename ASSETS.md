@@ -7,17 +7,29 @@ Every third-party asset used by the game, with its license.
 | Reenie Beanie font | Blood handwriting in all UI | Google Fonts via `@fontsource/reenie-beanie` | SIL Open Font License 1.1 |
 | Pirata One font | Title card lettering (The Hollow Eve) | Google Fonts via `@fontsource/pirata-one` | SIL Open Font License 1.1 |
 | `terrifying_hooded_horror_woman.glb` | Ghost on the loading screen, and the Lamplighter in Stage 6 (`public/models/`) | Source and author not recorded yet (looks like a Sketchfab download) | **License to be confirmed.** Add credit here if CC-BY. Now used in gameplay too |
-
 | `hero_girl.glb` (from `lady_doc.glb`) | Girl player character (`src/assets/models/`) | ["Lady Doc"](https://sketchfab.com/3d-models/lady-doc-17b50974a70a4de8a7a651b27cbadd8d) by pragneshmali99, Sketchfab | CC-BY 4.0. Credit required |
 | `hero_boy.glb` (from `mr_man_walking.glb`) | Boy player character (`src/assets/models/`) | ["Mr Man Walking"](https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed) by Instinto Ideal Studio, Sketchfab. Materials converted from spec-gloss to metal-rough with `@gltf-transform/cli metalrough` | CC-BY 4.0. Credit required |
-Generated in code (no third-party files):
+| `public/models/lady_doc.glb` | **Not used in code.** Original download kept as the source of `hero_girl.glb` | ["Lady Doc"](https://sketchfab.com/3d-models/lady-doc-17b50974a70a4de8a7a651b27cbadd8d) by pragneshmali99, Sketchfab | CC-BY 4.0. Credit required if shipped |
+| `public/models/mr_man_walking.glb` | **Not used in code.** Original download kept as the source of `hero_boy.glb` | ["Mr Man Walking"](https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed) by Instinto Ideal Studio, Sketchfab | CC-BY 4.0. Credit required if shipped |
 
-- All built-in 3D shapes (room, furniture, village, trees, characters, shadow figure)
-- Textures: wallpaper, panelling, floorboards, clapboard, shingles, mud, stone (`src/scene/textures.ts`)
-- Rain, drone and sting sounds (`src/audio/audio.ts`)
-- Bell, knock-back, telephone ring, borrowed-voice murmur, snuff, hearing swell and match strike (`src/audio/audio.ts`)
-- Paper texture and grain (SVG filters in `src/styles/hud.css`)
-- Ghost cursor and map drawings (inline SVG)
+Note: files in `public/` are copied into every build, so the two unused originals above ship with the game until they are moved out of `public/`.
+
+## Generated in code
+
+Original work made for this game. No third-party files, nothing to license.
+
+| Asset | Used for | Source | License |
+| --- | --- | --- | --- |
+| Built-in 3D shapes | Room, furniture, village, journey, houses, tunnels, trees, characters, shadow figure | `src/scene/*.tsx` | Original (project MIT license) |
+| Canvas textures `clapboard`, `shingles`, `mud`, `boards`, `floor`, `wallpaper`, `panel`, `stone` | Walls, roofs, ground, floors | `src/scene/textures.ts` | Original |
+| Paper texture, grain, `bloodRough` filter | Torn paper and blood writing | SVG filters in `src/styles/hud.css` and `src/App.tsx` | Original |
+| Torn edges and drips | Paper outlines, task-title drips | `src/hud/torn.ts` | Original |
+| Ghost cursor, loading ghost, map drawings | Pointer, loading screen, maps | Inline SVG in `src/hud/` | Original |
+| Loops: `rain`, `drone` | Ambience | `makeRain`, `makeDrone` in `src/audio/audio.ts` | Original |
+| One-shots: `sting`, `bell`, `knock`, `voice`, `snuff`, `swell`, `match`, `tune`, `tam`, `ring`, `thud`, `echo1`, `echo2`, `echo3`, `underKnock`, `lateStep` | Story reactions | `make*` functions in `src/audio/audio.ts` | Original |
+| Telephone ring loop: `phone` | The telephones | `makePhone` in `src/audio/audio.ts` | Original |
+| Stage sounds: `hiss`, `slam`, `scrape`, `bolt`, `scratch`, `grind`, `humTrue`, `humFalse`, `shift`, `count`, `water`, well hum, drips | Stages 6 to 9 | `make*` functions in `src/audio/audio.ts` | Original |
+| Web Audio tones: bell-gallery notes, loading-screen squeaks and arrival chime | Bell Gallery, loading screen | `bellNote`, `squeak`, `arrive` in `src/audio/audio.ts` | Original |
 
 ## Recommended free models (CC0, safe for the public repo and video)
 

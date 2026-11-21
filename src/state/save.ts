@@ -2,16 +2,11 @@
  * Browser storage for the saved game and the settings. The rules for what a save holds
  * and where it resumes are pure and tested (src/core/save.ts).
  */
-import { SAVE_KEY, parseSave, type SaveData } from '../core/save'
+import { SAVE_KEY, parseSave, parseSettings, type SaveData, type Settings } from '../core/save'
+
+export type { Settings }
 
 const SETTINGS_KEY = 'hollow-eve-settings'
-
-export interface Settings {
-  muted: boolean
-  /** null: follow the system's "reduce motion" setting. */
-  reduceMotion: boolean | null
-  hero: 'girl' | 'boy'
-}
 
 function storage(): Storage | null {
   try {
@@ -45,24 +40,19 @@ export function clearSave() {
   }
 }
 
+/** Settings with defaults for anything missing or invalid (src/core/save.ts parseSettings). */
 export function readSettings(): Settings {
-  const out: Settings = { muted: false, reduceMotion: null, hero: 'girl' }
   try {
-    const raw = storage()?.getItem(SETTINGS_KEY)
-    if (!raw) return out
-    const o = JSON.parse(raw) as Record<string, unknown>
-    if (typeof o.muted === 'boolean') out.muted = o.muted
-    if (typeof o.reduceMotion === 'boolean') out.reduceMotion = o.reduceMotion
-    if (o.hero === 'boy' || o.hero === 'girl') out.hero = o.hero
+    return parseSettings(storage()?.getItem(SETTINGS_KEY))
   } catch {
-    /* defaults */
+    return parseSettings(null)
   }
-  return out
 }
 
-export function writeSettings(s: Settings) {
+/** Change some settings. The others keep their stored values. */
+export function writeSettings(patch: Partial<Settings>) {
   try {
-    storage()?.setItem(SETTINGS_KEY, JSON.stringify(s))
+    storage()?.setItem(SETTINGS_KEY, JSON.stringify({ ...readSettings(), ...patch }))
   } catch {
     /* settings are not kept, the game still works */
   }

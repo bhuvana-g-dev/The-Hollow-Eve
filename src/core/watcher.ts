@@ -6,7 +6,7 @@
  * within 8 m, or looks at it for three seconds, it is gone. Twice more it stands farther on.
  * The first time it goes, the hero has noticed it (`j4_seen`).
  */
-import { roadside } from './journey'
+import { HOUSES, roadside } from './journey'
 
 export const WATCHER = {
   near: 8,
@@ -46,6 +46,16 @@ export const WATCHER_PRINTS: ReadonlyArray<{ x: number; z: number; spot: number;
   })
   return out
 })()
+
+/**
+ * Journey slice 10 (B10: "each time, as it leaves, the lit window or lamp it stood in flickers").
+ * For each spot, the lights that flicker when it leaves: the pool of window light it stands in
+ * (`watcher_<i>`), and any lit house whose front is within 12 m.
+ */
+export const WATCHER_LIGHTS: ReadonlyArray<readonly string[]> = WATCHER_SPOTS.map((s, i) => [
+  `watcher_${i}`,
+  ...HOUSES.filter((h) => h.lit && h.id.startsWith('v2_') && Math.hypot(h.x + h.faceX * 3 - s.x, h.z - s.z) < 12).map((h) => h.id),
+])
 
 export interface Watcher {
   /** Which spot it stands at now. WATCHER_SPOTS.length: gone for good. */

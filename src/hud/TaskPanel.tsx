@@ -28,21 +28,60 @@ export function TaskPanel() {
     }
   }, [idx])
 
+  // Requirement 7.5: while hidden, the scrap shows a mark when a step or task changed since.
+  const sig = `${idx}:${view.doneCount}`
+  const [seen, setSeen] = useState(sig)
+  useEffect(() => {
+    if (open) setSeen(sig)
+  }, [open, sig])
+  const changed = !open && seen !== sig
+
+  // Requirement 7.8: a polite announcement of a new task title or a step just done.
+  const [said, setSaid] = useState('')
+  const prevView = useRef({ idx, done: view.doneSteps })
+  useEffect(() => {
+    const p = prevView.current
+    prevView.current = { idx, done: view.doneSteps }
+    if (idx !== p.idx) {
+      if (!finished) setSaid(`New objective: ${task.title}`)
+      return
+    }
+    const i = view.doneSteps.findIndex((d, k) => d && !p.done[k])
+    if (i >= 0) setSaid(`Done: ${task.steps[i].text}`)
+  })
+  const live = (
+    <div className="sr-only" role="status" aria-live="polite">
+      {said}
+    </div>
+  )
+
   if (!open) {
     return (
-      <button className="scrap" onClick={toggle} data-hot aria-label="Show objectives">
-        <span className="blood">Objectives</span> <kbd>J</kbd>
-      </button>
+      <>
+        {live}
+        <button
+          className={`scrap ${changed ? 'changed' : ''}`}
+          onClick={toggle}
+          data-hot
+          aria-label={changed ? 'Show objectives (updated)' : 'Show objectives'}
+        >
+          <span className="blood">Objectives</span> <kbd>J</kbd>
+          {changed && <span className="scrap-new" aria-hidden="true" />}
+        </button>
+      </>
     )
   }
 
   return (
+    <>
+    {live}
     <aside className={`task-panel ${pulse ? 'fresh' : ''}`} aria-label="Objectives">
-      <Paper seed={11 + idx * 7} label="Objectives">
+      <Paper seed={11 + idx * 7}>
         <header className="task-head">
           <span className="blood small">OBJECTIVES</span>
-          <span className="blood small count" aria-label={`${view.doneCount} of ${task.steps.length} done`}>
-            {view.doneCount} / {task.steps.length}
+          <span className="blood small count">
+            <span aria-hidden="true">{view.doneCount} / {task.steps.length}</span>
+            <span className="sr-only">{`${view.doneCount} of ${task.steps.length} steps done`}</span>
           </span>
         </header>
 
@@ -98,5 +137,6 @@ export function TaskPanel() {
         </button>
       </Paper>
     </aside>
+    </>
   )
 }

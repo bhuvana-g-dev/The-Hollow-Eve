@@ -1,12 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { useGame } from '../state/store'
+import { isPaused, useGame } from '../state/store'
 import { INTERACT_POS, LIT_HOUSES, WORLD, type Prop } from '../core/content'
+import { LIT_WINDOWS, breathScale, handReach } from '../core/sitters'
+import { audio } from '../audio/audio'
 import { tex } from './textures'
 import { GlowMat } from './Glow'
 import { Marker } from './Marker'
-import { Rain } from './Rain'
 import { Shadow } from './Shadow'
 import { Lamplighter } from './Lamplighter'
 import { Sitters } from './Sitters'
@@ -123,6 +124,8 @@ export function House({
   ry: facing,
   light = true,
   door = '#7a6a58',
+  noDoor = false,
+  children,
 }: {
   p: Prop
   lit: boolean
@@ -130,6 +133,10 @@ export function House({
   light?: boolean
   /** Front door colour. The Hallams' house has a green door (story.md B4). */
   door?: string
+  /** Leave out the fixed door: a hinged one is passed in `children` (the green door, slice 10). */
+  noDoor?: boolean
+  /** Extra objects in the house's own frame (local +z is the street side; the front wall is at front). */
+  children?: ReactNode
 }) {
   const porch = 1.6
   const bodyD = p.d - porch
@@ -163,10 +170,13 @@ export function House({
       </mesh>
 
       {/* front: door and windows */}
-      <mesh position={[0, 1.3, front + 0.03]} raycast={noRay}>
-        <boxGeometry args={[1.0, 2.0, 0.08]} />
-        <meshStandardMaterial map={tex('boards', 0.5, 1)} color={door} roughness={1} />
-      </mesh>
+      {!noDoor && (
+        <mesh position={[0, 1.3, front + 0.03]} raycast={noRay}>
+          <boxGeometry args={[1.0, 2.0, 0.08]} />
+          <meshStandardMaterial map={tex('boards', 0.5, 1)} color={door} roughness={1} />
+        </mesh>
+      )}
+      {children}
       <Window x={-hw * 0.55} y={1.75} z={front + 0.04} lit={lit} />
       <Window x={hw * 0.55} y={1.75} z={front + 0.04} lit={lit} broken={!lit && brokenSide} />
       <Window x={hw + 0.04} y={1.75} z={-porch / 2} ry={Math.PI / 2} lit={false} broken={!lit} />
@@ -215,6 +225,7 @@ function AbandonedHouse({ p }: { p: Prop }) {
   const front = p.d / 2
 
   useFrame((_, dt) => {
+    if (isPaused()) return
     const target = doorOpen ? 1.4 : 0
     door.current.rotation.y += (target - door.current.rotation.y) * Math.min(1, dt * 2.2)
   })
@@ -502,6 +513,141 @@ function WellBell() {
   )
 }
 
+/**
+ * The green door of house C (story.md B12). Bolted through the night; after it (task7_done) it
+ * swings open onto the porch and the light of Ines's lamp spills out. In the house's own frame.
+ */
+function GreenDoor({ front, color }: { front: number; color: string }) {
+  const opened = useGame((s) => s.fx.doorsOpen.includes('lit_house_c'))
+  // A resumed game after the night finds the door already open, with no swing.
+  const [wasOpen] = useState(() => !!useGame.getState().flags.task7_done)
+  const open = opened || wasOpen
+  const hinge = useRef<THREE.Group>(null!)
+  const spill = useRef<THREE.MeshBasicMaterial>(null!)
+  const light = useRef<THREE.PointLight>(null!)
+  const k = useRef(wasOpen ? 1 : 0)
+  useFrame((_, dt) => {
+    if (isPaused()) return
+    const target = open ? 1 : 0
+    // With reduce-motion the door is simply open, with no swing.
+    k.current = useGame.getState().reduceMotion ? target : k.current + (target - k.current) * Math.min(1, dt * 1.1)
+    hinge.current.rotation.y = -1.35 * k.current
+    spill.current.opacity = k.current
+    light.current.intensity = 10 * k.current
+  })
+  return (
+    <group>
+      {/* the doorway behind the door: warm lamplight */}
+      <mesh position={[0, 1.3, front + 0.01]} raycast={noRay}>
+        <planeGeometry args={[0.96, 1.96]} />
+        <meshBasicMaterial ref={spill} color="#ffc27a" transparent opacity={0} toneMapped={false} />
+      </mesh>
+      {/* the door, hinged on its left edge, opening out onto the porch */}
+      <group ref={hinge} position={[-0.5, 1.3, front + 0.07]}>
+        <mesh position={[0.5, 0, 0]} raycast={noRay}>
+          <boxGeometry args={[1.0, 2.0, 0.08]} />
+          <meshStandardMaterial map={tex('boards', 0.5, 1)} color={color} roughness={1} />
+        </mesh>
+        <mesh position={[0.85, 0.05, 0.05]} raycast={noRay}>
+          <boxGeometry args={[0.22, 0.05, 0.04]} />
+          <meshStandardMaterial color="#3a3a36" metalness={0.6} roughness={0.5} />
+        </mesh>
+      </group>
+      {/* always present (intensity 0 while shut) so the number of lights never changes */}
+      <pointLight ref={light} position={[0, 1.4, front + 1.0]} color="#ffae5c" intensity={0} distance={7} decay={1.7} />
+    </group>
+  )
+}
+
+/**
+ * The two claimed people behind the lit windows (B12 Stage 6): a person in a chair facing a
+ * small lamp, breathing, a hand moving slowly toward the lamp every few seconds. Flat dark
+ * silhouettes against the warm glass (owner decisions on slice 9). Still under reduce-motion.
+ * Shown while that house's lamp burns. Per-frame changes go through refs only.
+ */
+interface LitSlot {
+  group: THREE.Group | null
+  body: THREE.Group | null
+  hand: THREE.Mesh | null
+}
+const SIL = '#1c120a'
+const HAND_REST = 0.0
+const HAND_NEAR = 0.15
+
+function LitSitters() {
+  const slots = useRef<LitSlot[]>(LIT_WINDOWS.map(() => ({ group: null, body: null, hand: null })))
+  useFrame(({ clock }) => {
+    if (isPaused()) return
+    const { fx, reduceMotion } = useGame.getState()
+    const t = clock.elapsedTime
+    for (let i = 0; i < LIT_WINDOWS.length; i++) {
+      const s = slots.current[i]
+      if (!s.group) continue
+      const on = !fx.lightsOut.includes(LIT_WINDOWS[i].house)
+      s.group.visible = on
+      if (!on) continue
+      if (s.body) s.body.scale.y = breathScale(t + i * 1.7, reduceMotion)
+      if (s.hand) s.hand.position.x = HAND_REST + (HAND_NEAR - HAND_REST) * handReach(t + i * 2.3, reduceMotion)
+    }
+  })
+  return (
+    <>
+      {LIT_WINDOWS.map((w, i) => {
+        const s = slots.current[i]
+        return (
+          <group key={w.house} ref={(g) => (s.group = g)} position={[w.x, w.y, w.z]} rotation={[0, w.face * (Math.PI / 2), 0]}>
+            {/* the chair's back */}
+            <mesh position={[-0.3, -0.2, 0.02]} raycast={noRay}>
+              <planeGeometry args={[0.06, 0.56]} />
+              <meshBasicMaterial color={SIL} />
+            </mesh>
+            {/* seated body and head, in profile, facing the lamp; breathing from the seat */}
+            <group ref={(g) => (s.body = g)} position={[0, -0.48, 0]}>
+              <mesh position={[-0.13, 0.2, 0.021]} scale={[0.75, 1.15, 0.1]} raycast={noRay}>
+                <sphereGeometry args={[0.2, 12, 8]} />
+                <meshBasicMaterial color={SIL} />
+              </mesh>
+              <mesh position={[-0.07, 0.5, 0.021]} scale={[0.95, 1.1, 0.1]} raycast={noRay}>
+                <sphereGeometry args={[0.095, 12, 8]} />
+                <meshBasicMaterial color={SIL} />
+              </mesh>
+            </group>
+            {/* the hand, reaching toward the lamp every few seconds */}
+            <mesh ref={(m) => (s.hand = m)} position={[HAND_REST, -0.24, 0.022]} scale={[1.6, 0.7, 0.1]} raycast={noRay}>
+              <sphereGeometry args={[0.04, 8, 6]} />
+              <meshBasicMaterial color={SIL} />
+            </mesh>
+            {/* the small lamp: a dark base and a bright flame against the glow */}
+            <mesh position={[0.26, -0.4, 0.021]} raycast={noRay}>
+              <planeGeometry args={[0.1, 0.14]} />
+              <meshBasicMaterial color={SIL} />
+            </mesh>
+            <mesh position={[0.26, -0.27, 0.022]} scale={[1, 1.4, 1]} raycast={noRay}>
+              <circleGeometry args={[0.04, 12]} />
+              <meshBasicMaterial color="#fff2c8" toneMapped={false} />
+            </mesh>
+          </group>
+        )
+      })}
+    </>
+  )
+}
+
+/** Stage 6 and 7 sound in the square: the well's hum, and the village growing quieter (B12). */
+function VillageSound() {
+  const night = useGame((s) => !!s.flags.n_out)
+  const awake = useGame((s) => !!s.flags.n_survive)
+  const houses = useGame((s) => (s.flags.i_school ? 1 : 0) + (s.flags.i_reeve ? 1 : 0) + (s.flags.i_hallam ? 1 : 0))
+  useEffect(() => {
+    audio.wellHum(night, awake)
+    return () => audio.wellHum(false)
+  }, [night, awake])
+  useEffect(() => {
+    audio.villageQuiet(houses)
+  }, [houses])
+  return null
+}
+
 export function Village() {
   const lightsOut = useGame((s) => s.fx.lightsOut)
   // Stage 6: the village at midnight, after the hero leaves the house (story.md B12).
@@ -551,7 +697,11 @@ export function Village() {
               p={p}
               lit={LIT_HOUSES.includes(p.id) && !lightsOut.includes(p.id)}
               door={p.id === 'lit_house_c' ? '#2f5a3a' : undefined}
-            />
+              noDoor={p.id === 'lit_house_c'}
+            >
+              {/* House draws its front wall at p.d / 2 - 1.6 (the porch depth). */}
+              {p.id === 'lit_house_c' && <GreenDoor front={p.d / 2 - 1.6} color="#2f5a3a" />}
+            </House>
           )
         }
         return null // trees, fences and posts are batched below
@@ -599,9 +749,11 @@ export function Village() {
 
       <WellBell />
       <Sitters />
+      <LitSitters />
+      <VillageSound />
       <Lamplighter />
       <Key />
-      <Rain />
+      {/* No rain: Hollowdene is "dark and dry" (story.md B11, B12; journey slice 10). */}
       <Shadow />
       <Marker />
     </>
