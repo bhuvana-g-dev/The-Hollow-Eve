@@ -6,7 +6,7 @@ import {
 import { findDocument } from '../core/documents'
 import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
-import { SAVE_VERSION, resumePlan, type SaveData } from '../core/save'
+import { SAVE_VERSION, effectiveReduceFlicker, resumePlan, type SaveData } from '../core/save'
 import { WATCHER_SPOTS } from '../core/watcher'
 import { startForest } from '../core/forest'
 import { cues, curtainKey, flareLight, flickerLight, quietRain, resetCues } from './cues'
@@ -19,12 +19,17 @@ import {
 import { clearSave, readSave, readSettings, writeSave, writeSettings } from './save'
 import { createScheduler } from '../core/scheduler'
 import { conditionalFx } from '../core/fxlogic'
+import { captionWait, enqueueCaption, logHeard } from '../core/captions'
+import { diaryLineCount } from '../core/diary'
 
 /** Where the hero stands after leaving the house at night, facing the street (stage 6). */
 const HOUSE_STEP = { x: 0, z: -21.5, yaw: Math.PI }
 
 export type Phase = 'loading' | 'title' | 'warning' | 'start' | 'playing' | 'ended'
-export type Modal = 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo' | 'bells' | 'talk' | 'choice'
+export type Modal =
+  | 'none' | 'inventory' | 'letter' | 'map' | 'doc' | 'combo' | 'bells' | 'talk' | 'choice'
+  // Slice 11: the hero's diary, and the opening page of a new game.
+  | 'diary' | 'intro'
 export type Hero = 'girl' | 'boy'
 
 interface FxState {
@@ -74,6 +79,8 @@ interface GameState {
   panelOpen: boolean
   muted: boolean
   reduceMotion: boolean
+  /** Requirement 9.6: light flicker is slow and low-contrast. Read by every flickering light. */
+  reduceFlicker: boolean
   fx: FxState
   hero: Hero
   /** Where the hero appears on the next scene entry or respawn, instead of the scene's spawn. */
@@ -91,12 +98,19 @@ interface GameState {
   ending: EndingId | null
   /** A saved game exists that "Continue" can resume. */
   hasSave: boolean
+  /** Slice 11: every caption worth keeping, oldest first, for the diary's "Voices in the dark". */
+  heard: string[]
+  /** Slice 11: how many diary lines the player has seen (the sticker stirs when more are written). */
+  diarySeen: number
+  /** Slice 11: the panel a paper or the letter returns to when put down (the diary or belongings). */
+  modalBack: Modal | null
 
   setHero: (h: Hero) => void
   begin: () => void
   /** Resume the saved game (src/core/save.ts decides where). */
   continueGame: () => void
   toggleReduceMotion: () => void
+  toggleReduceFlicker: () => void
   acceptWarning: () => void
   finishLoading: () => void
   leaveTitle: () => void
@@ -105,9 +119,12 @@ interface GameState {
   say: (text: string) => void
   setFlag: (flag: string) => void
   interact: (id: string) => void
-  openModal: (m: Modal) => void
-  openDoc: (id: string) => void
+  /** Open a panel. `back` is the panel to return to when it is closed (slice 11). */
+  openModal: (m: Modal, back?: Modal) => void
+  openDoc: (id: string, back?: Modal) => void
   closeModal: () => void
+  /** The diary has been read up to this many lines (slice 11). */
+  markDiarySeen: (n: number) => void
   flipLetter: () => void
   travel: () => void
   enterVillage: () => void
@@ -155,6 +172,8 @@ const prefersReduced =
 /** Settings kept between visits. `motionSetting` null follows the system's setting. */
 const settings = readSettings()
 let motionSetting = settings.reduceMotion
+/** null: light flicker follows reduce-motion (requirement 9.6 has its own switch). */
+let flickerSetting = settings.reduceFlicker
 
 const initialFx = (): FxState => ({
   flickerUntil: 0,
@@ -174,6 +193,14 @@ const initialFx = (): FxState => ({
 
 let captionId = 0
 let captionTimer: ReturnType<typeof setTimeout> | undefined
+/** Slice 11: lines waiting behind the caption on screen, and when that caption appeared. */
+let captionQueue: string[] = []
+let captionShownAt = 0
+function clearCaptions() {
+  captionQueue = []
+  if (captionTimer) clearTimeout(captionTimer)
+  captionTimer = undefined
+}
 
 /**
  * Delayed story effects. Cleared on restart so nothing from an old run fires in a new one.
@@ -409,9 +436,31 @@ export const useGame = create<GameState>((set, get) => {
   /** Stage 7 hearth stone (slice 10): which lantern death may relight on its own. */
   let lanternDieToken = 0
 
+  /** Slice 11: put a caption on screen, log it for the diary, and time how long it stays. */
+  const showCaption = (text: string) => {
+    const id = ++captionId
+    captionShownAt = performance.now()
+    set((s) => ({ caption: { id, text }, heard: logHeard(s.heard, text) }))
+    scheduleCaption()
+  }
+  /** Long lines stay longer; a waiting line takes over once the current one has been readable (src/core/captions.ts). */
+  const scheduleCaption = () => {
+    if (captionTimer) clearTimeout(captionTimer)
+    const cur = get().caption
+    if (!cur) return
+    const id = cur.id
+    const wait = captionWait(cur.text, performance.now() - captionShownAt, captionQueue.length)
+    captionTimer = setTimeout(() => {
+      if (get().caption?.id !== id) return
+      const next = captionQueue.shift()
+      if (next !== undefined) showCaption(next)
+      else set({ caption: null })
+    }, wait)
+  }
+
   const persistSettings = () => {
     const s = get()
-    writeSettings({ muted: s.muted, reduceMotion: motionSetting, hero: s.hero })
+    writeSettings({ muted: s.muted, reduceMotion: motionSetting, reduceFlicker: flickerSetting, hero: s.hero })
   }
 
   return {
@@ -429,6 +478,7 @@ export const useGame = create<GameState>((set, get) => {
     panelOpen: true,
     muted: settings.muted,
     reduceMotion: motionSetting ?? !!prefersReduced,
+    reduceFlicker: effectiveReduceFlicker(flickerSetting, motionSetting ?? !!prefersReduced),
     fx: initialFx(),
     hero: settings.hero,
     spawnOverride: null,
@@ -439,6 +489,9 @@ export const useGame = create<GameState>((set, get) => {
     endNext: '',
     ending: null,
     hasSave: !!readSave(),
+    heard: [],
+    diarySeen: 0,
+    modalBack: null,
 
     setHero: (h) => {
       set({ hero: h })
@@ -454,7 +507,9 @@ export const useGame = create<GameState>((set, get) => {
       audio.unlock()
       audio.setMuted(get().muted)
       audio.setScene('room')
-      set({ phase: 'playing', scene: 'room', hasSave: false })
+      clearCaptions()
+      // Slice 11: a new game opens on its first page (who you are, and why you start searching).
+      set({ phase: 'playing', scene: 'room', hasSave: false, modal: 'intro', modalBack: null, heard: [], diarySeen: 0, caption: null })
     },
 
     continueGame: () => {
@@ -465,6 +520,7 @@ export const useGame = create<GameState>((set, get) => {
       }
       const plan = resumePlan(save)
       clearPending()
+      clearCaptions()
       stopEncounter()
       resetGalleryState()
       resetChorusState()
@@ -486,9 +542,13 @@ export const useGame = create<GameState>((set, get) => {
         inventory: save.inventory,
         hero: save.hero,
         modal: 'none',
+        modalBack: null,
         docId: null,
         target: null,
         caption: null,
+        // Slice 11: the diary keeps its voices; what was already written does not stir the sticker again.
+        heard: save.heard ?? [],
+        diarySeen: diaryLineCount(save.flags),
         fade: false,
         spawnOverride: plan.spawn,
         spawnNonce: s.spawnNonce + 1,
@@ -519,7 +579,13 @@ export const useGame = create<GameState>((set, get) => {
 
     toggleReduceMotion: () => {
       motionSetting = !get().reduceMotion
-      set({ reduceMotion: motionSetting })
+      set({ reduceMotion: motionSetting, reduceFlicker: effectiveReduceFlicker(flickerSetting, motionSetting) })
+      persistSettings()
+    },
+
+    toggleReduceFlicker: () => {
+      flickerSetting = !get().reduceFlicker
+      set({ reduceFlicker: flickerSetting })
       persistSettings()
     },
 
@@ -527,12 +593,15 @@ export const useGame = create<GameState>((set, get) => {
     setTarget: (id) => set({ target: id }),
 
     say: (text) => {
-      const id = ++captionId
-      set({ caption: { id, text } })
-      if (captionTimer) clearTimeout(captionTimer)
-      captionTimer = setTimeout(() => {
-        if (get().caption?.id === id) set({ caption: null })
-      }, 3200)
+      const cur = get().caption
+      if (!cur) {
+        showCaption(text)
+        return
+      }
+      // The same line again keeps it on screen a little longer instead of queueing a copy.
+      if (cur.text === text) captionShownAt = performance.now()
+      else captionQueue = enqueueCaption(captionQueue, cur.text, text)
+      scheduleCaption()
     },
 
     setFlag: (flag) => {
@@ -573,26 +642,33 @@ export const useGame = create<GameState>((set, get) => {
       else if (r.doc) get().openDoc(r.doc)
     },
 
-    openModal: (m) => {
+    openModal: (m, back) => {
       document.exitPointerLock?.()
-      set({ modal: m, letterSide: 'front' })
+      set({ modal: m, letterSide: 'front', modalBack: back ?? null })
       if (m === 'letter') get().setFlag('read_letter')
       // Journey Section 1: checking the route outdoors (story.md B10).
       if (m === 'map' && get().scene === 'journey') get().setFlag('j1_map')
+      // Slice 11: the diary opens with the sound of a page.
+      if (m === 'diary') audio.cue('pageScrape')
     },
 
-    openDoc: (id) => {
+    openDoc: (id, back) => {
       document.exitPointerLock?.()
-      set({ modal: 'doc', docId: id })
+      set({ modal: 'doc', docId: id, modalBack: back ?? null })
     },
     closeModal: () => {
-      const { modal, docId } = get()
-      set({ modal: 'none' })
+      const { modal, docId, modalBack } = get()
+      // Slice 11: a paper opened from the diary or belongings goes back there when put down.
+      set({ modal: modalBack ?? 'none', modalBack: null })
       // A document can mark itself read when it is put down (the torn page sets n_read).
       if (modal === 'doc' && docId) {
         const flag = findDocument(docId)?.readFlag
         if (flag) get().setFlag(flag)
       }
+    },
+
+    markDiarySeen: (n) => {
+      if (n > get().diarySeen) set({ diarySeen: n })
     },
 
     flipLetter: () => {
@@ -759,6 +835,7 @@ export const useGame = create<GameState>((set, get) => {
     restart: () => {
       clearSave()
       clearPending()
+      clearCaptions()
       stopEncounter()
       resetGalleryState()
       resetChorusState()
@@ -779,7 +856,11 @@ export const useGame = create<GameState>((set, get) => {
         scene: 'room',
         flags: {},
         inventory: [],
-        modal: 'none',
+        // Slice 11: "Play again" opens on the first page, with an empty diary.
+        modal: 'intro',
+        modalBack: null,
+        heard: [],
+        diarySeen: 0,
         docId: null,
         target: null,
         caption: null,
@@ -812,6 +893,7 @@ export const useGame = create<GameState>((set, get) => {
       // The save is kept: "Continue" on the start screen resumes it.
       autosave()
       clearPending()
+      clearCaptions()
       timers.resume()
       stopEncounter()
       resetGalleryState()
@@ -838,6 +920,9 @@ export const useGame = create<GameState>((set, get) => {
         flags: {},
         inventory: [],
         modal: 'none',
+        modalBack: null,
+        heard: [],
+        diarySeen: 0,
         docId: null,
         target: null,
         caption: null,
@@ -871,6 +956,7 @@ function snapshot(): SaveData | null {
     doorOpen: s.fx.doorOpen,
     lanternOut: s.fx.lanternOut,
     sitters: s.fx.sitters,
+    ...(s.heard.length ? { heard: [...s.heard] } : {}),
   }
 }
 

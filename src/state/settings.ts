@@ -1,6 +1,6 @@
 /**
  * Player settings that are not story state: volume, mouse, captions, text size, quality.
- * Sound on/off, "flicker and motion" and the hero stay in the game store (src/state/store.ts),
+ * Sound on/off, motion, light flicker and the hero stay in the game store (src/state/store.ts),
  * which persists them through the same settings record.
  *
  * Per-frame code reads these with `useSettings.getState()`, never through React state.

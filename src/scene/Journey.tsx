@@ -470,7 +470,7 @@ function lampBrightness(l: Lamp, now: number): number {
   const s = useGame.getState()
   const lit = lampLit(l, s.flags, s.fx.lightsOut, s.fx.lightsOn)
   const until = flickerUntil(l.id, l.group)
-  return lampLevel(lit, now < until, flickerFactor(now, until, s.reduceMotion))
+  return lampLevel(lit, now < until, flickerFactor(now, until, s.reduceFlicker))
 }
 
 const LAMP_ON = new THREE.Color(2.4, 1.7, 0.75)
@@ -604,7 +604,7 @@ function LightPool() {
     const g = useGame.getState()
     const out = g.fx.lightsOut
     const now = performance.now()
-    for (let i = 0; i < sources.length; i++) levels[i] = sourceLevel(sources[i], out, g.flags, now, g.reduceMotion)
+    for (let i = 0; i < sources.length; i++) levels[i] = sourceLevel(sources[i], out, g.flags, now, g.reduceFlicker)
     for (let k = 0; k < POOL; k++) {
       let best = -1
       let bestD = POOL_RANGE * POOL_RANGE
@@ -755,12 +755,12 @@ function Weather({ hemi }: { hemi: RefObject<THREE.HemisphereLight> }) {
       audio.setRain(live.rain)
     }
 
-    // Lightning from the thunder reaction: a short bright flash, softer with reduce-motion.
-    const { fx, reduceMotion } = useGame.getState()
+    // Lightning from the thunder reaction: a short bright flash, one soft one with reduce-flicker (requirement 9.6).
+    const { fx, reduceFlicker } = useGame.getState()
     const since = performance.now() - fx.thunderAt
     let flash = 0
     if (fx.thunderAt > 0 && since < 600) {
-      flash = reduceMotion ? (since < 300 ? 0.4 : 0) : since < 120 || (since > 220 && since < 360) ? 2.2 : 0
+      flash = reduceFlicker ? (since < 300 ? 0.4 : 0) : since < 120 || (since > 220 && since < 360) ? 2.2 : 0
     }
     if (hemi.current) hemi.current.intensity = HEMI + flash
   })

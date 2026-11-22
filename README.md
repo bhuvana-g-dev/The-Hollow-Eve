@@ -46,7 +46,8 @@ Open **Settings** on the start screen or in the pause menu. Settings are kept in
 | Subtitles | on (default) / off. Off hides the caption line |
 | Mouse sensitivity | x0.3 to x2.5 |
 | Invert camera up/down | on / off |
-| Flicker and motion | on / off. Off turns off light flicker, drips and the hero's bob (one switch for reduce-motion and reduce-flicker). It follows the system "reduce motion" setting until you change it |
+| Motion | on / off. Off stops drips, the hero's bob, swaying and animated turns (reduce-motion). It follows the system "reduce motion" setting until you change it |
+| Light flicker | on / off. Off makes every flickering light and lightning flash a slow, soft change (reduce-flicker). It follows Motion until you change it |
 | Text size | 85% to 140% |
 | Quality | Low (pixel ratio 1, no edge smoothing) / High (pixel ratio up to 1.5, edge smoothing). Edge smoothing changes the next time the game view opens |
 

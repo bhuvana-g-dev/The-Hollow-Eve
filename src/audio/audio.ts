@@ -2,477 +2,37 @@ import { Howl, Howler } from 'howler'
 import { isInterior, type SceneId } from '../core/content'
 import { admitVoice, type VoiceSlot } from '../core/voices'
 import type { CueSound } from '../core/content' // journey slice 10
+import {
+  ACOUSTICS,
+  EAR_Y,
+  FALLOFF,
+  FALLOFF_DEFAULT,
+  WELL,
+  forwardOf,
+  phoneSource,
+  placeSound,
+  type FxName,
+  type SoundName,
+  type SoundSource,
+  type StageName,
+} from '../core/soundspace'
+import { live } from '../state/live'
+import { SOUND_NAMES, impulse, render, wavDataUri } from './synth'
+
+export { LAMP_SONG } from './synth'
 
 /**
- * Audio service on Howler. All sounds are generated in code (no audio files),
- * so there is no third-party audio to license. Sounds are built lazily after
- * the first user gesture (browser autoplay rule).
+ * Audio service on Howler. All sounds are generated in code (src/audio/synth.ts), so there
+ * is no third-party audio to license.
+ *
+ * Sounds come from where they happen (src/core/soundspace.ts): the listener is the hero, facing
+ * the way the camera looks, and a placed sound is panned in 3D (HRTF) and fades with distance.
+ * Everything then passes one reverb tuned to the place, and a gentle limiter so stacked
+ * sounds never clip.
+ *
+ * The sounds are made ahead of time, a few at a time while the browser is idle, so the first
+ * click does not freeze the game while they are built.
  */
-
-const RATE = 22050
-
-function wavDataUri(samples: Float32Array): string {
-  const n = samples.length
-  const buf = new ArrayBuffer(44 + n * 2)
-  const v = new DataView(buf)
-  const w = (o: number, s: string) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
-  w(0, 'RIFF')
-  v.setUint32(4, 36 + n * 2, true)
-  w(8, 'WAVE')
-  w(12, 'fmt ')
-  v.setUint32(16, 16, true)
-  v.setUint16(20, 1, true)
-  v.setUint16(22, 1, true)
-  v.setUint32(24, RATE, true)
-  v.setUint32(28, RATE * 2, true)
-  v.setUint16(32, 2, true)
-  v.setUint16(34, 16, true)
-  w(36, 'data')
-  v.setUint32(40, n * 2, true)
-  for (let i = 0; i < n; i++) {
-    const s = Math.max(-1, Math.min(1, samples[i]))
-    v.setInt16(44 + i * 2, s * 32767, true)
-  }
-  const bytes = new Uint8Array(buf)
-  let bin = ''
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-  }
-  return 'data:audio/wav;base64,' + btoa(bin)
-}
-
-/** Looping rain: filtered noise with the loop seam cross-faded. */
-function makeRain(seconds = 4): Float32Array {
-  const n = RATE * seconds
-  const fade = RATE / 2
-  const raw = new Float32Array(n + fade)
-  let lp = 0
-  let lp2 = 0
-  for (let i = 0; i < raw.length; i++) {
-    const white = Math.random() * 2 - 1
-    lp += (white - lp) * 0.45
-    lp2 += (lp - lp2) * 0.5
-    raw[i] = lp2 * 0.9
-  }
-  const out = raw.slice(0, n)
-  for (let i = 0; i < fade; i++) {
-    const t = i / fade
-    out[i] = out[i] * t + raw[n + i] * (1 - t)
-  }
-  return out
-}
-
-/** Looping low drone. Frequencies are chosen so a whole number of cycles fit the loop. */
-function makeDrone(seconds = 4): Float32Array {
-  const n = RATE * seconds
-  const out = new Float32Array(n)
-  const parts = [
-    { cycles: 55 * seconds, a: 0.5 },
-    { cycles: 55.5 * seconds, a: 0.4 },
-    { cycles: 82 * seconds, a: 0.15 },
-  ]
-  for (let i = 0; i < n; i++) {
-    let s = 0
-    for (const p of parts) s += Math.sin((2 * Math.PI * p.cycles * i) / n) * p.a
-    out[i] = s * 0.5
-  }
-  return out
-}
-
-/** One-shot low hit with noise tail. */
-function makeSting(): Float32Array {
-  const n = Math.floor(RATE * 1.6)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const env = Math.exp(-t * 3)
-    lp += (Math.random() * 2 - 1 - lp) * 0.08
-    out[i] = (Math.sin(2 * Math.PI * 48 * t) * 0.8 + lp * 1.2) * env * Math.min(1, t * 80)
-  }
-  return out
-}
-
-/** A far bell: inharmonic partials with a long decay. */
-function makeBell(): Float32Array {
-  const n = Math.floor(RATE * 4.5)
-  const out = new Float32Array(n)
-  const partials = [
-    { f: 196, a: 0.5, d: 0.9 },
-    { f: 392.5, a: 0.3, d: 1.3 },
-    { f: 469, a: 0.25, d: 1.6 },
-    { f: 588, a: 0.15, d: 2.2 },
-    { f: 784, a: 0.1, d: 2.8 },
-  ]
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    let s = 0
-    for (const p of partials) s += Math.sin(2 * Math.PI * p.f * t) * p.a * Math.exp(-t * p.d)
-    out[i] = s * Math.min(1, t * 400) * 0.55
-  }
-  return out
-}
-
-/** One knock: a short damped thud on wood. */
-function knockAt(out: Float32Array, start: number, gain: number) {
-  const len = Math.floor(RATE * 0.18)
-  let lp = 0
-  for (let i = 0; i < len && start + i < out.length; i++) {
-    const t = i / RATE
-    lp += (Math.random() * 2 - 1 - lp) * 0.3
-    out[start + i] += (Math.sin(2 * Math.PI * 110 * t) * 0.7 + lp * 0.6) * Math.exp(-t * 40) * gain
-  }
-}
-
-/** Three knocks and a pause, then the same knocks coming back, fainter, from all around. */
-function makeKnockBack(): Float32Array {
-  const out = new Float32Array(Math.floor(RATE * 5))
-  const beat = Math.floor(RATE * 0.32)
-  const echoes = [0, 1.5, 2.3, 3.1, 3.7]
-  echoes.forEach((sec, k) => {
-    const g = k === 0 ? 0.9 : 0.55 - k * 0.08
-    for (let j = 0; j < 3; j++) knockAt(out, Math.floor(RATE * sec) + j * beat, g)
-  })
-  return out
-}
-
-/** An old telephone bell: two short bursts of a rapid two-tone ring, then silence. Loops. */
-function makePhone(): Float32Array {
-  const n = RATE * 3
-  const out = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const on = (t < 0.4) || (t > 0.6 && t < 1.0)
-    if (!on) continue
-    const clapper = Math.sin(2 * Math.PI * 20 * t) > 0 ? 1 : 0.6
-    out[i] = (Math.sin(2 * Math.PI * 920 * t) * 0.35 + Math.sin(2 * Math.PI * 1230 * t) * 0.25) * clapper * 0.6
-  }
-  return out
-}
-
-/** A borrowed voice: breath shaped by two moving formants. No words, no samples. */
-function makeVoice(): Float32Array {
-  const n = Math.floor(RATE * 1.8)
-  const out = new Float32Array(n)
-  let a1 = 0, b1 = 0, a2 = 0, b2 = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const src = (Math.random() * 2 - 1) * 0.5 + Math.sin(2 * Math.PI * 140 * t) * 0.4
-    // two resonators (simple state-variable style), formants drifting like slurred vowels
-    const f1 = 500 + 200 * Math.sin(t * 5.1)
-    const f2 = 1400 + 500 * Math.sin(t * 3.3 + 1)
-    const k1 = (2 * Math.PI * f1) / RATE
-    const k2 = (2 * Math.PI * f2) / RATE
-    a1 += k1 * b1; b1 += k1 * (src - a1) - 0.08 * b1
-    a2 += k2 * b2; b2 += k2 * (src - a2) - 0.1 * b2
-    const syll = 0.55 + 0.45 * Math.sin(2 * Math.PI * 3.2 * t)
-    const env = Math.min(1, t * 6) * Math.min(1, (1.8 - t) * 4)
-    out[i] = (a1 * 0.6 + a2 * 0.3) * syll * env * 0.5
-  }
-  return out
-}
-
-/** A small exhale: a lamp snuffed. */
-function makeSnuff(): Float32Array {
-  const n = Math.floor(RATE * 0.9)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += (Math.random() * 2 - 1 - lp) * 0.12
-    out[i] = lp * Math.sin(Math.PI * Math.min(1, t / 0.9)) * 0.9
-  }
-  return out
-}
-
-/** The low swell when a Listener hears the hero. */
-function makeSwell(): Float32Array {
-  const n = Math.floor(RATE * 1.8)
-  const out = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const env = Math.sin(Math.PI * (t / 1.8))
-    out[i] = (Math.sin(2 * Math.PI * 41 * t) * 0.6 + Math.sin(2 * Math.PI * 61.5 * t) * 0.3) * env * env * 0.7
-  }
-  return out
-}
-
-/** Tam's voice (B12): a single unprocessed tone. A plain sine with a soft start and end. */
-function makeTam(): Float32Array {
-  const n = Math.floor(RATE * 1.6)
-  const out = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const env = Math.min(1, t / 0.25) * Math.min(1, (1.6 - t) / 0.6)
-    out[i] = Math.sin(2 * Math.PI * 523.25 * t) * env * 0.35
-  }
-  return out
-}
-
-/**
- * Two footsteps in a stone tunnel, then the same two coming back `n` times, each later and
- * fainter (B12 8.3: first one echo, then two, then three).
- */
-function makeEcho(n: number): Float32Array {
-  const step = (out: Float32Array, at: number, gain: number) => {
-    let lp = 0
-    const len = Math.floor(RATE * 0.12)
-    for (let i = 0; i < len && at + i < out.length; i++) {
-      const t = i / RATE
-      lp += ((Math.random() * 2 - 1) - lp) * 0.25
-      out[at + i] += (lp * 0.8 + Math.sin(2 * Math.PI * 90 * t) * 0.5) * Math.exp(-t * 45) * gain
-    }
-  }
-  const pair = 0.42
-  const delay = 0.55
-  const out = new Float32Array(Math.floor(RATE * (pair + delay * n + 0.6)))
-  for (let k = 0; k <= n; k++) {
-    const g = k === 0 ? 0.7 : 0.4 * Math.pow(0.6, k - 1)
-    const at = k === 0 ? 0 : RATE * (delay * k)
-    step(out, Math.floor(at), g)
-    step(out, Math.floor(at + RATE * pair), g * 0.9)
-  }
-  return out
-}
-
-/** A footstep on gravel behind the hero, after 0.45 s of silence: one beat late (B10 Section 6). */
-function makeLateStep(): Float32Array {
-  const lead = Math.floor(RATE * 0.45)
-  const n = lead + Math.floor(RATE * 0.25)
-  const out = new Float32Array(n)
-  for (let i = lead; i < n; i++) {
-    const t = (i - lead) / RATE
-    out[i] = (Math.random() * 2 - 1) * Math.exp(-t * 28) * 0.55 + Math.sin(2 * Math.PI * 75 * t) * Math.exp(-t * 40) * 0.3
-  }
-  return out
-}
-
-/** One knock heard through water: low, muffled, with a slow wobble (B10 Section 5). */
-function makeUnderKnock(): Float32Array {
-  const n = Math.floor(RATE * 1.2)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.03
-    const body = Math.sin(2 * Math.PI * (58 + 6 * Math.sin(2 * Math.PI * 3 * t)) * t) * Math.exp(-t * 7)
-    out[i] = (body * 0.6 + lp * Math.exp(-t * 4) * 1.4) * 0.8
-  }
-  return out
-}
-
-/** A sound plank knocked: a short woody knock with a clear ring after it (slice 6). */
-function makeRing(): Float32Array {
-  const n = Math.floor(RATE * 0.9)
-  const out = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const knock = (Math.random() * 2 - 1) * Math.exp(-t * 60) * 0.5
-    const ring = (Math.sin(2 * Math.PI * 410 * t) + 0.4 * Math.sin(2 * Math.PI * 1130 * t)) * Math.exp(-t * 5) * 0.3
-    out[i] = knock + ring
-  }
-  return out
-}
-
-/** A rotten plank knocked: a dull low thud and a dry crumble. */
-function makeThud(): Float32Array {
-  const n = Math.floor(RATE * 0.8)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.08
-    const thud = Math.sin(2 * Math.PI * 70 * t) * Math.exp(-t * 18) * 0.7
-    const crumble = t > 0.12 ? lp * Math.exp(-(t - 0.12) * 6) * 0.9 : 0
-    out[i] = thud + crumble
-  }
-  return out
-}
-
-/** Striking a match. */
-function makeMatch(): Float32Array {
-  const n = Math.floor(RATE * 0.7)
-  const out = new Float32Array(n)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const scratch = t < 0.12 ? (Math.random() * 2 - 1) * 0.7 : 0
-    const flare = t > 0.1 ? (Math.random() * 2 - 1) * 0.25 * Math.exp(-(t - 0.1) * 5) : 0
-    out[i] = scratch + flare
-  }
-  return out
-}
-
-/**
- * The Lamp Song, true version (story.md B14): E E G E D C, ending home.
- * A music-box voice: bright partials with a quick decay.
- */
-function makeTune(): Float32Array {
-  const notes = [329.63, 329.63, 392.0, 329.63, 293.66, 261.63]
-  const beat = 0.42
-  const n = Math.floor(RATE * (beat * notes.length + 1.6))
-  const out = new Float32Array(n)
-  notes.forEach((f, k) => {
-    const start = Math.floor(RATE * k * beat)
-    const len = Math.floor(RATE * 1.6)
-    for (let i = 0; i < len && start + i < n; i++) {
-      const t = i / RATE
-      const env = Math.exp(-t * 3.2) * Math.min(1, t * 300)
-      out[start + i] += (Math.sin(2 * Math.PI * f * 2 * t) * 0.5 + Math.sin(2 * Math.PI * f * 4 * t) * 0.18 + Math.sin(2 * Math.PI * f * 6.3 * t) * 0.06) * env * 0.5
-    }
-  })
-  return out
-}
-
-// ---- journey slice 10: generated sounds for the journey and Stages 1 to 5 (all in code, no files)
-
-/**
- * The Lamp Song (story.md B14) in hertz, around middle C: E E G E D, then C (true: it returns
- * home) or B below it (false: "a 7th, it sounds like a question and never resolves").
- */
-export const LAMP_SONG = {
-  true: [329.63, 329.63, 392.0, 329.63, 293.66, 261.63],
-  false: [329.63, 329.63, 392.0, 329.63, 293.66, 246.94],
-} as const
-// The Dunmere hum (j4_hum) reuses the stages 6-9 hum generator, `makeHum`, with LAMP_SONG.false.
-
-/** The Tallow Green wind chime: the six notes of the Lamp Song, true version, struck on tubes. */
-function makeChime(): Float32Array {
-  const onsets = [0, 0.6, 1.25, 1.85, 2.5, 3.1] // uneven, as the wind strikes them
-  const n = Math.floor(RATE * 5.4)
-  const out = new Float32Array(n)
-  LAMP_SONG.true.forEach((f0, k) => {
-    const f = f0 * 2
-    const start = Math.floor(RATE * onsets[k])
-    for (let i = 0; start + i < n; i++) {
-      const t = i / RATE
-      const s =
-        Math.sin(2 * Math.PI * f * t) * 0.5 * Math.exp(-t * 1.2) +
-        Math.sin(2 * Math.PI * f * 2.76 * t) * 0.22 * Math.exp(-t * 2.4) +
-        Math.sin(2 * Math.PI * f * 5.4 * t) * 0.08 * Math.exp(-t * 4)
-      out[start + i] += s * Math.min(1, t * 600) * 0.45
-    }
-  })
-  return out
-}
-
-/** A two-pole resonator, for wood and metal. Returns a stepping function. */
-function resonator(freq: number, decay: number) {
-  const r = Math.exp(-decay / RATE)
-  const c = 2 * r * Math.cos((2 * Math.PI * freq) / RATE)
-  let y1 = 0
-  let y2 = 0
-  return (x: number) => {
-    const y = c * y1 - r * r * y2 + x
-    y2 = y1
-    y1 = y
-    return y
-  }
-}
-
-/** A gate latch dropping: two metal clicks and a low thunk. */
-function makeLatch(): Float32Array {
-  const n = Math.floor(RATE * 0.6)
-  const out = new Float32Array(n)
-  const hi = resonator(2400, 70)
-  const hi2 = resonator(3700, 90)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const hit = i === 0 ? 1 : i === Math.floor(RATE * 0.09) ? 0.6 : 0
-    const thunk = Math.sin(2 * Math.PI * 160 * t) * Math.exp(-t * 30) * 0.4
-    out[i] = hi(hit) * 0.35 + hi2(hit) * 0.22 + thunk
-  }
-  return out
-}
-
-/** Old wood under strain: stick-slip pulses through a woody resonance. A plank, or a gate swinging. */
-function makeCreak(): Float32Array {
-  const dur = 1.3
-  const n = Math.floor(RATE * dur)
-  const out = new Float32Array(n)
-  const body = resonator(520, 140)
-  const body2 = resonator(1310, 200)
-  let p = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const rate = 32 + 26 * Math.sin((Math.PI * t) / dur) + (Math.random() - 0.5) * 18
-    p += rate / RATE
-    let x = 0
-    if (p >= 1) {
-      p -= 1
-      x = 0.6 + Math.random() * 0.4
-    }
-    out[i] = (body(x) * 0.06 + body2(x) * 0.04) * Math.sin((Math.PI * t) / dur)
-  }
-  return out
-}
-
-/** One far bark, cut off short (B10 Section 4). Then nothing. */
-function makeBark(): Float32Array {
-  const n = Math.floor(RATE * 0.4)
-  const cut = Math.floor(RATE * 0.13)
-  const out = new Float32Array(n)
-  const throat = resonator(620, 260)
-  let lp = 0
-  for (let i = 0; i < cut; i++) {
-    const t = i / RATE
-    const f = 390 - 500 * t
-    const src = Math.sin(2 * Math.PI * f * t) * 0.6 + (Math.random() * 2 - 1) * 0.5
-    const y = throat(src) * 0.03 * Math.min(1, t * 120)
-    lp += (y - lp) * 0.35 // far away: the top is gone
-    out[i] = lp
-  }
-  return out
-}
-
-/** Paper drawn across stone: a dry rasp that swells and fades (B9 Stage 5). */
-function makePageScrape(): Float32Array {
-  const dur = 1.1
-  const n = Math.floor(RATE * dur)
-  const out = new Float32Array(n)
-  const band = resonator(2600, 2400)
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const grain = 0.6 + 0.4 * Math.abs(Math.sin(2 * Math.PI * 31 * t + Math.sin(t * 9)))
-    out[i] = band(Math.random() * 2 - 1) * 0.1 * grain * Math.sin((Math.PI * t) / dur)
-  }
-  return out
-}
-
-/** Three soft knocks and a pause (B9 Stage 1, B10 Section 3). */
-function makeTap(): Float32Array {
-  const out = new Float32Array(Math.floor(RATE * 1.6))
-  for (let j = 0; j < 3; j++) knockAt(out, Math.floor(RATE * 0.34 * j), 0.45)
-  return out
-}
-
-/** Eight seconds of the hero's own slow breathing (the silent wood, B10 Section 3). */
-function makeBreath(): Float32Array {
-  const n = Math.floor(RATE * 8)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const c = t % 2.6
-    const env = c < 1.1 ? Math.sin((Math.PI * c) / 1.1) * 0.16 : Math.sin((Math.PI * (c - 1.1)) / 1.5) * 0.22
-    lp += (Math.random() * 2 - 1 - lp) * (c < 1.1 ? 0.09 : 0.06)
-    out[i] = lp * env * 1.6
-  }
-  return out
-}
-
-/** Two footsteps behind the hero, one and two beats late (Dunmere, B10 Section 4). */
-function makeLateStep2(): Float32Array {
-  const lead = Math.floor(RATE * 0.45)
-  const n = lead * 2 + Math.floor(RATE * 0.25)
-  const out = new Float32Array(n)
-  for (const [at, g] of [[lead, 1], [lead * 2, 0.7]] as const) {
-    for (let i = at; i < at + Math.floor(RATE * 0.25) && i < n; i++) {
-      const t = (i - at) / RATE
-      out[i] += ((Math.random() * 2 - 1) * Math.exp(-t * 28) * 0.55 + Math.sin(2 * Math.PI * 75 * t) * Math.exp(-t * 40) * 0.3) * g
-    }
-  }
-  return out
-}
 
 /** Default loudness of each journey sound. */
 const CUE_VOL: Record<CueSound, number> = {
@@ -488,305 +48,107 @@ const CUE_VOL: Record<CueSound, number> = {
   shrineVoice: 0.16, // faint (B10)
 }
 
-function buildCues(mk: (samples: Float32Array, loop: boolean, volume: number) => Howl): Record<CueSound, Howl> {
-  return {
-    latch: mk(makeLatch(), false, CUE_VOL.latch),
-    creak: mk(makeCreak(), false, CUE_VOL.creak),
-    chime: mk(makeChime(), false, CUE_VOL.chime),
-    falseHum: mk(makeHum(LAMP_SONG.false), false, CUE_VOL.falseHum),
-    bark: mk(makeBark(), false, CUE_VOL.bark),
-    pageScrape: mk(makePageScrape(), false, CUE_VOL.pageScrape),
-    tap: mk(makeTap(), false, CUE_VOL.tap),
-    breath: mk(makeBreath(), false, CUE_VOL.breath),
-    lateStep2: mk(makeLateStep2(), false, CUE_VOL.lateStep2),
-    shrineVoice: mk(makeVoice(), false, CUE_VOL.shrineVoice),
-  }
+const FX_VOL: Record<FxName, number> = {
+  bell: 0.55,
+  knock: 0.8,
+  phone: 0.5,
+  voice: 0.7,
+  snuff: 0.6,
+  swell: 0.55,
+  match: 0.5,
+  tune: 0.6,
+  tam: 0.45,
+  ring: 0.6,
+  thud: 0.7,
+  echo1: 0.5,
+  echo2: 0.5,
+  echo3: 0.5,
+  underKnock: 0.6,
+  lateStep: 0.45,
 }
 
-// ---------------------------------------------------- stages 6-9 sounds (slice 10)
-// All generated here. Nothing is sampled, so there is nothing to license (ASSETS.md not needed).
-
-/** The Lamp Song (B14): E E G E D C. The false version ends on B, a 7th: a question that never resolves. */
-const LAMP_SONG_TRUE = [329.63, 329.63, 392.0, 329.63, 293.66, 261.63]
-const LAMP_SONG_FALSE = [329.63, 329.63, 392.0, 329.63, 293.66, 246.94]
-
-/** A dead telephone line: thin hiss with a faint mains hum. */
-function makeHiss(): Float32Array {
-  const n = Math.floor(RATE * 2.2)
-  const out = new Float32Array(n)
-  let hp = 0
-  let prev = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const w = Math.random() * 2 - 1
-    hp = 0.92 * (hp + w - prev)
-    prev = w
-    const env = Math.min(1, t * 8) * Math.min(1, (2.2 - t) * 2)
-    out[i] = (hp * 0.22 + Math.sin(2 * Math.PI * 50 * t) * 0.05) * env
-  }
-  return out
+const STAGE_VOL: Record<StageName, number> = {
+  hiss: 0.35,
+  slam: 0.8,
+  scrape: 0.45,
+  bolt: 0.6,
+  scratch: 0.5,
+  grind: 0.7,
+  humTrue: 0.32, // quiet (B12)
+  humFalse: 0.32,
+  shift: 0.6,
+  count: 0.3,
+  water: 0.7,
 }
 
-/** A heavy wooden door slamming: a low thump and a short rattle. */
-function makeSlam(): Float32Array {
-  const n = Math.floor(RATE * 1.1)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.2
-    const thump = Math.sin(2 * Math.PI * (62 - 20 * t) * t) * Math.exp(-t * 9)
-    const rattle = t > 0.05 && t < 0.35 ? lp * Math.exp(-(t - 0.05) * 14) * (Math.sin(2 * Math.PI * 30 * t) > 0 ? 1 : 0.4) : 0
-    out[i] = (thump * 0.9 + lp * Math.exp(-t * 30) * 0.8 + rattle * 0.5) * Math.min(1, t * 2000)
-  }
-  return out
+type PlayName = Exclude<FxName, 'phone'>
+
+/** A point in the current scene, in metres. */
+export interface At {
+  x: number
+  y?: number
+  z: number
 }
 
-/** Brass on brass: the long snuffer's cap scraping down over a wick. */
-function makeScrape(): Float32Array {
-  const n = Math.floor(RATE * 0.7)
-  const out = new Float32Array(n)
-  let bp = 0
-  let bv = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const w = Math.random() * 2 - 1
-    const f = 2600 - 1400 * (t / 0.7)
-    const k = (2 * Math.PI * f) / RATE
-    bp += k * bv
-    bv += k * (w - bp) - 0.15 * bv
-    const ring = Math.sin(2 * Math.PI * 1870 * t) * 0.15 + Math.sin(2 * Math.PI * 3140 * t) * 0.07
-    out[i] = (bp * 0.35 + ring) * Math.sin(Math.PI * (t / 0.7)) * 0.8
-  }
-  return out
-}
+const uris = new Map<SoundName, string>()
 
-/** An iron bolt drawn back: a short slide, then a clack. */
-function makeBolt(): Float32Array {
-  const n = Math.floor(RATE * 0.9)
-  const out = new Float32Array(n)
-  let lp = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.35
-    const slide = t < 0.5 ? lp * 0.25 * Math.sin(Math.PI * (t / 0.5)) : 0
-    const c = t - 0.55
-    const clack = c > 0 ? (Math.sin(2 * Math.PI * 820 * c) * 0.5 + (Math.random() * 2 - 1) * 0.4) * Math.exp(-c * 45) : 0
-    out[i] = slide + clack
+/** The data URI of a sound, made now if the idle builder has not reached it yet. */
+function uriOf(name: SoundName): string {
+  let u = uris.get(name)
+  if (!u) {
+    u = wavDataUri(render(name))
+    uris.set(name, u)
   }
-  return out
+  return u
 }
-
-/** Chalk scratched across a slate: three short gritty strokes. */
-function makeScratch(): Float32Array {
-  const n = Math.floor(RATE * 1.4)
-  const out = new Float32Array(n)
-  const strokes = [0, 0.42, 0.86]
-  let hp = 0
-  let prev = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    const w = Math.random() * 2 - 1
-    hp = 0.8 * (hp + w - prev)
-    prev = w
-    let env = 0
-    for (const s of strokes) if (t >= s && t < s + 0.3) env = Math.sin(Math.PI * ((t - s) / 0.3))
-    const grit = 0.6 + 0.4 * Math.sin(2 * Math.PI * 70 * t)
-    out[i] = hp * env * grit * 0.35
-  }
-  return out
-}
-
-/** Stone grinding on stone: low rumbling noise with a slow judder. */
-function makeGrind(): Float32Array {
-  const n = Math.floor(RATE * 1.8)
-  const out = new Float32Array(n)
-  let lp = 0
-  let lp2 = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.05
-    lp2 += (lp - lp2) * 0.1
-    const judder = 0.6 + 0.4 * Math.sin(2 * Math.PI * 7 * t)
-    out[i] = (lp2 * 3 + Math.sin(2 * Math.PI * 38 * t) * 0.2) * judder * Math.sin(Math.PI * (t / 1.8))
-  }
-  return out
-}
-
-/**
- * A woman humming the six notes: a soft voiced tone with slow vibrato and a closed-mouth
- * formant (B14: the Lamp Song). `notes` decides true or false.
- */
-function makeHum(notes: readonly number[]): Float32Array {
-  const beat = 0.62
-  const n = Math.floor(RATE * (beat * notes.length + 0.8))
-  const out = new Float32Array(n)
-  let a = 0
-  let b = 0
-  notes.forEach((f, k) => {
-    const start = Math.floor(RATE * k * beat)
-    const len = Math.floor(RATE * (k === notes.length - 1 ? beat + 0.7 : beat))
-    let phase = 0
-    for (let i = 0; i < len && start + i < n; i++) {
-      const t = i / RATE
-      const vib = 1 + 0.006 * Math.sin(2 * Math.PI * 5 * t)
-      phase += (2 * Math.PI * f * vib) / RATE
-      const src = Math.sin(phase) * 0.7 + Math.sin(phase * 2) * 0.2 + Math.sin(phase * 3) * 0.08
-      const env = Math.min(1, t / 0.08) * Math.min(1, (len / RATE - t) / 0.12)
-      out[start + i] += src * env
-    }
-  })
-  // a gentle low-pass, like a hum behind a closed mouth (and a door)
-  const k = (2 * Math.PI * 900) / RATE
-  for (let i = 0; i < n; i++) {
-    a += k * b
-    b += k * (out[i] - a) - 0.3 * b
-    out[i] = a * 0.35
-  }
-  return out
-}
-
-/** Many feet shifting on stone, and cloth: the Quiet Ones in the corridor. */
-function makeShift(): Float32Array {
-  const n = Math.floor(RATE * 2.4)
-  const out = new Float32Array(n)
-  let lp = 0
-  const scuffs = [0.1, 0.35, 0.5, 0.8, 1.05, 1.3, 1.6, 1.9]
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.15
-    let s = 0
-    for (const at of scuffs) {
-      const d = t - at
-      if (d > 0 && d < 0.18) s += Math.sin(Math.PI * (d / 0.18))
-    }
-    out[i] = lp * (0.15 + s * 0.6) * Math.sin(Math.PI * (t / 2.4))
-  }
-  return out
-}
-
-/** A child counting, far off: a small high voice in two-syllable beats, no words (the caption has them). */
-function makeCount(): Float32Array {
-  const n = Math.floor(RATE * 3.2)
-  const out = new Float32Array(n)
-  let a1 = 0
-  let b1 = 0
-  const beats = [0, 0.75, 1.5, 2.25]
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    let env = 0
-    let pitch = 300
-    for (let k = 0; k < beats.length; k++) {
-      const d = t - beats[k]
-      if (d >= 0 && d < 0.55) {
-        // two syllables per number, the second a little lower
-        const syl = d < 0.25 ? Math.sin(Math.PI * (d / 0.25)) : Math.sin(Math.PI * ((d - 0.28) / 0.27)) * (d > 0.28 ? 1 : 0)
-        env = Math.max(0, syl)
-        pitch = (d < 0.25 ? 330 : 290) - k * 4
-      }
-    }
-    const src = (Math.random() * 2 - 1) * 0.3 + Math.sin(2 * Math.PI * pitch * t) * 0.6
-    const f1 = 800 + 250 * Math.sin(t * 9)
-    const k1 = (2 * Math.PI * f1) / RATE
-    a1 += k1 * b1
-    b1 += k1 * (src - a1) - 0.12 * b1
-    out[i] = a1 * env * 0.4
-  }
-  return out
-}
-
-/** Water rushing through an opened sluice: a broad roar that swells and settles. */
-function makeWater(): Float32Array {
-  const n = Math.floor(RATE * 4)
-  const out = new Float32Array(n)
-  let lp = 0
-  let lp2 = 0
-  for (let i = 0; i < n; i++) {
-    const t = i / RATE
-    lp += ((Math.random() * 2 - 1) - lp) * 0.3
-    lp2 += (lp - lp2) * 0.25
-    const env = Math.min(1, t / 0.6) * (0.55 + 0.45 * Math.exp(-t * 0.8)) * Math.min(1, (4 - t) / 1.2)
-    out[i] = (lp2 * 1.3 + lp * 0.3) * env * (0.85 + 0.15 * Math.sin(2 * Math.PI * 1.7 * t))
-  }
-  return out
-}
-
-/** The well's hum (B12): a low steady tone with a slow beat. Loops seamlessly (whole cycles). */
-function makeWellHum(seconds = 4): Float32Array {
-  const n = RATE * seconds
-  const out = new Float32Array(n)
-  const parts = [
-    { cycles: 73 * seconds, a: 0.5 },
-    { cycles: 73.5 * seconds, a: 0.35 },
-    { cycles: 146 * seconds, a: 0.12 },
-  ]
-  for (let i = 0; i < n; i++) {
-    let s = 0
-    for (const p of parts) s += Math.sin((2 * Math.PI * p.cycles * i) / n) * p.a
-    out[i] = s * 0.5
-  }
-  return out
-}
-
-/** Dripping in a tunnel: a few drops at uneven times. Loops. */
-function makeDrips(seconds = 6): Float32Array {
-  const n = RATE * seconds
-  const out = new Float32Array(n)
-  const drops = [0.4, 1.9, 2.6, 4.1, 5.3]
-  for (const at of drops) {
-    const start = Math.floor(RATE * at)
-    const len = Math.floor(RATE * 0.25)
-    const f0 = 900 + Math.random() * 500
-    for (let i = 0; i < len && start + i < n; i++) {
-      const t = i / RATE
-      out[start + i] += Math.sin(2 * Math.PI * (f0 + 900 * t) * t) * Math.exp(-t * 30) * 0.4
-    }
-  }
-  return out
-}
-
-type StageName = 'hiss' | 'slam' | 'scrape' | 'bolt' | 'scratch' | 'grind' | 'humTrue' | 'humFalse' | 'shift' | 'count' | 'water'
 
 class AudioService {
   private rain?: Howl
   private drone?: Howl
   private stingSound?: Howl
-  private fx: Partial<Record<'bell' | 'knock' | 'phone' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune' | 'tam' | 'ring' | 'thud' | 'echo1' | 'echo2' | 'echo3' | 'underKnock' | 'lateStep', Howl>> = {}
+  private fx: Partial<Record<FxName, Howl>> = {}
   private ready = false
   private scene: SceneId = 'room'
+
+  constructor() {
+    this.prepare()
+  }
+
+  /** Build the sounds in the background, one per idle moment, before the first click needs them. */
+  private prepare() {
+    if (typeof window === 'undefined' || typeof window.requestIdleCallback !== 'function') return
+    let i = 0
+    const step = (dl: IdleDeadline) => {
+      while (i < SOUND_NAMES.length && (dl.timeRemaining() > 8 || dl.didTimeout)) {
+        if (this.ready) return
+        uriOf(SOUND_NAMES[i++])
+        if (dl.didTimeout) break
+      }
+      if (i < SOUND_NAMES.length && !this.ready) window.requestIdleCallback(step, { timeout: 2000 })
+    }
+    window.requestIdleCallback(step, { timeout: 2000 })
+  }
 
   unlock() {
     if (this.ready) return
     try {
-      const mk = (samples: Float32Array, loop: boolean, volume: number) =>
-        new Howl({ src: [wavDataUri(samples)], format: ['wav'], loop, volume })
-      this.rain = mk(makeRain(), true, 0)
-      this.drone = mk(makeDrone(), true, 0)
-      this.stingSound = mk(makeSting(), false, 0.7)
-      this.fx = {
-        bell: mk(makeBell(), false, 0.55),
-        knock: mk(makeKnockBack(), false, 0.8),
-        phone: mk(makePhone(), true, 0.5),
-        voice: mk(makeVoice(), false, 0.7),
-        snuff: mk(makeSnuff(), false, 0.6),
-        swell: mk(makeSwell(), false, 0.55),
-        match: mk(makeMatch(), false, 0.5),
-        tune: mk(makeTune(), false, 0.6),
-        tam: mk(makeTam(), false, 0.45),
-        ring: mk(makeRing(), false, 0.6),
-        thud: mk(makeThud(), false, 0.7),
-        echo1: mk(makeEcho(1), false, 0.5),
-        echo2: mk(makeEcho(2), false, 0.5),
-        echo3: mk(makeEcho(3), false, 0.5),
-        underKnock: mk(makeUnderKnock(), false, 0.6),
-        lateStep: mk(makeLateStep(), false, 0.45),
-      }
+      const mk = (name: SoundName, loop: boolean, volume: number) => new Howl({ src: [uriOf(name)], format: ['wav'], loop, volume })
+      this.rain = mk('rain', true, 0)
+      this.drone = mk('drone', true, 0)
+      this.stingSound = mk('sting', false, 0.7)
+      const fx: Partial<Record<FxName, Howl>> = {}
+      for (const name of Object.keys(FX_VOL) as FxName[]) fx[name] = mk(name, name === 'phone', FX_VOL[name])
+      this.fx = fx
       this.unlockStage(mk) // stages 6-9 (slice 10)
-      this.cues = buildCues(mk) // journey slice 10
+      const cues: Partial<Record<CueSound, Howl>> = {}
+      for (const name of Object.keys(CUE_VOL) as CueSound[]) cues[name] = mk(name, false, CUE_VOL[name])
+      this.cues = cues
       this.rain.play()
       this.drone.play()
+      this.setupOutput()
       this.ready = true
       this.setScene(this.scene)
+      this.startListener()
     } catch (e) {
       // Audio must never stop the game.
       console.warn('Audio unavailable', e)
@@ -801,12 +163,189 @@ class AudioService {
     // The village (outdoors in Hollowdene) is dry: B11 "dark and dry", B12 "dry air" (journey slice 10).
     if (scene !== 'journey') this.rain?.fade(this.rain.volume(), scene === 'room' ? 0.28 : scene === 'hollow' ? 0.3 : indoors ? 0.12 : scene === 'village' ? 0 : 0.45, 1200)
     this.drone?.fade(this.drone.volume(), scene === 'room' ? 0.1 : indoors ? 0.3 : 0.22, 1500)
+    this.applyAcoustics(scene)
   }
 
   /** Rain loudness for the place the player stands in: 0 is dry, 1 is heavy. */
   setRain(level: number) {
     if (!this.ready || this.scene !== 'journey') return
     this.rain?.volume((0.02 + 0.5 * level) * this.quietK()) // a `silence` holds it down (journey slice 10)
+  }
+
+  // ---- where sounds come from (src/core/soundspace.ts)
+
+  /** The thing the hero is using right now: reactions to it sound from it. */
+  private source: SoundSource | null = null
+  private readonly placed = { x: 0, y: 0, z: 0 }
+
+  /** Run `fn` with sounds it plays coming from `src` (the interactable used, or a lamp). */
+  withSource(src: SoundSource | null, fn: () => void) {
+    const prev = this.source
+    this.source = src
+    try {
+      fn()
+    } finally {
+      this.source = prev
+    }
+  }
+
+  /** The current source, so a delayed reaction can keep it (`after`). */
+  currentSource(): SoundSource | null {
+    return this.source
+  }
+
+  /** Pan a sound that has just started to where it comes from, or to the middle of her head. */
+  private place(howl: Howl, id: number, name: SoundName, at?: At | null) {
+    if (!Howler.usingWebAudio) return
+    try {
+      const ctx: SoundSource | null = at ? { scene: this.scene, x: at.x, y: at.y ?? 1, z: at.z } : this.source
+      const listener = { scene: this.scene, x: live.x, z: live.z, heading: live.heading }
+      if (placeSound(name, listener, ctx, this.placed)) {
+        const f = FALLOFF[name] ?? FALLOFF_DEFAULT
+        howl.pos(this.placed.x, this.placed.y, this.placed.z, id)
+        howl.pannerAttr(
+          {
+            panningModel: 'HRTF',
+            distanceModel: 'inverse',
+            refDistance: f.ref,
+            rolloffFactor: f.rolloff,
+            maxDistance: 10000,
+            coneInnerAngle: 360,
+            coneOuterAngle: 360,
+            coneOuterGain: 0,
+          },
+          id,
+        )
+      } else {
+        howl.stereo(0, id) // a sound played placed before is centred again
+      }
+    } catch {
+      /* audio must never stop the game */
+    }
+  }
+
+  // The listener follows the hero (position) and the camera (direction). Written straight to
+  // the AudioListener's parameters, smoothed, only when they change: no per-frame allocation.
+  private raf = 0
+  private lx = NaN
+  private lz = NaN
+  private lyaw = NaN
+  private readonly fwd = { x: 0, z: -1 }
+
+  private startListener() {
+    if (this.raf || typeof requestAnimationFrame !== 'function' || !Howler.ctx) return
+    const tick = () => {
+      this.raf = requestAnimationFrame(tick)
+      const cx = Howler.ctx
+      if (!cx || cx.state !== 'running') return
+      const { x, z, yaw } = live
+      if (Math.abs(x - this.lx) < 0.01 && Math.abs(z - this.lz) < 0.01 && Math.abs(yaw - this.lyaw) < 0.005) return
+      this.lx = x
+      this.lz = z
+      this.lyaw = yaw
+      forwardOf(yaw, this.fwd)
+      const l = cx.listener
+      const t = cx.currentTime
+      try {
+        if (l.positionX) {
+          l.positionX.setTargetAtTime(x, t, 0.03)
+          l.positionY.setTargetAtTime(EAR_Y, t, 0.03)
+          l.positionZ.setTargetAtTime(z, t, 0.03)
+          l.forwardX.setTargetAtTime(this.fwd.x, t, 0.03)
+          l.forwardY.setTargetAtTime(0, t, 0.03)
+          l.forwardZ.setTargetAtTime(this.fwd.z, t, 0.03)
+          l.upX.setTargetAtTime(0, t, 0.03)
+          l.upY.setTargetAtTime(1, t, 0.03)
+          l.upZ.setTargetAtTime(0, t, 0.03)
+        } else {
+          l.setPosition(x, EAR_Y, z)
+          l.setOrientation(this.fwd.x, 0, this.fwd.z, 0, 1, 0)
+        }
+      } catch {
+        /* audio must never stop the game */
+      }
+    }
+    this.raf = requestAnimationFrame(tick)
+  }
+
+  // ---- output: the place's reverb and a limiter, after Howler's master volume
+
+  private comp?: DynamicsCompressorNode
+  private verb?: ConvolverNode
+  private wet?: GainNode
+  private verbDecay = -1
+  private verbTimer?: ReturnType<typeof setTimeout>
+  private readonly impulses = new Map<number, AudioBuffer>()
+
+  private setupOutput() {
+    const cx = Howler.ctx
+    const master = Howler.masterGain
+    if (!Howler.usingWebAudio || !cx || !master || this.comp) return
+    try {
+      const comp = cx.createDynamicsCompressor()
+      comp.threshold.value = -12
+      comp.knee.value = 8
+      comp.ratio.value = 3.5
+      comp.attack.value = 0.004
+      comp.release.value = 0.25
+      const verb = cx.createConvolver()
+      const wet = cx.createGain()
+      wet.gain.value = 0
+      master.disconnect()
+      master.connect(comp) // dry
+      master.connect(verb)
+      verb.connect(wet)
+      wet.connect(comp)
+      comp.connect(cx.destination)
+      this.comp = comp
+      this.verb = verb
+      this.wet = wet
+    } catch {
+      /* without it the sounds still play, dry */
+    }
+  }
+
+  private impulseFor(decay: number): AudioBuffer | undefined {
+    const cx = Howler.ctx
+    if (!cx) return undefined
+    let b = this.impulses.get(decay)
+    if (!b) {
+      const [l, r] = impulse(cx.sampleRate, decay)
+      b = cx.createBuffer(2, l.length, cx.sampleRate)
+      b.getChannelData(0).set(l)
+      b.getChannelData(1).set(r)
+      this.impulses.set(decay, b)
+    }
+    return b
+  }
+
+  /** Fade to the new place's reverb. Swapping the room is done while the reverb is silent. */
+  private applyAcoustics(scene: SceneId) {
+    const cx = Howler.ctx
+    const verb = this.verb
+    const wet = this.wet
+    if (!cx || !verb || !wet) return
+    const a = ACOUSTICS[scene]
+    try {
+      const t = cx.currentTime
+      if (a.decay === this.verbDecay) {
+        wet.gain.setTargetAtTime(a.wet, t, 0.3)
+        return
+      }
+      wet.gain.setTargetAtTime(0, t, 0.06)
+      if (this.verbTimer) clearTimeout(this.verbTimer)
+      this.verbTimer = setTimeout(() => {
+        try {
+          verb.buffer = this.impulseFor(a.decay) ?? null
+          this.verbDecay = a.decay
+          wet.gain.setTargetAtTime(a.wet, cx.currentTime, 0.3)
+        } catch {
+          /* audio must never stop the game */
+        }
+      }, 300)
+    } catch {
+      /* audio must never stop the game */
+    }
   }
 
   // ---- journey slice 10: generated journey sounds and the silence beat
@@ -818,13 +357,16 @@ class AudioService {
     return performance.now() < this.quietUntil ? this.quietTo : 1
   }
 
-  /** Play a journey sound. `volume` (0..1) scales its default loudness, e.g. by distance. */
-  cue(name: CueSound, volume?: number) {
+  /**
+   * Play a journey sound. `volume` (0..1) scales its default loudness, e.g. by distance.
+   * `at` is where it comes from, when the caller knows (the shrine, the trunk, the oak).
+   */
+  cue(name: CueSound, volume?: number, at?: At) {
     const h = this.cues[name]
     if (!h) return
     try {
       if (volume !== undefined) h.volume(Math.max(0, Math.min(1, volume)) * CUE_VOL[name])
-      this.shot(name, h)
+      this.shot(name, h, name, at)
     } catch {
       /* audio must never stop the game */
     }
@@ -858,24 +400,31 @@ class AudioService {
   }
 
   sting() {
-    this.shot('sting', this.stingSound)
+    this.shot('sting', this.stingSound, 'sting')
   }
 
   /** One-shot story sounds (slice 2). Missing or failed sounds are skipped silently. */
-  play(name: 'bell' | 'knock' | 'voice' | 'snuff' | 'swell' | 'match' | 'tune' | 'tam' | 'ring' | 'thud' | 'echo1' | 'echo2' | 'echo3' | 'underKnock' | 'lateStep') {
+  play(name: PlayName, at?: At) {
     try {
-      this.shot(name, this.fx[name])
+      this.shot(name, this.fx[name], name, at)
     } catch {
       /* audio must never stop the game */
     }
   }
 
-  /** The telephone loops until stopped. */
+  /** The telephone loops until stopped. It rings from the telephone in the hero's scene. */
   phone(on: boolean) {
     const p = this.fx.phone
     if (!p) return
-    if (on && !p.playing()) p.play()
-    if (!on) p.stop()
+    try {
+      if (on && !p.playing()) {
+        const id = p.play()
+        this.withSource(phoneSource(this.scene), () => this.place(p, id, 'phone'))
+      }
+      if (!on) p.stop()
+    } catch {
+      /* audio must never stop the game */
+    }
   }
 
   setMuted(m: boolean) {
@@ -886,6 +435,7 @@ class AudioService {
   // ---- stages 6-9 sounds (slice 10)
   private sx: Partial<Record<StageName, Howl>> = {}
   private wellHumLoop?: Howl
+  private wellHumId = -1
   private dripLoop?: Howl
   /** The well has been woken by its bell (B12): it hums louder from then on. */
   private wellAwake = false
@@ -893,23 +443,13 @@ class AudioService {
   /** 1 normally; lower after each house searched in Stage 7 (B12: the village grows quieter). */
   private villageK = 1
 
-  private unlockStage(mk: (samples: Float32Array, loop: boolean, volume: number) => Howl) {
-    this.sx = {
-      hiss: mk(makeHiss(), false, 0.35),
-      slam: mk(makeSlam(), false, 0.8),
-      scrape: mk(makeScrape(), false, 0.45),
-      bolt: mk(makeBolt(), false, 0.6),
-      scratch: mk(makeScratch(), false, 0.5),
-      grind: mk(makeGrind(), false, 0.7),
-      humTrue: mk(makeHum(LAMP_SONG_TRUE), false, 0.32), // quiet (B12)
-      humFalse: mk(makeHum(LAMP_SONG_FALSE), false, 0.32),
-      shift: mk(makeShift(), false, 0.6),
-      count: mk(makeCount(), false, 0.3),
-      water: mk(makeWater(), false, 0.7),
-    }
-    this.wellHumLoop = mk(makeWellHum(), true, 0)
-    this.dripLoop = mk(makeDrips(), true, 0)
-    this.wellHumLoop.play()
+  private unlockStage(mk: (name: SoundName, loop: boolean, volume: number) => Howl) {
+    const sx: Partial<Record<StageName, Howl>> = {}
+    for (const name of Object.keys(STAGE_VOL) as StageName[]) sx[name] = mk(name, false, STAGE_VOL[name])
+    this.sx = sx
+    this.wellHumLoop = mk('wellHum', true, 0)
+    this.dripLoop = mk('drips', true, 0)
+    this.wellHumId = this.wellHumLoop.play()
     this.dripLoop.play()
   }
 
@@ -921,7 +461,7 @@ class AudioService {
         this.applyWell()
         return
       }
-      this.shot(name, this.sx[name])
+      this.shot(name, this.sx[name], name)
     } catch {
       /* audio must never stop the game */
     }
@@ -931,6 +471,8 @@ class AudioService {
   wellHum(on: boolean, awake?: boolean) {
     this.wellOn = on
     if (awake !== undefined) this.wellAwake = awake
+    const h = this.wellHumLoop
+    if (on && h && this.wellHumId >= 0) this.withSource(WELL, () => this.place(h, this.wellHumId, 'wellHum'))
     this.applyWell()
   }
 
@@ -1040,7 +582,7 @@ class AudioService {
   }
 
   /** Start a one-shot within the voice limit (src/core/voices.ts): the oldest voice makes room. */
-  private shot(group: string, howl: Howl | undefined) {
+  private shot(group: string, howl: Howl | undefined, name: SoundName, at?: At) {
     if (!howl) return
     const now = performance.now()
     // A sound still decoding is not "playing" yet, so a just-started voice counts for a moment.
@@ -1053,6 +595,7 @@ class AudioService {
       this.voices.splice(d.steal, 1)
     }
     const id = howl.play()
+    this.place(howl, id, name, at)
     this.voices.push({ group, startedAt: now, howl, id })
   }
 

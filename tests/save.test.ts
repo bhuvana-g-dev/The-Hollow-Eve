@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { WORLD, type SceneId } from '../src/core/content'
 import {
-  DEFAULT_SETTINGS, NIGHT_STEP, SAVE_VERSION, SETTING_RANGES, clampSetting, parseSave, parseSettings, resumePlan,
-  type SaveData,
+  DEFAULT_SETTINGS, NIGHT_STEP, SAVE_VERSION, SETTING_RANGES, clampSetting, effectiveReduceFlicker, parseSave,
+  parseSettings, resumePlan, type SaveData,
 } from '../src/core/save'
 
 /** Save and continue (src/core/save.ts). */
@@ -119,6 +119,16 @@ describe('settings (requirement 12.3, 12.4)', () => {
     const s = parseSettings(JSON.stringify({ muted: true, reduceMotion: false, hero: 'boy' }))
     expect(s).toEqual({ ...DEFAULT_SETTINGS, muted: true, reduceMotion: false, hero: 'boy' })
     expect(s.subtitles).toBe(true)
+  })
+
+  it('reduce-flicker is its own setting (requirement 9.6), and follows reduce-motion until it is set', () => {
+    expect(parseSettings(null).reduceFlicker).toBeNull()
+    expect(parseSettings(JSON.stringify({ reduceFlicker: true })).reduceFlicker).toBe(true)
+    expect(parseSettings(JSON.stringify({ reduceFlicker: 'yes' })).reduceFlicker).toBeNull()
+    expect(effectiveReduceFlicker(null, true)).toBe(true)
+    expect(effectiveReduceFlicker(null, false)).toBe(false)
+    expect(effectiveReduceFlicker(false, true)).toBe(false)
+    expect(effectiveReduceFlicker(true, false)).toBe(true)
   })
 
   it('round-trips valid settings', () => {

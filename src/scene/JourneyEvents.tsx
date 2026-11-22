@@ -73,7 +73,7 @@ function WatcherLights() {
   const mats = useRef<(THREE.MeshBasicMaterial | null)[]>([])
   useFrame(() => {
     const now = performance.now()
-    const reduce = useGame.getState().reduceMotion
+    const reduce = useGame.getState().reduceFlicker
     for (let i = 0; i < WATCHER_SPOTS.length; i++) {
       const m = mats.current[i]
       if (!m) continue
@@ -220,7 +220,7 @@ function FestivalGlow() {
 
   useFrame(() => {
     const now = performance.now()
-    const reduce = useGame.getState().reduceMotion
+    const reduce = useGame.getState().reduceFlicker
     // B10 Section 6: the valley glows (flares), then flickers (j6_view).
     const flare = now < (cues.flare.get('festival') ?? 0)
     const until = flickerUntil('festival')
@@ -390,7 +390,7 @@ function WindowFlicker() {
       const until = flickerUntil(h.id)
       const on = now < until && !s.fx.lightsOut.includes(h.id)
       g.visible = on
-      if (on) m.opacity = 1 - flickerFactor(now, until, s.reduceMotion)
+      if (on) m.opacity = 1 - flickerFactor(now, until, s.reduceFlicker)
     }
   })
   return (

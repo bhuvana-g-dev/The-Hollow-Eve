@@ -9,6 +9,7 @@
  */
 import { ITEMS, WORLD, type SceneId } from './content'
 import { endingOf, type EndingId } from './dialogue'
+import { HEARD_MAX } from './captions'
 
 export const SAVE_VERSION = 1
 export const SAVE_KEY = 'hollow-eve-save'
@@ -30,7 +31,12 @@ export interface SaveData {
   doorOpen: boolean
   lanternOut: boolean
   sitters: number
+  /** The diary's "Voices in the dark" log (slice 11). Optional: older saves have none. */
+  heard?: string[]
 }
+
+/** Longest caption line a save may carry back into the diary. */
+const HEARD_LINE_MAX = 400
 
 /** Where the hero stands after leaving the Keeper's House at night (the street's safe point). */
 export const NIGHT_STEP: SavePos = { x: 0, z: -21.5, yaw: Math.PI }
@@ -78,6 +84,9 @@ export function parseSave(raw: string | null | undefined): SaveData | null {
     if (inBounds(scene, cand)) pos = cand
   }
   const sitters = isNum(d.sitters) ? Math.max(0, Math.min(6, Math.round(d.sitters))) : 0
+  const heard = Array.isArray(d.heard)
+    ? d.heard.filter((h): h is string => typeof h === 'string' && h.length > 0 && h.length <= HEARD_LINE_MAX).slice(-HEARD_MAX)
+    : []
 
   return {
     v: SAVE_VERSION,
@@ -90,6 +99,7 @@ export function parseSave(raw: string | null | undefined): SaveData | null {
     doorOpen: d.doorOpen === true,
     lanternOut: d.lanternOut === true,
     sitters,
+    ...(heard.length ? { heard } : {}),
   }
 }
 
@@ -100,8 +110,13 @@ export type Quality = 'low' | 'high'
 /** Player settings, kept between visits (requirement 12.3, 12.4). */
 export interface Settings {
   muted: boolean
-  /** null: follow the system's "reduce motion" setting. Also turns off light flicker. */
+  /** null: follow the system's "reduce motion" setting. Head bob, drips, sway and animated turns. */
   reduceMotion: boolean | null
+  /**
+   * Requirement 9.6: light flicker becomes a slow, low-contrast change (no more than three
+   * flashes a second). null: follow reduce-motion.
+   */
+  reduceFlicker: boolean | null
   hero: 'girl' | 'boy'
   /** Master volume, 0 to 1. */
   volume: number
@@ -125,6 +140,7 @@ export const SETTING_RANGES = {
 export const DEFAULT_SETTINGS: Settings = {
   muted: false,
   reduceMotion: null,
+  reduceFlicker: null,
   hero: 'girl',
   volume: 1,
   sensitivity: 1,
@@ -153,6 +169,7 @@ export function parseSettings(raw: string | null | undefined): Settings {
   const d = o as Record<string, unknown>
   if (typeof d.muted === 'boolean') out.muted = d.muted
   if (typeof d.reduceMotion === 'boolean') out.reduceMotion = d.reduceMotion
+  if (typeof d.reduceFlicker === 'boolean') out.reduceFlicker = d.reduceFlicker
   if (d.hero === 'boy' || d.hero === 'girl') out.hero = d.hero
   if (isNum(d.volume)) out.volume = clampTo(d.volume, SETTING_RANGES.volume)
   if (isNum(d.sensitivity)) out.sensitivity = clampTo(d.sensitivity, SETTING_RANGES.sensitivity)
@@ -161,6 +178,11 @@ export function parseSettings(raw: string | null | undefined): Settings {
   if (isNum(d.uiScale)) out.uiScale = clampTo(d.uiScale, SETTING_RANGES.uiScale)
   if (d.quality === 'low' || d.quality === 'high') out.quality = d.quality
   return out
+}
+
+/** The reduce-flicker value in force: its own switch if set, else the same as reduce-motion. */
+export function effectiveReduceFlicker(setting: boolean | null, reduceMotion: boolean): boolean {
+  return setting ?? reduceMotion
 }
 
 /** Clamp a setting the player changed to its allowed range. */

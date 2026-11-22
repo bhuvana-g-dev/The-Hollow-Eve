@@ -68,30 +68,30 @@ export const TASKS: Task[] = [
   {
     id: 'task2',
     title: 'The Letter', // DRAFT title
-    brief: 'Look closer.', // DRAFT
-    hint: 'The letter may say more than its words.', // DRAFT
+    brief: 'Grandmother wants you to come. Find out where.', // DRAFT (slice 11, from the letter)
+    hint: 'The letter may say more than its words. Turn it over.', // DRAFT (slice 11)
     steps: [
-      { text: 'Inspect the letter', flag: 'inspected_letter' },
+      { text: 'Turn the letter over', flag: 'inspected_letter' }, // DRAFT wording (slice 11)
       { text: 'Find the old map', flag: 'found_map' },
-      { text: 'Locate the village', flag: 'located_village' },
+      { text: 'Find the village on the map', flag: 'located_village' }, // DRAFT wording (slice 11)
     ],
   },
   {
     id: 'task3',
     title: 'The Map', // DRAFT title
-    brief: 'Find the way.', // DRAFT
-    hint: 'The route is marked on the map.', // DRAFT
+    brief: 'Follow the red road to where it ends.', // DRAFT (slice 11, B9 Stage 2)
+    hint: 'Keep to the lamps. Never the short way.', // B9 Stage 2 (the map's pencil note)
     steps: [
-      { text: 'Examine the map', flag: 'examined_map' },
-      { text: 'Find the marked location', flag: 'found_mark' },
-      { text: 'Travel to the village', flag: 'traveled' },
+      { text: 'Follow the red route', flag: 'examined_map' }, // DRAFT wording (slice 11)
+      { text: 'Find the mark on the route', flag: 'found_mark' }, // DRAFT wording (slice 11)
+      { text: 'Travel to Hollowdene', flag: 'traveled' }, // DRAFT wording (slice 11)
     ],
   },
   {
     id: 'task4',
     title: 'The Journey', // DRAFT title
-    brief: 'Follow the route on the map.', // DRAFT
-    hint: 'A wrong turn leads nowhere. Check the map.', // DRAFT
+    brief: 'Walk the Lamp Road to Hollowdene.', // DRAFT (slice 11, B4)
+    hint: 'Keep to the lamps. A wrong turn is the short way. Check the map (M).', // DRAFT (slice 11)
     // Stages and their descriptions are the owner's outline (story.md, Journey).
     // Sub-objectives are story.md Part B10 (approved). Sections 4 to 6 were completed in slice 6.
     steps: [
@@ -172,8 +172,8 @@ export const TASKS: Task[] = [
   {
     id: 'task5',
     title: 'The Village', // DRAFT title
-    brief: 'Something is wrong.', // from Scene 4
-    hint: 'Only a few houses have lights on.', // from Scene 4
+    brief: 'Something is wrong. Find the last house.', // Scene 4, plus the letter ("The house is the last one.")
+    hint: 'The key will be waiting where the road ends.', // the letter (B15)
     steps: [
       { text: 'Explore the village', flag: 'explored_village' },
       { text: 'Find the abandoned house', flag: 'found_house' },
@@ -184,7 +184,7 @@ export const TASKS: Task[] = [
     // Stage 5 is outline only in story.md ("Search for clues"). Everything here is DRAFT.
     id: 'task6',
     title: 'The House', // DRAFT title
-    brief: 'Search for clues.', // from the owner's outline
+    brief: 'Search for clues. She said she would tell you the rest inside.', // owner's outline + the letter
     hint: 'Something here was left behind.', // DRAFT
     steps: [
       { text: 'Enter the house', flag: 'entered_house' }, // DRAFT wording
@@ -223,7 +223,7 @@ export const TASKS: Task[] = [
     // Stage 8 (story.md B12, approved).
     id: 'task9',
     title: 'The Underground',
-    brief: 'Go down.',
+    brief: 'Go down, toward the counting.', // DRAFT (slice 11, B12 "Far below, a child is counting")
     hint: 'Light travels. So does sound.',
     steps: [
       { text: "Go down the Keeper's Way", flag: 'u_descend' },
@@ -483,6 +483,21 @@ export const CUE_SOUNDS: readonly CueSound[] = [
  */
 export const NIGHT_SITTER_MS: readonly number[] = [4000, 12000, 20000, 28000, 36000, 44000]
 
+/** One hum of the Lamp Song lasts about 4.5 s (six 0.62 s notes and a held last note, audio.ts). */
+export const LAMP_SONG_ECHO_MS = 5600
+
+/**
+ * B14 table: at Ines's window and in the memory room the Lamp Song is heard both ways. The true
+ * tune is hummed, then the Answer repeats what was sung into its reach (R1) with the last note
+ * wrong: the false tune. The order and the gap are a DRAFT choice.
+ */
+export function lampSongBoth(afterMs: number): Fx[] {
+  return [
+    { kind: 'after', afterMs, fx: [{ kind: 'sound', name: 'humTrue' }] },
+    { kind: 'after', afterMs: afterMs + LAMP_SONG_ECHO_MS, fx: [{ kind: 'sound', name: 'humFalse' }] },
+  ]
+}
+
 // ---- journey slice 10: who goes dark in Tallow Green (story.md B10 Section 2)
 /** The notice board stands here; "ahead" is north of it (smaller z). */
 const V1_BOARD_Z = -170
@@ -619,7 +634,8 @@ export const REACTIONS: Record<string, Fx[]> = {
   n_out: [{ kind: 'thunder' }, { kind: 'exitHouse', afterMs: 1200 }, { kind: 'after', afterMs: 2700, fx: [{ kind: 'sound', name: 'slam' }] }],
   n_win_a: [{ kind: 'flicker', ms: 500 }],
   // B12 Stage 6 sound: the tune hummed once from window C (true version, quiet).
-  n_win_c: [{ kind: 'flicker', ms: 500 }, { kind: 'after', afterMs: 900, fx: [{ kind: 'sound', name: 'humTrue' }] }],
+  // B14 table, Ines's window: true and false (the Answer repeats it, wrong).
+  n_win_c: [{ kind: 'flicker', ms: 500 }, ...lampSongBoth(900)],
   n_windows: [
     { kind: 'bell' },
     // The street lamps die from the south, one by one, each with a faint exhale (B12).
@@ -799,12 +815,12 @@ export const STONE_WRONG: Fx[] = [
 /**
  * Stage 8.2 (B12): mother's voice (false) calls the false name from the corridor while the hero
  * is in the memory room. Being called costs nothing; only answering the telephone does (B14).
- * B14 table: the Lamp Song is heard here, false (slice 10).
+ * B14 table: the Lamp Song is heard here both ways, true then false (lampSongBoth).
  */
 export const MEMORY_CALL: Fx[] = [
   { kind: 'voice' },
   { kind: 'say', text: `"${SMEAR}. Come to bed, come to bed."` }, // DRAFT arrangement of B12's line with the smear
-  { kind: 'after', afterMs: 4200, fx: [{ kind: 'sound', name: 'humFalse' }] },
+  ...lampSongBoth(4200),
 ]
 
 /** Stage 8.4 (B12): from behind the sluice door, a woman's voice hums the tune, wrong. Repeats while the hero is there. */

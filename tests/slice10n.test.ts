@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  BELLS_WRONG, BELL_HUM, INTERACTABLES, INTERACT_POS, MEMORY_CALL, REACTIONS, STONE_WRONG, WORLD, type Fx,
+  BELLS_WRONG, BELL_HUM, INTERACTABLES, INTERACT_POS, LAMP_SONG_ECHO_MS, MEMORY_CALL, REACTIONS, STONE_WRONG, WORLD,
+  lampSongBoth, type Fx,
 } from '../src/core/content'
 import { boxFromCentre } from '../src/core/collision'
 import { CHORUS_HOMES, MARTA, laneDistance, stepToward } from '../src/core/chorus'
@@ -101,6 +102,9 @@ describe('Stage 6 reactions (B12)', () => {
 
   it('window C hums the tune once (true version); the bell and the end of the night wake the well', () => {
     expect(all(REACTIONS.n_win_c).some((f) => f.kind === 'sound' && f.name === 'humTrue')).toBe(true)
+    // B14 table: Ines's window hears the Lamp Song true and false, true first.
+    const order = all(REACTIONS.n_win_c).filter((f) => f.kind === 'sound').map((f) => (f as { name: string }).name)
+    expect(order).toEqual(['humTrue', 'humFalse'])
     const bell = INTERACTABLES.find((i) => i.id === 'well_bell')!
     expect(bell.fx!.some((f) => f.kind === 'sound' && f.name === 'wellWake')).toBe(true)
     expect(REACTIONS.n_survive.some((f) => f.kind === 'sound' && f.name === 'wellWake')).toBe(true)
@@ -176,6 +180,18 @@ describe('Stage 8 (B12)', () => {
     expect(say.text).toContain(SMEAR)
     expect(MEMORY_CALL.some((f) => f.kind === 'softFail')).toBe(false) // being called costs nothing
     expect(all(MEMORY_CALL).some((f) => f.kind === 'sound' && f.name === 'humFalse')).toBe(true)
+    // B14 table: the memory room hears the Lamp Song true and false, true first.
+    const order = all(MEMORY_CALL).filter((f) => f.kind === 'sound').map((f) => (f as { name: string }).name)
+    expect(order).toEqual(['humTrue', 'humFalse'])
+  })
+
+  it('lampSongBoth: the false hum starts only after the true one has finished', () => {
+    const [t, f] = lampSongBoth(1000) as Extract<Fx, { kind: 'after' }>[]
+    expect(t.fx).toEqual([{ kind: 'sound', name: 'humTrue' }])
+    expect(f.fx).toEqual([{ kind: 'sound', name: 'humFalse' }])
+    // six 0.62 s notes plus the held last note: about 4.5 s
+    expect(f.afterMs - t.afterMs).toBe(LAMP_SONG_ECHO_MS)
+    expect(LAMP_SONG_ECHO_MS).toBeGreaterThan(6 * 620 + 800)
   })
 
   it('the Bell Gallery: the false hum behind the door; a wrong tune makes the Quiet Ones shift', () => {

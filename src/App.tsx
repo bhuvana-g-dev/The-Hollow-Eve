@@ -9,6 +9,7 @@ import { Caption, ContentWarning, EndCard, Fade, FaultScreen, PauseMenu, PausePr
 import { ErrorBoundary } from './hud/ErrorBoundary'
 import { useSystem } from './state/system'
 import { TaskPanel } from './hud/TaskPanel'
+import { DiaryModal, DiarySticker, IntroModal } from './hud/Diary'
 import { HushMeter, LanternHint } from './hud/Hush'
 import { JourneyMapModal, MiniMap } from './hud/LiveMap'
 import { DevNav } from './dev/DevNav' // TEMP DEV: remove before submission
@@ -69,6 +70,11 @@ function GameScreens(props: { phase: Phase; modal: Modal; scene: SceneId; reduce
           <Caption />
           <HushMeter />
           <LanternHint />
+          {/* Slice 11: the diary sticker, the diary, and the first page of a new game. */}
+          {/* Always mounted, so a line written while a panel was open still stirs it afterwards. */}
+          <DiarySticker hidden={modal !== 'none'} />
+          {modal === 'diary' && <DiaryModal />}
+          {modal === 'intro' && <IntroModal />}
           {modal === 'inventory' && <InventoryModal />}
           {modal === 'letter' && <LetterModal />}
           {modal === 'doc' && <DocModal />}

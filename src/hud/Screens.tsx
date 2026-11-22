@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { INTERACTABLES } from '../core/content'
-import { EPILOGUES, splitSmear } from '../core/dialogue'
+import { EPILOGUES, splitSmear, type EndingId } from '../core/dialogue'
+import { HERO_WORDS, RECAP, fates } from '../core/diary'
 import { SETTING_RANGES } from '../core/save'
 import { useGame } from '../state/store'
 import { useSettings } from '../state/settings'
@@ -40,7 +41,7 @@ export function ContentWarning() {
       <Paper seed={5} className="sheet narrow" label="Content warning">
         <h1 className="blood title">Before you begin</h1>
         <p className="blood">This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
-        <p className="blood">Headphones are recommended. You can turn off flicker and motion on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
+        <p className="blood">Headphones are recommended. You can turn off light flicker and motion in Settings on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
         <button className="btn" onClick={accept} autoFocus>I understand</button>
       </Paper>
     </div>
@@ -94,14 +95,16 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 
 /**
  * Settings (requirement 12.3), kept between visits. Reached from the start screen and the
- * pause menu. "Flicker and motion" covers both reduce-motion and reduce-flicker: the scenes
- * read one switch for light flicker, drips, bob and shake.
+ * pause menu. "Motion" is reduce-motion (bob, drips, sway, animated turns); "Light flicker"
+ * is reduce-flicker (requirement 9.6). Until it is changed, light flicker follows motion.
  */
 function SettingsPanel({ onBack }: { onBack: () => void }) {
   const muted = useGame((s) => s.muted)
   const toggleMute = useGame((s) => s.toggleMute)
   const reduce = useGame((s) => s.reduceMotion)
   const toggleMotion = useGame((s) => s.toggleReduceMotion)
+  const reduceFlicker = useGame((s) => s.reduceFlicker)
+  const toggleFlicker = useGame((s) => s.toggleReduceFlicker)
   const st = useSettings()
   const R = SETTING_RANGES
   return (
@@ -110,6 +113,10 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
       <Toggle label="Sound" on={!muted} onChange={toggleMute} />
       <Slider id="set-volume" label="Volume" value={st.volume} min={R.volume.min} max={R.volume.max} step={0.05} show={pct} onChange={st.setVolume} />
       <Toggle label="Subtitles" on={st.subtitles} onChange={() => st.setSubtitles(!st.subtitles)} />
+      {!st.subtitles && (
+        // Slice 11: nothing said is lost with subtitles off.
+        <p className="blood small-note">Off: every line is still written in your diary (<kbd>N</kbd>), under &ldquo;Voices in the dark&rdquo;.</p>
+      )}
       <Slider
         id="set-sens"
         label="Mouse sensitivity"
@@ -121,7 +128,8 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
         onChange={st.setSensitivity}
       />
       <Toggle label="Invert camera up/down" on={st.invertY} onChange={() => st.setInvertY(!st.invertY)} />
-      <Toggle label="Flicker and motion" on={!reduce} onChange={toggleMotion} />
+      <Toggle label="Motion" on={!reduce} onChange={toggleMotion} />
+      <Toggle label="Light flicker" on={!reduceFlicker} onChange={toggleFlicker} />
       <Slider id="set-scale" label="Text size" value={st.uiScale} min={R.uiScale.min} max={R.uiScale.max} step={0.05} show={pct} onChange={st.setUiScale} />
       <div className="set-row" role="radiogroup" aria-label="Quality">
         <span className="blood set-label">Quality</span>
@@ -322,29 +330,86 @@ export function FaultScreen() {
   )
 }
 
+/**
+ * Stage 9's close (slice 11): the epilogue card, then what happened in Hollowdene, then what
+ * became of everyone under the ending reached. Lines write themselves in, one by one.
+ */
+function EndingPages({ ending }: { ending: EndingId }) {
+  const restart = useGame((s) => s.restart)
+  const flags = useGame((s) => s.flags)
+  const reduceMotion = useGame((s) => s.reduceMotion)
+  const [page, setPage] = useState<0 | 1 | 2>(0)
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref, page)
+  const card = EPILOGUES[ending]
+  const ink = (i: number) => ({ '--i': i }) as CSSProperties
+  return (
+    <div className={`screen dark ending-screen ${reduceMotion ? 'calm' : ''}`} ref={ref}>
+      <div className="ending-embers" aria-hidden="true" />
+      {page === 0 && (
+        // The epilogue card for the ending reached (story.md B15, N14).
+        <Paper seed={88} className="sheet narrow ending-sheet" label={card.title}>
+          <h1 className="blood title big">{card.title}</h1>
+          <div className="end-lines">
+            {card.lines.map((l, i) => (
+              <p key={i} className="blood ink ink-new" style={ink(i)}>{l}</p>
+            ))}
+          </div>
+          <div className="row">
+            <button className="btn" onClick={restart}>Play again</button>
+            <button className="btn danger" onClick={() => setPage(1)} autoFocus>What really happened</button>
+          </div>
+        </Paper>
+      )}
+      {page === 1 && (
+        <Paper seed={131} className="sheet ending-sheet" label={RECAP.title}>
+          <h2 className="blood title small-title">{RECAP.title}</h2>
+          <div className="letter-text recap-text">
+            {RECAP.lines.map((l, i) => (
+              <p key={i} className="blood ink ink-new" style={ink(i)}>{l}</p>
+            ))}
+            <div className="revelation">
+              {RECAP.revelation.map((l, i) => (
+                <p key={i} className="blood ink ink-new" style={ink(RECAP.lines.length + i)}>{l}</p>
+              ))}
+            </div>
+          </div>
+          <div className="row">
+            <button className="btn danger" onClick={() => setPage(2)} autoFocus>What became of them</button>
+          </div>
+        </Paper>
+      )}
+      {page === 2 && (
+        <Paper seed={173} className="sheet ending-sheet" label="What became of them">
+          <h2 className="blood title small-title">What became of them</h2>
+          <p className="blood hero-words ink ink-new" style={ink(0)}>
+            <span className="small">AT THE PIT</span> {HERO_WORDS[ending]}
+          </p>
+          <ul className="fates">
+            {fates(ending, flags).map((f, i) => (
+              <li key={f.who} className="blood ink ink-new" style={ink(i + 1)}>
+                <strong>{f.who}.</strong> {f.what}
+              </li>
+            ))}
+          </ul>
+          <div className="row">
+            <button className="btn" onClick={() => setPage(1)}>Back</button>
+            <button className="btn danger" onClick={restart} autoFocus>Play again</button>
+          </div>
+        </Paper>
+      )}
+    </div>
+  )
+}
+
 export function EndCard() {
   const phase = useGame((s) => s.phase)
   const restart = useGame((s) => s.restart)
   const next = useGame((s) => s.endNext)
   const ending = useGame((s) => s.ending)
   if (phase !== 'ended') return null
-  if (ending) {
-    // Stage 9: the epilogue card for the ending reached (story.md B15, N14).
-    const card = EPILOGUES[ending]
-    return (
-      <div className="screen dark">
-        <Paper seed={88} className="sheet narrow" label={card.title}>
-          <h1 className="blood title big">{card.title}</h1>
-          <div className="end-lines">
-            {card.lines.map((l, i) => (
-              <p key={i} className="blood">{l}</p>
-            ))}
-          </div>
-          <button className="btn" onClick={restart} autoFocus>Play again</button>
-        </Paper>
-      </div>
-    )
-  }
+  if (ending) return <EndingPages ending={ending} />
+
   return (
     <div className="screen dark">
       <Paper seed={77} className="sheet narrow" label="To be continued">

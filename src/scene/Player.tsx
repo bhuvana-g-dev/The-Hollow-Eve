@@ -126,6 +126,11 @@ export function Player() {
         case 'KeyJ':
           s.togglePanel()
           break
+        case 'KeyN':
+          // Slice 11: the diary (what you have done, what you know, papers and voices).
+          if (s.modal === 'none') s.openModal('diary')
+          else if (s.modal === 'diary') s.closeModal()
+          break
         case 'Escape':
           if (s.modal !== 'none') s.closeModal()
           else s.pause()
@@ -281,6 +286,7 @@ export function Player() {
     live.x = b.x
     live.z = b.z
     live.heading = b.heading
+    live.yaw = b.yaw // the camera looks from behind along -yaw; the listener faces this way
     if (sceneId === 'journey') trackTrail(b.x, b.z)
     root.current.position.set(b.x, gy + (g.reduceMotion ? 0 : Math.abs(swing) * 0.03), b.z)
     root.current.rotation.y = b.heading
@@ -292,7 +298,7 @@ export function Player() {
     // easing in over 1.5 s from the moment it is taken.
     const warm = g.inventory.includes('hoodlamp') ? Math.min(1, Math.max(0, (performance.now() - cues.warmAt) / 1500)) : 0
     lantern.current.color.copy(LANTERN_COLD).lerp(LANTERN_WARM, warm)
-    lantern.current.intensity = cam.lantern * lampK * (1 + 0.15 * warm) * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceMotion)
+    lantern.current.intensity = cam.lantern * lampK * (1 + 0.15 * warm) * flickerFactor(performance.now(), g.fx.flickerUntil, g.reduceFlicker)
 
     // follow camera, pulled in when a wall or tall object is in the way
     const horiz = cam.dist * Math.cos(b.pitch)

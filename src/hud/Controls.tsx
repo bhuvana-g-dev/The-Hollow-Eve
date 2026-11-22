@@ -13,6 +13,7 @@ export const CONTROLS: ReadonlyArray<{ keys: string; action: string }> = [
   { keys: 'Tab', action: 'belongings' },
   { keys: 'M', action: 'map' },
   { keys: 'J', action: 'objectives' },
+  { keys: 'N', action: 'diary' },
   { keys: 'Esc', action: 'pause / close a panel' },
 ]
 

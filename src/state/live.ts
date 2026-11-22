@@ -9,6 +9,8 @@ export const live = {
   z: 0,
   /** Direction the hero faces. 0 faces north (negative z). */
   heading: 0,
+  /** Direction the camera looks, the same convention: what the hero's ears face (audio). */
+  yaw: 0,
   /** Current rain, 0..1, smoothed. */
   rain: 0,
   /** Current fog distance in metres. */
@@ -45,6 +47,7 @@ export function resetLive(x = 0, z = 0) {
   live.x = x
   live.z = z
   live.heading = 0
+  live.yaw = 0
   live.rain = 0
   live.fogFar = 55
   live.fogCap = Infinity

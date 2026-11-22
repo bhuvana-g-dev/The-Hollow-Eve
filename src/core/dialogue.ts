@@ -26,6 +26,8 @@ export const SILAS_LINE = '"It was only meant to be one night."'
 export interface TalkTopic {
   ask: string
   answer: string[]
+  /** Must be asked before "Let her finish" is offered (slice 11: the mother reveal is never skipped). */
+  required?: true
 }
 
 export interface TalkReply {
@@ -48,6 +50,7 @@ export const ORIEL_TALK = {
     },
     {
       ask: 'Where is my mother?',
+      required: true,
       answer: [
         'In the window. The lamp is for her.',
         'I claimed her the night it took the village, and I have spoken her name every night since.',
@@ -74,6 +77,11 @@ export const ORIEL_TALK = {
     { say: 'Is that all?', answer: ['It is all it ever was.'] },
     { say: '...', answer: [] },
   ] as TalkReply[],
+}
+
+/** "Let her finish" is offered only once every required question has been asked (slice 11). */
+export function canLetHerFinish(asked: readonly number[]): boolean {
+  return ORIEL_TALK.topics.every((t, i) => !t.required || asked.includes(i))
 }
 
 /**

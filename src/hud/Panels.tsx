@@ -3,7 +3,8 @@ import { BELLS, ITEMS, LETTER, STONE } from '../core/content'
 import { useFocusTrap } from './focus'
 import { audio } from '../audio/audio'
 import { findDocument } from '../core/documents'
-import { ORIEL_TALK, TAM_ASKS } from '../core/dialogue'
+import { ORIEL_TALK, TAM_ASKS, canLetHerFinish } from '../core/dialogue'
+import { PapersList } from './Diary'
 import { findInteractable, resolveInteraction } from '../core/flags'
 import { useGame } from '../state/store'
 import { Paper } from './Paper'
@@ -42,12 +43,15 @@ export function InventoryModal() {
                 <strong>{ITEMS[id].name}</strong>
                 <div className="small">{ITEMS[id].description}</div>
               </div>
-              {id === 'letter' && <button className="btn" onClick={() => openModal('letter')}>Read</button>}
+              {id === 'letter' && <button className="btn" onClick={() => openModal('letter', 'inventory')}>Read</button>}
               {id === 'map' && <button className="btn" onClick={() => openModal('map')}>Open</button>}
-              {ITEMS[id].doc && <button className="btn" onClick={() => openDoc(ITEMS[id].doc!)}>Read</button>}
+              {ITEMS[id].doc && <button className="btn" onClick={() => openDoc(ITEMS[id].doc!, 'inventory')}>Read</button>}
             </li>
           ))}
         </ul>
+        {/* Slice 11: every paper read so far, to read again. */}
+        <h3 className="blood title small-title papers-title">Papers you have read</h3>
+        <PapersList back="inventory" />
         <button className="btn close" onClick={close}>Close <kbd>Esc</kbd></button>
       </Paper>
     </div>
@@ -228,7 +232,10 @@ export function TalkModal() {
                 {t.ask}
               </button>
             ))}
-            <button className="btn" onClick={() => setClosing(true)}>Let her finish</button>{/* DRAFT */}
+            {/* Slice 11: she always tells you about your mother before she can be cut short. */}
+            {canLetHerFinish(asked) && (
+              <button className="btn" onClick={() => setClosing(true)}>Let her finish</button> /* DRAFT */
+            )}
           </div>
         )}
         {closing && reply === null && (
@@ -311,6 +318,19 @@ export function MapModal() {
             ))}
           </g>
 
+          {/* Slice 11 (B9 Stage 2): the map's title, the villages on the road, and the pencil note. */}
+          <text x="300" y="42" textAnchor="middle" className="map-text map-title">THE LAMP ROAD</text>
+          <g className="map-stop" transform="translate(206 258)" aria-hidden="true">
+            <rect x="-6" y="-5" width="10" height="8" fill="#3a2a1a" />
+            <rect x="6" y="-2" width="8" height="6" fill="#3a2a1a" />
+            <text y="30" textAnchor="middle" className="map-text map-small">Tallow Green</text>
+          </g>
+          <g className="map-stop" transform="translate(338 206)" aria-hidden="true">
+            <rect x="-5" y="-4" width="9" height="7" fill="#3a2a1a" />
+            <text y="-14" textAnchor="middle" className="map-text map-small">Dunmere</text>
+          </g>
+          <text x="584" y="404" textAnchor="end" className="map-text map-pencil">Keep to the lamps. Never the short way.</text>
+
           {/* route */}
           <path
             d={route}
@@ -338,7 +358,7 @@ export function MapModal() {
             className={`village ${located ? 'located' : ''}`}
             data-hot
             role="button"
-            aria-label="Village"
+            aria-label="Hollowdene, the village"
           >
             <circle r="44" fill="transparent" />
             {[[-16, 6], [0, -6], [16, 8], [-2, 16], [10, -14]].map(([x, y], i) => (
@@ -347,7 +367,7 @@ export function MapModal() {
                 <path d="M-8 -5 L0 -13 L8 -5z" fill="#1b1008" />
               </g>
             ))}
-            {located && <text y="-30" textAnchor="middle" className="map-text blood">the village</text>}
+            {located && <text y="-30" textAnchor="middle" className="map-text blood">Hollowdene</text>}
           </g>
 
           {/* marked location */}

@@ -87,17 +87,17 @@ export function Room() {
   }, [])
 
   useFrame(({ clock }) => {
-    const { fx, reduceMotion } = useGame.getState()
-    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceMotion)
+    const { fx, reduceFlicker } = useGame.getState()
+    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceFlicker)
     lamp.current.intensity = 10 * k
     bulb.current.intensity = 9 * k
-    // A soft, rare flash outside the window, and a strong one as a task reaction.
+    // A soft, rare flash outside the window, and a strong one as a task reaction (reduce-flicker: soft, requirement 9.6).
     const t = clock.elapsedTime % 14
     const since = performance.now() - fx.thunderAt
     if (since < 900) {
-      win.current.intensity = reduceMotion ? 3 : since < 120 || (since > 260 && since < 360) ? 30 : 2
+      win.current.intensity = reduceFlicker ? 3 : since < 120 || (since > 260 && since < 360) ? 30 : 2
     } else {
-      win.current.intensity = !reduceMotion && t > 13.5 && t < 13.65 ? 8 : 2
+      win.current.intensity = !reduceFlicker && t > 13.5 && t < 13.65 ? 8 : 2
     }
   })
 

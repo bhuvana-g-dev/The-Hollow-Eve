@@ -1230,3 +1230,476 @@ kbd {
   opacity: 0.92;
   transform: rotate(-2deg) skewX(-14deg);
 }
+
+/* =====================================================================
+   Slice 11: the diary, the opening page and the ending pages.
+   Every animation here stops under reduce-motion (see the end of this block).
+   ===================================================================== */
+
+/* ---- ink that writes itself: a line bleeds in from the left, glowing, then dries */
+.ink {
+  margin: 6px 0;
+  line-height: 1.15;
+}
+
+.ink-new {
+  animation: ink-write 1.5s cubic-bezier(0.3, 0.1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 0.55s + 0.15s);
+}
+
+@keyframes ink-write {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    color: #b00000;
+    text-shadow: 0 0 14px #f00, 0 0 4px #f00;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 -2% 0 0);
+    opacity: 1;
+  }
+}
+
+/* ---- the pinned note in the corner */
+.diary-sticker {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: min(290px, 46vw);
+  padding: 16px 18px 12px;
+  border: 0;
+  border-radius: 2px 3px 16px 2px / 2px 2px 22px 3px;
+  background:
+    radial-gradient(circle at 80% 85%, rgba(90, 40, 0, 0.35), transparent 30%),
+    radial-gradient(circle at 18% 30%, rgba(120, 0, 0, 0.18), transparent 22%),
+    linear-gradient(170deg, #d6c27c, #b39a55);
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7));
+  transform: rotate(-4deg);
+  transform-origin: 50% 0;
+  pointer-events: auto;
+  text-align: left;
+  transition: transform 0.25s ease, opacity 0.3s ease;
+}
+
+.diary-sticker:hover,
+.diary-sticker:focus-visible {
+  transform: rotate(-1.5deg) translateY(-3px);
+  outline: 2px solid #d65a5a;
+  outline-offset: 3px;
+}
+
+.diary-sticker.away {
+  opacity: 0;
+  pointer-events: none;
+  transform: rotate(-4deg) translateY(16px);
+}
+
+.diary-sticker .pin {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e46a6a, #6a0606 60%, #2a0000);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.6);
+}
+
+.diary-sticker .sticker-title {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.diary-sticker kbd {
+  font-size: 1rem;
+}
+
+/* New lines are waiting: the note breathes on its pin. */
+.diary-sticker.fresh {
+  animation: sticker-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes sticker-breathe {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(-1deg) translateY(-1px); }
+}
+
+/* A line has just been written: the note shudders and glows, then the line writes itself across it. */
+.diary-sticker.stir {
+  animation: sticker-stir 0.9s ease-out, sticker-breathe 3.2s ease-in-out 0.9s infinite;
+}
+
+@keyframes sticker-stir {
+  0% { transform: rotate(-4deg); filter: drop-shadow(0 0 0 rgba(200, 0, 0, 0)); }
+  12% { transform: rotate(3deg) translateX(-2px); }
+  24% { transform: rotate(-7deg) translateX(2px); filter: drop-shadow(0 0 16px rgba(220, 0, 0, 0.85)); }
+  38% { transform: rotate(2deg); }
+  52% { transform: rotate(-5deg); }
+  100% { transform: rotate(-4deg); filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7)); }
+}
+
+.diary-peek {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.25rem;
+  line-height: 1.1;
+  animation:
+    ink-write 1.8s cubic-bezier(0.3, 0.1, 0.3, 1) 0.4s both,
+    peek-out 0.9s ease-in 5.5s forwards;
+}
+
+@keyframes peek-out {
+  to {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+/* ---- the diary itself */
+.sheet.diary-sheet {
+  width: min(calc(680px * var(--ui-scale)), 94vw);
+  animation: page-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) rotate(-4deg) scale(0.96);
+  }
+}
+
+/* Candlelight on the page: a slow, uneven breathing of the light. */
+.diary-sheet .paper {
+  animation: candle 6s ease-in-out infinite;
+}
+
+@keyframes candle {
+  0%, 100% { filter: brightness(1); }
+  18% { filter: brightness(0.92); }
+  22% { filter: brightness(1.03); }
+  47% { filter: brightness(0.96); }
+  71% { filter: brightness(0.9); }
+  74% { filter: brightness(1.02); }
+}
+
+/* Now and then a shadow passes across the page, as if someone stood behind you. */
+.diary-ghost {
+  position: absolute;
+  top: -10%;
+  left: 0;
+  width: 46%;
+  height: 120%;
+  pointer-events: none;
+  background: radial-gradient(ellipse 40% 50% at 50% 45%, rgba(20, 6, 2, 0.32), transparent 70%);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  animation: ghost-pass 19s ease-in-out 3s infinite;
+}
+
+@keyframes ghost-pass {
+  0% { transform: translateX(-80%); opacity: 0; }
+  10% { opacity: 1; }
+  30% { transform: translateX(220%); opacity: 0; }
+  100% { transform: translateX(220%); opacity: 0; }
+}
+
+.diary-title {
+  text-align: center;
+}
+
+.diary-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin: 4px 0 10px;
+}
+
+.diary-tab {
+  font-size: 1.25rem;
+}
+
+.diary-pages {
+  max-height: 56vh;
+  overflow-y: auto;
+  padding: 4px 8px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--blood-dark) transparent;
+}
+
+.chapter {
+  padding: 8px 0 12px;
+  border-bottom: 2px dashed rgba(90, 9, 10, 0.4);
+}
+
+.chapter:last-child {
+  border-bottom: 0;
+}
+
+.chapter-title {
+  margin: 4px 0 6px;
+  font-size: 1.95rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+.chapter-title .numeral {
+  font-size: 1.3em;
+  margin-right: 4px;
+}
+
+.chapter.current .chapter-title {
+  animation: fresh 2.6s ease-in-out infinite alternate;
+}
+
+.chapter .ink {
+  font-size: 1.5rem;
+}
+
+.diary-done {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0 0 0 10px;
+  font-size: 1.25rem;
+  color: var(--blood-dark);
+}
+
+.diary-done li::before {
+  content: '\2715  ';
+}
+
+.diary-done li {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  text-decoration-color: rgba(85, 9, 10, 0.7);
+}
+
+.diary-todo {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-left: 4px solid var(--blood);
+  font-size: 1.4rem;
+}
+
+.diary-todo ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 1.3rem;
+}
+
+.heard {
+  margin: 0;
+  padding: 0 0 0 28px;
+}
+
+.heard li {
+  font-size: 1.35rem;
+  padding: 4px 0;
+  border-bottom: 1px dashed rgba(90, 9, 10, 0.3);
+}
+
+.papers li {
+  font-size: 1.45rem;
+}
+
+.papers-title {
+  margin-top: 14px;
+  font-size: 1.6rem;
+}
+
+/* ---- the first page of a new game */
+.modal.intro {
+  background: radial-gradient(circle at 50% 40%, rgba(20, 4, 4, 0.55), rgba(0, 0, 0, 0.88) 70%);
+}
+
+.intro-sheet {
+  animation: page-in 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.intro-title {
+  animation: fresh 3s ease-in-out infinite alternate;
+}
+
+.intro-lines {
+  margin: 14px 0 6px;
+}
+
+.intro-lines .ink {
+  font-size: 1.75rem;
+}
+
+.intro-lines .ink-new {
+  animation-duration: 1.9s;
+  animation-delay: calc(var(--i, 0) * 1.45s + 0.7s);
+}
+
+.intro-go {
+  animation: fadein 1s ease-out 5.6s both;
+}
+
+.intro-keys {
+  text-align: center;
+}
+
+/* Lightning, twice, as the first page appears. */
+.intro-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 70% 10%, rgba(220, 230, 255, 0.85), rgba(160, 180, 255, 0.2) 60%);
+  opacity: 0;
+  animation: lightning 5s linear 0.9s 1 both;
+}
+
+@keyframes lightning {
+  0% { opacity: 0; }
+  2% { opacity: 0.55; }
+  5% { opacity: 0; }
+  8% { opacity: 0.35; }
+  13% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* ---- the ending pages */
+.ending-screen {
+  overflow: hidden;
+}
+
+.ending-sheet {
+  position: relative;
+  z-index: 1;
+  animation: page-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* Ash and embers rising slowly behind the page. */
+.ending-embers,
+.ending-embers::after {
+  position: absolute;
+  inset: -40% 0 0 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 12% 90%, rgba(255, 110, 50, 0.9), transparent),
+    radial-gradient(1.5px 1.5px at 28% 70%, rgba(255, 150, 80, 0.8), transparent),
+    radial-gradient(2px 2px at 46% 95%, rgba(255, 90, 40, 0.8), transparent),
+    radial-gradient(1px 1px at 63% 75%, rgba(255, 170, 90, 0.9), transparent),
+    radial-gradient(2.5px 2.5px at 81% 88%, rgba(255, 80, 30, 0.7), transparent),
+    radial-gradient(1.5px 1.5px at 92% 66%, rgba(255, 140, 70, 0.8), transparent);
+  opacity: 0.6;
+  animation: embers 22s linear infinite;
+}
+
+.ending-embers::after {
+  content: '';
+  inset: 0;
+  opacity: 0.45;
+  transform: scale(1.6);
+  animation-duration: 34s;
+}
+
+@keyframes embers {
+  from { transform: translateY(0); }
+  to { transform: translateY(-35%); }
+}
+
+.recap-text {
+  max-height: 60vh;
+}
+
+.recap-text .ink {
+  font-size: 1.5rem;
+  margin: 8px 0;
+}
+
+.revelation {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 2px solid rgba(90, 9, 10, 0.55);
+}
+
+.revelation .ink {
+  font-size: 1.75rem;
+  color: #5a0000;
+}
+
+.hero-words {
+  margin: 8px 0 14px;
+  font-size: 1.6rem;
+}
+
+.fates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.fates li {
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+
+/* ---- the old map's names (B9 Stage 2) */
+.map-text.map-title {
+  font-size: 34px;
+  letter-spacing: 0.2em;
+  fill: #3a1a10;
+}
+
+.map-text.map-small {
+  font-size: 20px;
+}
+
+.map-text.map-pencil {
+  font-size: 19px;
+  fill: #4b4540;
+  opacity: 0.8;
+}
+
+/* ---- reduce-motion: no writing-in, breathing, candle flicker, lightning, ghost or embers */
+@media (prefers-reduced-motion: reduce) {
+  .ink-new,
+  .diary-sticker,
+  .diary-peek,
+  .sheet.diary-sheet,
+  .diary-sheet .paper,
+  .chapter.current .chapter-title,
+  .intro-sheet,
+  .intro-title,
+  .intro-go,
+  .ending-sheet {
+    animation: none !important;
+  }
+  .diary-ghost,
+  .intro-flash,
+  .ending-embers {
+    display: none;
+  }
+}
+
+.calm .ink-new,
+.calm .diary-sticker,
+.calm .diary-peek,
+.calm .sheet.diary-sheet,
+.calm .diary-sheet .paper,
+.calm .chapter.current .chapter-title,
+.calm .intro-sheet,
+.calm .intro-title,
+.calm .intro-go,
+.calm .ending-sheet,
+.ending-screen.calm .ink-new {
+  animation: none !important;
+}
+
+.calm .diary-ghost,
+.calm .intro-flash,
+.ending-screen.calm .ending-embers {
+  display: none;
+}

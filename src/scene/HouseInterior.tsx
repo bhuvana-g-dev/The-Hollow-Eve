@@ -75,8 +75,8 @@ export function House() {
   const phone = INTERACT_POS.h_phone
 
   useFrame(() => {
-    const { fx, reduceMotion } = useGame.getState()
-    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceMotion)
+    const { fx, reduceFlicker } = useGame.getState()
+    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceFlicker)
     lamp.current.intensity = (lampOut ? 0 : 8) * k
   })
 

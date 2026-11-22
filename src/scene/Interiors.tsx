@@ -67,8 +67,8 @@ function Seated({ x, z, kind, ry }: { x: number; z: number; kind: 'claimed' | 't
 function TableLamp({ p, lit, bright }: { p: Prop; lit: boolean; bright: boolean }) {
   const light = useRef<THREE.PointLight>(null!)
   useFrame(() => {
-    const { fx, reduceMotion } = useGame.getState()
-    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceMotion)
+    const { fx, reduceFlicker } = useGame.getState()
+    const k = flickerFactor(performance.now(), fx.flickerUntil, reduceFlicker)
     light.current.intensity = lit ? (bright ? 9 : 6) * k : 0
   })
   return (
