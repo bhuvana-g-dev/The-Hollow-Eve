@@ -12,6 +12,7 @@ import { TaskPanel } from './hud/TaskPanel'
 import { DiaryModal, DiarySticker, IntroModal } from './hud/Diary'
 import { HushMeter, LanternHint } from './hud/Hush'
 import { JourneyMapModal, MiniMap } from './hud/LiveMap'
+import { RotateNotice, TouchControls } from './hud/TouchControls'
 import { DevNav } from './dev/DevNav' // TEMP DEV: remove before submission
 
 /** SVG filters used by the CSS. Defined once, referenced by id. */
@@ -65,6 +66,8 @@ function GameScreens(props: { phase: Phase; modal: Modal; scene: SceneId; reduce
       {phase === 'playing' && (
         // `calm`: the in-game reduce-motion setting, for the CSS (requirement 7.9).
         <div className={`hud ${reduceMotion ? 'calm' : ''}`}>
+          {/* First, so the rest of the HUD sits above its camera-drag layer. Phones and tablets only. */}
+          <TouchControls />
           <TaskPanel />
           <Prompt />
           <Caption />
@@ -94,6 +97,7 @@ function GameScreens(props: { phase: Phase; modal: Modal; scene: SceneId; reduce
       {phase === 'start' && <StartScreen />}
       <EndCard />
       <Fade />
+      <RotateNotice />
     </>
   )
 }

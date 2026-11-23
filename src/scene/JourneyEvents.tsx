@@ -84,7 +84,8 @@ function WatcherLights() {
   return (
     <group raycast={noRay}>
       {WATCHER_SPOTS.map((p, i) => (
-        <mesh key={i} position={[p.x, groundY(p.x, p.z) + 0.03, p.z]} rotation={[-Math.PI / 2, 0, 0]}>
+        // above the road ribbon (groundY + 0.06, Journey.tsx), which these pools lie on
+        <mesh key={i} position={[p.x, groundY(p.x, p.z) + 0.075, p.z]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[1.8, 20]} />
           <meshBasicMaterial ref={(m) => (mats.current[i] = m)} color="#ffb766" transparent opacity={0.12} depthWrite={false} />
         </mesh>
@@ -279,7 +280,7 @@ function WatcherPrints() {
           key={i}
           ref={(m) => (refs.current[i] = m)}
           visible={false}
-          position={[p.x, groundY(p.x, p.z) + 0.03, p.z]}
+          position={[p.x, groundY(p.x, p.z) + 0.08, p.z]} // above the road ribbon (groundY + 0.06)
           rotation={[-Math.PI / 2, 0, p.yaw]}
         >
           <circleGeometry args={[0.06, 10]} />

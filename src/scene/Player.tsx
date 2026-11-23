@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../state/store'
 import { useSettings } from '../state/settings'
+import { isTouch, pad } from '../state/touch'
 import { WORLD, ZONES, blockingProps } from '../core/content'
 import { boxFromCentre, expand, move, segmentEnter } from '../core/collision'
 import { findInteractable, isAvailable, missingSubText, zoneReady } from '../core/flags'
@@ -25,6 +26,8 @@ const RUN = 3.6
 /** Creeping (C held) is 40% of walking speed (story.md B14). */
 const CREEP = WALK * 0.4
 const SENS = 0.0025
+/** A finger drag turns the camera this much faster than the mouse (a thumb travels less). */
+const TOUCH_LOOK = 1.6
 const MIN_PITCH = -0.15
 const MAX_PITCH = 1.1
 
@@ -49,6 +52,8 @@ const roadFix = { x: 0, z: 0 }
 const camFix = { x: 0, z: 0 }
 
 function requestLock(el: HTMLElement) {
+  // On a touch screen the camera follows finger drags; there is no mouse to capture.
+  if (isTouch()) return
   try {
     const r = el.requestPointerLock() as unknown as Promise<void> | undefined
     r?.catch?.(() => {})
@@ -195,6 +200,16 @@ export function Player() {
     let running = false
     let creeping = false
 
+    // Finger drags on the touch controls turn the camera like the mouse does.
+    if (pad.lookX !== 0 || pad.lookY !== 0) {
+      const st = useSettings.getState()
+      const k = SENS * TOUCH_LOOK * st.sensitivity
+      b.yaw -= pad.lookX * k
+      b.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, b.pitch + pad.lookY * k * (st.invertY ? -1 : 1)))
+      pad.lookX = 0
+      pad.lookY = 0
+    }
+
     if (canMove) {
       const k = keys.current
       let f = 0
@@ -203,12 +218,15 @@ export function Player() {
       if (k.has('KeyS') || k.has('ArrowDown')) f -= 1
       if (k.has('KeyD') || k.has('ArrowRight')) r += 1
       if (k.has('KeyA') || k.has('ArrowLeft')) r -= 1
+      // The on-screen stick gives the direction; the speed is the same walk, run or creep.
+      f += pad.y
+      r += pad.x
       // Hush (story.md B14): hold C to creep. Creeping overrides running.
-      creeping = k.has('KeyC')
-      if (f !== 0 || r !== 0) {
+      creeping = k.has('KeyC') || pad.creep
+      const len = Math.hypot(f, r)
+      if (len > 0.15) {
         moving = true
-        running = !creeping && (k.has('ShiftLeft') || k.has('ShiftRight'))
-        const len = Math.hypot(f, r)
+        running = !creeping && (k.has('ShiftLeft') || k.has('ShiftRight') || pad.run)
         const step = (creeping ? CREEP : running ? RUN : WALK) * dt
         const sin = Math.sin(b.yaw)
         const cos = Math.cos(b.yaw)
@@ -258,10 +276,10 @@ export function Player() {
 
     // How loud the hero is this frame, and whether the lamp is hooded (B14). Read by the Listeners.
     live.noise = !moving ? 'still' : creeping ? 'creep' : running ? 'sprint' : 'walk'
-    live.hooded = canMove && keys.current.has('KeyQ') && g.inventory.includes('hoodlamp')
+    live.hooded = canMove && (keys.current.has('KeyQ') || pad.hood) && g.inventory.includes('hoodlamp')
 
-    // Strike a match: hold R for 3 s while the lantern is out (B14).
-    if (g.fx.lanternOut && canMove && keys.current.has('KeyR')) {
+    // Strike a match: hold R (or the Match button) for 3 s while the lantern is out (B14).
+    if (g.fx.lanternOut && canMove && (keys.current.has('KeyR') || pad.match)) {
       live.relight = Math.min(1, live.relight + dt / 3)
       if (live.relight >= 1) {
         live.relight = 0

@@ -550,7 +550,8 @@ export const useGame = create<GameState>((set, get) => {
         scene: plan.scene,
         flags: save.flags,
         inventory: save.inventory,
-        hero: save.hero,
+        // The Girl/Boy pick on the start screen wins over the hero stored in the save.
+        hero: s.hero,
         modal: 'none',
         modalBack: null,
         docId: null,

@@ -1,0 +1,9 @@
+{
+  "name": "Kiroween Village",
+  "short_name": "Kiroween",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}

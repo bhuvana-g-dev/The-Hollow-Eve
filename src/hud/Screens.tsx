@@ -6,12 +6,14 @@ import { SETTING_RANGES } from '../core/save'
 import { useGame } from '../state/store'
 import { useSettings } from '../state/settings'
 import { useSystem } from '../state/system'
+import { isTouch, useTouch } from '../state/touch'
 import { ControlsList } from './Controls'
 import { useFocusTrap } from './focus'
 import { Paper } from './Paper'
 
 /** Capture the mouse for the camera again. Must be called from the player's click. */
 function requestGameLock() {
+  if (isTouch()) return
   const canvas = document.querySelector<HTMLCanvasElement>('.game-canvas canvas')
   if (!canvas) return
   try {
@@ -232,7 +234,9 @@ export function PausePrompt() {
   const modal = useGame((s) => s.modal)
   const fade = useGame((s) => s.fade)
   const paused = useGame((s) => s.paused)
-  if (phase !== 'playing' || locked || modal !== 'none' || fade || paused) return null
+  // Touch screens turn the camera by dragging and have their own Pause button.
+  const touch = useTouch((s) => s.on)
+  if (phase !== 'playing' || locked || modal !== 'none' || fade || paused || touch) return null
   // Small and out of the way: the hero can still walk while the mouse is free.
   return (
     <div className="cam-hint blood">

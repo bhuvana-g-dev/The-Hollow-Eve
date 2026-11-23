@@ -1769,3 +1769,33 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 - The Schoolhouse lamp is named as Dorrit's in the diary (house A is the Schoolhouse, B12).
 
 **New IDs.** Modals `diary`, `intro`. Save field `heard` (optional, the save version is unchanged). No flags, items, interactables or reactions changed. Tests: `tests/diary.test.ts`.
+
+### Slice 12: journey dressing pass (B10 sections 2 to 7, B15 wording). Status: built, unit-tested (332 tests), production build passes, every prop seen in browser screenshots (`.smoke/audit.mjs`).
+
+**Why.** Many journey props were plain boxes, cones or cylinders standing in for the things B10 describes, and none of the boards could be read in the world.
+
+**Built.** Lettering is painted on canvas from the `DOCUMENTS` text (`src/scene/signs.ts`); bracketed lines such as "(an arm has been sawn off)" are shown, not painted. Props face the road they are read from. No interactable moved.
+- Section 2, Tallow Green: the notice board with its paper, the old man, the wind chime, a lit lamp jar on every sill, the chandler's steps with the matchbox.
+- Section 3, the forest road: the hooded lamp and its pool of light (gone once `j3_lamp` is set), chalk arrows on the trunks at the fork, the small bare prints from the lamp to the bend with the slate pencil dropped among them, the hollow oak with the slate and chalk inside (gone once `j3_slate` is set).
+- Section 4, Dunmere: painted rooms behind the front windows (Wynne: the table set, the blanket on a chair, the kettle on the stove; Hummer: the woman's shape), dark when the house's light goes out. The note and photograph lie on a low garden-wall ledge at the road in front of Wynne's house.
+- Section 5: the toll hut around the plank and ledger, the bridge rope.
+- Section 6: the signpost (painted arm, chalk lines, the sawn-off stump), the pilgrims' shelter with the carved names, a stacked-stone cairn at the overlook.
+- Section 7: the gate board, a ragged ash line across the final street broken in the middle by footprints.
+- Every road decal (prints, light pools, the ash line, the watcher's prints and pools) now sits above the road surface, which is 0.06 above the ground; before, several were hidden under it.
+
+**Layout choices (owner to confirm).** No new text. The placement and look of: the window rooms, the wall ledge in front of Wynne's house, the toll hut, the chalk arrows (6 m and 12 m past the lamp), the prints' spacing, the cairn, the ash line's width.
+
+**Correction to slice 10.** "The warm kettle in Dunmere" is now built (Wynne's window).
+
+**New IDs.** None. No flags, items, interactables, documents or reactions changed.
+### Slice 13: phones and tablets (touch controls, landscape). Status: built, unit tests pass, production build passes. Not yet tried on a real phone.
+**Why.** The game could only be played with a keyboard and mouse.
+**Built.** No story changes. On a touch screen (`html.touch`, src/state/touch.ts):
+- A movement stick at the lower left (a ring with four arrows). It sets the direction; the speed is still walk, run or creep.
+- Dragging any free part of the screen turns the camera (the mouse sensitivity and invert settings apply).
+- Buttons at the lower right: Use (bright when something is in reach), Run and Creep (tap on or off; they cancel each other), Hood (once the hooded lamp is taken, tap on or off), Match (while the lantern is out and the hero has matches, held for the same 3 s as R).
+- Buttons along the top: Pause, Belongings, Map (once the map is held). The objectives scrap and the diary note work by tap as before.
+- Landscape: the first tap asks for full screen held sideways (Android browsers). A phone held upright shows a "turn your phone" page and pauses the game (iPhones cannot lock the screen). Installed to the home screen, the manifest opens it full screen and sideways.
+- Key names next to buttons are hidden on touch screens. The controls list shows the touch controls instead. Short screens shrink all HUD text.
+**DRAFT text added in this slice (owner to confirm or replace).** UI labels only, not story: "Use", "Run", "Creep", "Hood", "Match", "Pause", "Belongings", "Map", "Full screen", "Turn your phone sideways to play.", "Hold Match to strike a match", and the touch controls list in src/hud/Controls.tsx.
+**New IDs.** None. No flags, items, interactables, documents or reactions changed.

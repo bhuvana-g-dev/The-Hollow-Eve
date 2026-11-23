@@ -1,4 +1,5 @@
 import { useGame } from '../state/store'
+import { useTouch } from '../state/touch'
 
 /**
  * The "Hush." line and its strike ticks (story.md B14). Blood handwriting, lower left of
@@ -33,10 +34,13 @@ export function LanternHint() {
   const out = useGame((s) => s.fx.lanternOut)
   const hasMatches = useGame((s) => s.inventory.includes('matches'))
   const modal = useGame((s) => s.modal)
+  const touch = useTouch((s) => s.on)
   if (!out || modal !== 'none') return null
   return (
     <div className="lantern-hint blood" role="status">
-      {hasMatches ? (
+      {hasMatches && touch ? (
+        'Hold Match to strike a match' // DRAFT UI text (story.md, slice 13)
+      ) : hasMatches ? (
         <>
           Hold <kbd>R</kbd> to strike a match
         </>
