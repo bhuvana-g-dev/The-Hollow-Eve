@@ -11,6 +11,7 @@ import { WATCHER_SPOTS } from '../core/watcher'
 import { startForest } from '../core/forest'
 import { cues, curtainKey, flareLight, flickerLight, quietRain, resetCues } from './cues'
 import { audio } from '../audio/audio'
+import { lampSource, soundSourceFor, type SoundSource } from '../core/soundspace'
 import { live, resetLive } from './live'
 import {
   chorus, encounter, gallery, journeyEvents, resetChorusState, resetGalleryState, resetJourneyEvents, restartEncounter,
@@ -221,6 +222,8 @@ function clearPending() {
 export const useGame = create<GameState>((set, get) => {
   /** Run the world reactions for a Fx list. */
   const runFx = (list: Fx[]) => {
+    /** The street lamp this list last put out: its snuff is heard from it (src/core/soundspace.ts). */
+    let lamp: SoundSource | null = null
     for (const fx of list) {
       switch (fx.kind) {
         case 'flicker':
@@ -233,6 +236,7 @@ export const useGame = create<GameState>((set, get) => {
           break
         case 'lightOut':
           set((s) => ({ fx: { ...s.fx, lightsOut: [...s.fx.lightsOut, fx.id] } }))
+          lamp = lampSource(fx.id) ?? lamp // a snuff after it in this list comes from that lamp
           break
         case 'openDoor': {
           // No id: the abandoned house's door (stage 4). With an id: that house's door (slice 10).
@@ -264,9 +268,13 @@ export const useGame = create<GameState>((set, get) => {
         case 'bell':
         case 'knock':
         case 'voice':
-        case 'snuff':
           audio.play(fx.kind)
           break
+        case 'snuff': {
+          const kind = fx.kind
+          audio.withSource(lamp, () => audio.play(kind))
+          break
+        }
         case 'phone':
           audio.phone(true)
           later(fx.ms, () => {
@@ -318,7 +326,9 @@ export const useGame = create<GameState>((set, get) => {
         // ---- slice 5
         case 'after': {
           const list = fx.fx
-          later(fx.afterMs, () => runFx(list))
+          // A delayed reaction still sounds from the thing that caused it.
+          const src = audio.currentSource()
+          later(fx.afterMs, () => audio.withSource(src, () => runFx(list)))
           break
         }
         case 'talk':
@@ -408,7 +418,7 @@ export const useGame = create<GameState>((set, get) => {
           later(fx.afterMs, () => {
             if (get().fx.lightsOut.includes(id)) return
             set((s) => ({ fx: { ...s.fx, lightsOut: [...s.fx.lightsOut, id] } }))
-            audio.play('snuff')
+            audio.withSource(lampSource(id), () => audio.play('snuff'))
           })
           break
         }
@@ -636,8 +646,11 @@ export const useGame = create<GameState>((set, get) => {
       if (encounter.active) encounter.burst = true
       if (get().scene === 'way') gallery.burst = true
       if (get().scene === 'hollow') chorus.burst = true
-      if (r.setFlag) get().setFlag(r.setFlag)
-      if (r.fx) runFx(r.fx)
+      // What this action sets off is heard from the thing she used (src/core/soundspace.ts).
+      audio.withSource(soundSourceFor(id), () => {
+        if (r.setFlag) get().setFlag(r.setFlag)
+        if (r.fx) runFx(r.fx)
+      })
       if (r.opens) get().openModal(r.opens)
       else if (r.doc) get().openDoc(r.doc)
     },

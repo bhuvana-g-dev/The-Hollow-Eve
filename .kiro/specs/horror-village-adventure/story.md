@@ -97,6 +97,7 @@ Map (owner's request): it feels like a live Google map. The dot moves as she mov
 - Task panel text for the journey task: title "The Journey", brief "Follow the route on the map.", hint "A wrong turn leads nowhere. Check the map.", and the seven step wordings in src/core/content.ts.
 - Map status wording "On the route" / "Off the route".
 - Full map controls (src/hud/LiveMap.tsx): "Next: <place> · <n> m", "You are there", button labels "Show where I am", "Whole route", "Zoom in", "Zoom out", the screen-reader help "Map. Drag to move, scroll to zoom. Arrow keys move it, plus and minus zoom.", and the legend entries "Woods", "Houses" and "Street lights".
+- Sound placement and acoustics (src/core/soundspace.ts): which sounds come from the thing used, from a lamp, from behind the hero or from her head, and how long each place's reverb rings. The story gives no place for the far bell, the far bark, the child counting, the borrowed voices, the snuffer's scrape, the Quiet Ones' shifting or the false hum, so those play in her head.
 - The corner map fills the land off the roads with deep woods (src/core/mapart.ts `wildWoods`). The owner did not describe that land; the game treats it as dense forest the hero cannot enter.
 - Reactions (the owner did not say what the strange things are):
   - Forest road reached: thunder, sting
@@ -1744,3 +1745,27 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 - Sound positioned in 3D (requirement 10.3, 10.4). Separate volume for music and effects.
 
 **New IDs.** Flags `j4_enter`, `j7_through`. Prop `j7_gate_shut`. Lamp groups as listed above. Light ids `watcher_0` to `watcher_2`, `festival`, `j7_lamp`, `way_jars`. Mark ids `wake`, `keep`, `marta_front`, `marta_rest`, `dawn`. Named door `lit_house_c`. The lamp `final_street_lamp_1000` is renamed `final_street_lamp_1012`. Fx kinds `lightOn`, `silence`, `cue`, `drawRoute`, `curtain`, `flare`, `forest`, `lanternWarm`, `chime`, `sound`, `lampOut`, `ifFlag`, `mark`, `lanternDie`; `flicker` takes an optional `id` and `openDoor` an optional `id`.
+
+### Slice 11: story clarity pass (the diary, papers, captions, the opening page, the closing recap). Status: built, unit-tested; the opening page was seen in a browser, the rest not yet.
+
+**Why.** A continuity review found the player could not easily tell what had been done, could not reread papers, could lose lines to the 3.2 s caption, could skip the mother reveal, and finished on a 2 to 4 line card that did not explain the story.
+
+**Built.**
+- **The diary (N, or the pinned note at the lower left).** "The story so far": one chapter per task, in the hero's words, with what was done crossed out and, for the chapter under way, what is left. "Papers": everything read, to read again. "Voices in the dark": every caption (pickup notices and "Not yet" nags left out), kept in the save. When a line is written the note shudders, bleeds and the line writes itself across it; new lines write themselves in when the diary opens. A shadow passes over the page now and then, and the page breathes like candlelight. All of it stops under reduce-motion.
+- **Papers in Belongings.** Every paper read is listed under "Papers you have read". A paper opened from Belongings or the diary returns there when put down. Worked out from existing flags, so old saves show their papers too.
+- **Captions.** Time on screen grows with length (3.2 s to 9 s). Lines that arrive together queue instead of replacing each other. With subtitles off, the settings say every line is still in the diary.
+- **Oriel (Stage 9).** "Let her finish" is offered only after "Where is my mother?" has been asked.
+- **The opening page.** A new game (and "Play again") opens on a page that writes itself in, with two flashes of lightning: B9 Stage 1's opening.
+- **The ending.** After the epilogue card: "What happened in Hollowdene" (the history, then B13's final revelation word for word) and "What became of them" (what the hero said at the pit, then B13's table for the ending reached, following Dorrit's lamp).
+- **The old map (B9 Stage 2).** Titled THE LAMP ROAD, with Tallow Green and Dunmere on the route, Hollowdene named once found, and the pencil note "Keep to the lamps. Never the short way." (B21 slice 10 listed this as not built.)
+
+**DRAFT text added in this slice (owner to confirm or replace).** All of it retells story.md; no new facts.
+- `src/core/diary.ts`: `OPENING` (four lines, title "Hollow Eve", button "Search the room"); `DIARY_LINES` (48 lines, each tagged with its source); `RECAP.lines` (six lines); `HERO_WORDS.leave`; `fates()` for the three endings (B13 table, shortened).
+- Task text in `src/core/content.ts`: task 2 brief "Grandmother wants you to come. Find out where.", hint "...Turn it over.", steps "Turn the letter over", "Find the village on the map"; task 3 brief "Follow the red road to where it ends.", hint (B9's pencil note), steps "Follow the red route", "Find the mark on the route", "Travel to Hollowdene"; task 4 brief "Walk the Lamp Road to Hollowdene.", hint "Keep to the lamps. A wrong turn is the short way. Check the map (M)."; task 5 brief "Something is wrong. Find the last house.", hint (the letter's "The key will be waiting where the road ends."); task 6 brief "...She said she would tell you the rest inside."; task 9 brief "Go down, toward the counting.".
+- UI labels (not story): "Diary", "My diary", "The story so far", "Papers", "Voices in the dark", "Papers you have read", "(still being written)", "NOW", "What really happened", "What became of them", "AT THE PIT", the subtitles note, the opening page's "Your diary keeps everything that happens."
+
+**Deviations (owner to confirm).**
+- The map's village names and pencil note are on the face of the map (B9 puts the note on the back; the room map has no back).
+- The Schoolhouse lamp is named as Dorrit's in the diary (house A is the Schoolhouse, B12).
+
+**New IDs.** Modals `diary`, `intro`. Save field `heard` (optional, the save version is unchanged). No flags, items, interactables or reactions changed. Tests: `tests/diary.test.ts`.

@@ -477,7 +477,7 @@ function Shrines() {
       const d = Math.hypot(live.x - SHRINES[i].x, live.z - SHRINES[i].z)
       if (armed[i] && d < SHRINE_VOICE.near) {
         armed[i] = false
-        audio.cue('shrineVoice')
+        audio.cue('shrineVoice', undefined, { x: SHRINES[i].x, y: 0.8, z: SHRINES[i].z }) // from the shrine
       } else if (!armed[i] && d > SHRINE_VOICE.rearm) {
         armed[i] = true
       }
@@ -522,7 +522,7 @@ function AnsweringWood() {
       const v = tapVolume(live.x, live.z, tree.x, tree.z, false)
       if (v > 0 && t >= nextTap.current) {
         nextTap.current = t + FOREST.tapEveryS
-        audio.cue('tap', v)
+        audio.cue('tap', v, tree) // from the hollow oak
       }
       return
     }

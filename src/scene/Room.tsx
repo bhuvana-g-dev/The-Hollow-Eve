@@ -4,6 +4,7 @@ import type * as THREE from 'three'
 import { audio } from '../audio/audio'
 import { useGame } from '../state/store'
 import { INTERACT_POS, WORLD } from '../core/content'
+import { soundSourceFor } from '../core/soundspace'
 import { flickerFactor } from './fx'
 import { GlowMat } from './Glow'
 import { Marker } from './Marker'
@@ -15,6 +16,9 @@ const D = 5
 const H = 2.8
 
 const WAIN = 0.95 // wainscot height
+
+/** The knocks come from inside the trunk (B9 Stage 1). */
+const TRUNK = soundSourceFor('trunk')
 
 /** One wall: wallpaper above, dark wood panelling below, chair rail and skirting. */
 function Wall({ pos, rot, len }: { pos: [number, number, number]; rot: number; len: number }) {
@@ -76,7 +80,7 @@ export function Room() {
     const knock = () => {
       const s = useGame.getState()
       if (s.phase !== 'playing' || s.scene !== 'room' || s.modal !== 'none' || s.flags.trunk_open) return
-      audio.cue('tap', 1)
+      audio.cue('tap', 1, TRUNK ?? undefined) // from inside the trunk
     }
     const first = setTimeout(knock, 3000)
     const again = setInterval(knock, 22000)
