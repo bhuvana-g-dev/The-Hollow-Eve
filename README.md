@@ -1,8 +1,42 @@
-# Kiroween Village
+# The Hollow Eve (Kiroween Village)
 
-A first-person browser horror adventure for the Kiroween 2026 Costume Contest. The player completes tasks on a torn, blood-written note to move the story forward, and every completed task changes the world.
+A browser horror adventure for the **Kiroween 2026 Costume Contest**. You follow a torn, blood-written note from your bedroom along a rain-soaked journey to a hidden village, then down into the Hollow. Every task you finish changes the world around you.
 
-Status: all nine stages playable, from the bedroom to the three endings. Progress is saved automatically in the browser; "Continue" on the start screen resumes it. Story source: `.kiro/specs/horror-village-adventure/story.md`.
+**Play:** https://bhuvana-g-dev.github.io/The-Hollow-Eve/ (desktop Chrome, Edge or Firefox)
+**Demo video:** _add the YouTube link here_
+**How Kiro built it:** [KIRO.md](KIRO.md)
+
+![The torn-paper start screen](docs/screenshots/01-start.png)
+
+## The problem it solves
+
+Horror games often lock people out. They rely on combat and reflexes, punish mistakes with a game over, and use strobing light and camera shake. Players with photosensitivity, motion sickness or little time are left out, and many games also need a download and an account.
+
+The Hollow Eve keeps the dread and removes those barriers:
+
+- **No combat and no game over.** Danger comes from being heard. Creep, hood your lamp or stand still. Three strikes only restart the current round nearby, and your progress is kept.
+- **Comfort settings first.** Motion off stops the bob, sway and drips. Light flicker off turns every flash into a slow change. Both follow the system "reduce motion" setting. Subtitles, text size from 85% to 140%, volume and invert-Y are also included.
+- **The UI is the costume, and it works.** Objectives, letters, maps and menus are torn paper written in blood, built in the DOM so the text stays sharp, readable to screen readers and usable with the keyboard.
+- **Open a link and play.** No install, no account. Progress saves itself in the browser.
+
+| | |
+| --- | --- |
+| ![Journey with the live map and objectives](docs/screenshots/02-journey-map.png) | ![The Gallery of the Quiet Ones](docs/screenshots/03-quiet-ones.png) |
+| The journey: a live inked map and a blood-written task list | The Underground: pass the Quiet Ones without being heard |
+
+![Choosing an ending](docs/screenshots/04-ending-choice.png)
+
+Status: all nine stages are playable, from the bedroom to the three endings. Story source: `.kiro/specs/horror-village-adventure/story.md`.
+
+## For the judges
+
+| Criterion | Where to look |
+| --- | --- |
+| Potential impact | [The problem it solves](#the-problem-it-solves); [Settings](#settings) |
+| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 361 tests with 32 fast-check properties, headless browser runs |
+| Design | The screenshots above; torn paper and blood text in `src/hud/` and `src/styles/hud.css`; sound generated in `src/audio/` |
+| Innovation | A stealth horror game where sound is the threat, the HUD is the haunting, and the rules are tested like a library (`src/core/` is pure TypeScript) |
+| Presentation | [Demo video plan](docs/DEMO.md) |
 
 ## Run
 
@@ -16,6 +50,8 @@ npm run build    # production build in dist/
 ```
 
 On Windows PowerShell with script execution disabled, use `npm.cmd` instead of `npm`.
+
+Deploy: every push to `main` builds and publishes the game to GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: repository Settings > Pages > Source: **GitHub Actions**.
 
 ## Controls
 
@@ -66,8 +102,8 @@ If the browser has no WebGL2 the game shows a notice instead of starting. If the
 - `src/audio/` Howler audio service; all sounds are generated in code
 - `tests/` Vitest + fast-check
 - `src/dev/` development-only tools (not in production builds): the backquote key (`` ` ``) toggles a performance overlay (FPS, draw calls, triangles); Alt+1 to Alt+8 jump between stages
-- `.kiro/` specs, steering and hooks used to build this with Kiro
+- `.kiro/` specs, steering and hooks used to build this with Kiro (see [KIRO.md](KIRO.md))
 
-## Assets
+## Assets and license
 
-See `ASSETS.md`.
+Code is MIT licensed ([LICENSE](LICENSE)). Third-party models and fonts keep their own licenses; see [ASSETS.md](ASSETS.md) for authors and credits.

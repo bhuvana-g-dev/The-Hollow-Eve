@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Log new assets in ASSETS.md",
+      "trigger": "PostFileCreate",
+      "description": "When a model, texture, font or sound file is created under public/ or src/assets/, remind the agent to add it to the asset ledger with author, source and license.",
+      "matcher": "(public|src[\\\\/]assets)[\\\\/].*\\.(glb|gltf|bin|png|jpe?g|webp|ktx2|ogg|mp3|wav|ttf|otf|woff2?)$",
+      "action": {
+        "type": "agent",
+        "prompt": "A new asset file was just created under public/ or src/assets/. Before finishing, add a row for it to ASSETS.md with what it is used for, its author and source URL, and its license. Only original, CC0, CC-BY (with credit) or public-domain assets are allowed, and no copyrighted music. If the license is unknown, say so in ASSETS.md and tell the user; do not guess a license."
+      }
+    }
+  ]
+}

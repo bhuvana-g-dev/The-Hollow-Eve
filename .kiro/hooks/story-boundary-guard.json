@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep story text owner-supplied",
+      "trigger": "PostFileSave",
+      "description": "When a content file that holds player-facing text is saved, remind the agent that story text must come from story.md or be marked DRAFT and listed there.",
+      "matcher": "src[\\\\/]core[\\\\/](content|dialogue|documents|diary|captions|voices|cues)\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A file with player-facing story text was just saved. Check the change: every new line of dialogue, caption, document, task wording or puzzle solution must come from .kiro/specs/horror-village-adventure/story.md. Any filler you wrote must carry a // DRAFT comment and be listed under the current slice's DRAFT text in story.md (section B21). Every newly completable task must also have a world reaction in REACTIONS in src/core/content.ts."
+      }
+    }
+  ]
+}

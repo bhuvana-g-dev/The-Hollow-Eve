@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Check game rules on save",
+      "trigger": "PostFileSave",
+      "description": "When a file in src/core/ or tests/ is saved, run the type check and the full test suite (including property-based tests and the core purity test).",
+      "matcher": "(src[\\\\/]core|tests)[\\\\/].*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm.cmd run check",
+        "timeout": 180
+      }
+    }
+  ]
+}

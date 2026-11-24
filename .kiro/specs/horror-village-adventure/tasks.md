@@ -11,8 +11,16 @@
 - [x] A world reaction for every task completion
 - [x] Generated audio (rain, drone, sting), no third-party audio
 - [x] Headless browser smoke run through Stages 1-4 with screenshots
-- [ ] LICENSE file (owner picks license and copyright holder; `package.json` currently says MIT)
-- [ ] git init, first commit, public GitHub repo, deploy
+- [x] LICENSE file: MIT (matches `package.json`), copyright "bhuvana-g-dev" taken from the GitHub remote. Owner to confirm the holder name.
+- [x] git repo on GitHub (`bhuvana-g-dev/The-Hollow-Eve`)
+- [ ] Deploy: `.github/workflows/deploy.yml` builds with `--base=/The-Hollow-Eve/` (production build checked locally). Owner: push, then Settings > Pages > Source: GitHub Actions, then open the live URL
+- [x] Submission write-ups: `KIRO.md` (Kiro usage), `docs/DEMO.md` (video plan), README pitch with impact, screenshots and a judging map
+- [x] More steering: `product.md` (always: audience and design pillars), `scene-and-hud.md` (fileMatch on presentation folders)
+- [x] Project hooks: `core-check-on-save` (runs `npm.cmd run check`), `story-boundary-guard`, `asset-ledger-reminder`
+- [x] `tests/purity.test.ts` enforces the pure-core steering rule
+- [ ] Owner: move `public/models/lady_doc.glb` and `public/models/mr_man_walking.glb` (unused originals, 17.5 MB) out of `public/` to `assets-src/models/` and update `ASSETS.md`. This cuts the download from 44 MB to about 27 MB
+- [ ] Owner: confirm the source and license of `terrifying_hooded_horror_woman.glb` (ASSETS.md says unknown). Replace it if the license cannot be confirmed
+- [ ] Owner: record and upload the demo video (`docs/DEMO.md`), add the link to README, add your own "Kiro surprised me" sentence in `KIRO.md` section 6
 - [x] Stage 5 (House) playable with DRAFT content: enter, search 3 places, find the torn page, world reactions, tests (P6 extended)
 - [ ] Stage 5 not yet checked in a real browser (lighting, camera indoors, shadow figure). Walk it manually.
 - [ ] Owner replaces DRAFT text; owner outline needed for Stages 6+ (Night, Investigation, Underground, Final area)
@@ -39,11 +47,11 @@ Ground rules for every task:
   - Capture answers for story-agnostic items that affect systems: map style, ending/fail rules, pursuit entity yes/no, slopes or stairs yes/no, hosting, team size
   - _Requirements: 6, 8, 9, 14_
 
-- [ ] 0.2 Create steering files in `.kiro/steering/`
+- [x] 0.2 Create steering files in `.kiro/steering/` (`project.md`, `product.md`, `scene-and-hud.md`)
   - Stack and pinned versions, Core/Presentation separation, Blender naming prefixes, no-invented-story rule, performance budgets, HUD style tokens
   - _Requirements: 1, 14, 15_
 
-- [ ] 0.3 Create hooks in `.kiro/hooks/` (confirm each with the owner first)
+- [x] 0.3 Create hooks in `.kiro/hooks/` (confirm each with the owner first). Built: check on save of `src/core/**` and `tests/**`, `ASSETS.md` reminder for new files under `public/` and `src/assets/`, story-boundary guard. No asset-budget script exists yet, so there is no budget hook
   - Run tests and type check when `src/core/**` changes
   - Run asset-budget check when `public/models/**` changes
   - Remind to update `ASSETS.md` when files appear under `public/` or `assets-src/`
@@ -265,7 +273,7 @@ Ground rules for every task:
   - Upload to YouTube as public
   - _Requirements: Kiroween rules_
 
-- [ ] 8.4 Write the Kiro usage write-up
+- [x] 8.4 Write the Kiro usage write-up (`KIRO.md`; owner adds a personal sentence in section 6)
   - Specs vs. vibe coding, steering, hooks, MCP, property-based tests (P1 to P15), sub-agents, IDE vs. CLI notes
   - _Requirements: Kiroween rules_
 
