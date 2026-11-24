@@ -1799,3 +1799,27 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 - Key names next to buttons are hidden on touch screens. The controls list shows the touch controls instead. Short screens shrink all HUD text.
 **DRAFT text added in this slice (owner to confirm or replace).** UI labels only, not story: "Use", "Run", "Creep", "Hood", "Match", "Pause", "Belongings", "Map", "Full screen", "Turn your phone sideways to play.", "Hold Match to strike a match", and the touch controls list in src/hud/Controls.tsx.
 **New IDs.** None. No flags, items, interactables, documents or reactions changed.
+
+### Slice 14: the old trunk, a one-page letter, and the map in the trunk. Status: built, tests updated.
+**Owner request (this slice supersedes the earlier letter, B7 steps 1 and 2 and the Part A line "The letter's back shows a faded mark").** The trunk looks twelve years old. The letter is a single page with this text, word for word, and nothing on the back:
+
+> It has been twelve years. I am sorry to write to you like this.
+>
+> Please come to our village. There is something you need to know about your grandmother.
+>
+> I know you may have many questions. You will find the answers here.
+>
+> When you come, follow the lights along the road. They will show you the way.
+>
+> Please come before it gets too late.
+>
+> I will be waiting.
+
+The old map now lies in the trunk beside the letter (it was a roll on the bed). The letter, the map and the trunk all look old.
+**Built.**
+- `LETTER` in src/core/content.ts is one page (`LETTER.lines`). The "Turn it over" button, the store's `letterSide` and `flipLetter`, and the flag `inspected_letter` are removed. Task 2 now has two steps ("Find the old map in the trunk", "Find the village on the map"), and `task2_done` keeps its reaction (thunder, sting).
+- `old_map` can be taken once the trunk is open (`shownWhen: 'trunk_open'`). `letter_pick` and `old_map` have new positions inside the trunk (`INTERACT_POS`).
+- The trunk is drawn aged (src/scene/Room.tsx, `Trunk`): weathered wood, tarnished bands, a rusted lock, dust, a faded lining. The letter and map sheets in the trunk are yellowed. The letter and map panels use the `old-paper` class (src/styles/hud.css).
+**DRAFT text added in this slice (owner to confirm or replace).** Task 2 brief "The letter asks you to come to the village. Find out where it is."; hint "The trunk may hold more than the letter."; step "Find the old map in the trunk"; prompt "Take the old map from the trunk"; item descriptions "An old letter, found in the old trunk." and "A worn, yellowed map, found in the old trunk."; diary lines "On top of her things in the trunk: a letter. It was not there this morning." and "It has been twelve years. Someone asks me to come to their village. They say there is something I need to know about Gran."
+**Open for the owner (continuity, not changed).** The new letter no longer says it is from Grandmother, speaks of "your grandmother" in the third person, has no torn bottom edge and does not mention the key, the last house or "never the short way". These still assume the old letter: the Task 5 and Task 6 wording and the diary line "The missing half of her letter" (Stage 5), B7, B6 "The letter", and the Part A drafts. Tell me who writes the letter and what the torn page is now, and I will update them.
+**New IDs.** None added. Flag `inspected_letter` removed.

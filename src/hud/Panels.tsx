@@ -58,21 +58,18 @@ export function InventoryModal() {
   )
 }
 
+/** The letter: a single old page, nothing on the back. */
 export function LetterModal() {
-  const side = useGame((s) => s.letterSide)
-  const flip = useGame((s) => s.flipLetter)
   const { ref, close } = useEscapeToClose()
-  const lines = side === 'front' ? LETTER.front : LETTER.back
   return (
     <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Letter">
-      <Paper seed={202} className="sheet letter">
+      <Paper seed={202} className="sheet letter old-paper">
         <div className="letter-text">
-          {lines.map((l, i) => (
+          {LETTER.lines.map((l, i) => (
             <p key={i} className="blood">{l || '\u00a0'}</p>
           ))}
         </div>
         <div className="row">
-          <button className="btn" onClick={flip}>{side === 'front' ? 'Turn it over' : 'Turn it back'}</button>
           <button className="btn" onClick={close}>Put it away <kbd>Esc</kbd></button>
         </div>
       </Paper>
@@ -303,7 +300,7 @@ export function MapModal() {
 
   return (
     <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Map">
-      <Paper seed={303} className="sheet map-sheet">
+      <Paper seed={303} className="sheet map-sheet old-paper">
         <svg viewBox="0 0 600 420" className="map" role="img" aria-label="Old hand-drawn map">
           {/* hills, forest and river */}
           <g fill="none" stroke="#3a2a1a" strokeWidth="2" opacity=".55">

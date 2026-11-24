@@ -5,7 +5,7 @@ import * as THREE from 'three'
  * is nothing to license. Each texture tiles (RepeatWrapping).
  */
 
-export type TexName = 'clapboard' | 'shingles' | 'mud' | 'boards' | 'floor' | 'wallpaper' | 'panel' | 'stone'
+export type TexName = 'clapboard' | 'shingles' | 'mud' | 'boards' | 'floor' | 'wallpaper' | 'panel' | 'stone' | 'oldwood' | 'oldpaper'
 
 type Rnd = () => number
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number, r: Rnd) => void
@@ -260,7 +260,57 @@ const stone: Draw = (c, w, h, r) => {
   speckle(c, w, h, r, 1200, 30, 200)
 }
 
+/** Twelve-year-old trunk wood: dark, dry, cracked along the grain, with a film of dust. */
+const oldwood: Draw = (c, w, h, r) => {
+  const planks = 4
+  const pw = w / planks
+  for (let i = 0; i < planks; i++) {
+    const v = 52 + r() * 22
+    c.fillStyle = rgb(v + 14, v * 0.72, v * 0.46)
+    c.fillRect(i * pw, 0, pw, h)
+    grain(c, i * pw, 0, pw, h, r, false, 22)
+    // a dry crack along the grain
+    c.strokeStyle = 'rgba(8,4,2,0.75)'
+    c.lineWidth = 1 + r() * 1.2
+    c.beginPath()
+    const cx = i * pw + pw * (0.2 + r() * 0.6)
+    const cy = r() * h * 0.5
+    c.moveTo(cx, cy)
+    c.lineTo(cx + (r() - 0.5) * 6, cy + h * (0.2 + r() * 0.3))
+    c.stroke()
+    c.fillStyle = 'rgba(0,0,0,0.6)'
+    c.fillRect(i * pw, 0, 2, h)
+  }
+  for (let i = 0; i < 10; i++) blot(c, w, h, r() * w, r() * h, 20 + r() * 34, 'rgba(150,135,110,0.16)') // dust
+  for (let i = 0; i < 5; i++) blot(c, w, h, r() * w, r() * h, 16 + r() * 24, 'rgba(10,6,3,0.34)') // damp
+  speckle(c, w, h, r, 700, 14, 150)
+}
+
+/** Yellowed paper: brown at the edges, foxing spots, water stains. For a sheet shown once (repeat 1). */
+const oldpaper: Draw = (c, w, h, r) => {
+  c.fillStyle = rgb(208, 184, 132)
+  c.fillRect(0, 0, w, h)
+  for (let i = 0; i < 9; i++) blot(c, w, h, r() * w, r() * h, 24 + r() * 50, 'rgba(120,80,30,0.22)')
+  for (let i = 0; i < 3; i++) blot(c, w, h, r() * w, r() * h, 30 + r() * 30, 'rgba(90,60,25,0.28)')
+  const g = c.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.75)
+  g.addColorStop(0, 'rgba(0,0,0,0)')
+  g.addColorStop(1, 'rgba(70,40,12,0.55)')
+  c.fillStyle = g
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = 'rgba(80,45,15,0.5)'
+  for (let i = 0; i < 40; i++) c.fillRect(r() * w, r() * h, 1 + r() * 2.2, 1 + r() * 2.2) // foxing
+  c.strokeStyle = 'rgba(70,40,15,0.22)'
+  c.lineWidth = 1
+  c.beginPath() // a fold crease
+  c.moveTo(0, h * 0.5)
+  c.lineTo(w, h * 0.5 + 3)
+  c.stroke()
+  speckle(c, w, h, r, 600, 40, 170)
+}
+
 const DRAW: Record<TexName, [size: number, draw: Draw, seed: number]> = {
+  oldwood: [256, oldwood, 21],
+  oldpaper: [256, oldpaper, 22],
   clapboard: [256, clapboard, 11],
   shingles: [256, shingles, 12],
   mud: [512, mud, 13],

@@ -9,13 +9,15 @@ import { flickerFactor } from './fx'
 import { GlowMat } from './Glow'
 import { Marker } from './Marker'
 import { tex } from './textures'
-import { Desk, Shelf, Wardrobe } from './Furniture'
+import { Desk, Shelf, Trunk, Wardrobe } from './Furniture'
 
 const W = 6
 const D = 5
 const H = 2.8
 
 const WAIN = 0.95 // wainscot height
+
+const noRay = () => {}
 
 /** The knocks come from inside the trunk (B9 Stage 1). */
 const TRUNK = soundSourceFor('trunk')
@@ -206,6 +208,7 @@ export function Room() {
         if (p.id === 'wardrobe') return <Wardrobe key={p.id} p={p} />
         if (p.id === 'desk') return <Desk key={p.id} p={p} />
         if (p.id === 'shelf') return <Shelf key={p.id} p={p} />
+        if (p.id === 'trunk') return <Trunk key={p.id} p={p} />
         return (
           <mesh key={p.id} position={[p.x, p.h / 2, p.z]}>
             <boxGeometry args={[p.w, p.h, p.d]} />
@@ -224,52 +227,42 @@ export function Room() {
         <meshStandardMaterial color="#7a3a42" roughness={1} />
       </mesh>
 
-      {/* trunk lid: opens when searched */}
-      <group position={[0.4, 0.55, 2.375]} rotation={[open ? 1.15 : 0, 0, 0]}>
-        <mesh position={[0, 0.03, -0.275]}>
-          <boxGeometry args={[1.02, 0.07, 0.57]} />
-          <meshStandardMaterial color="#6a4a30" roughness={1} />
-        </mesh>
-      </group>
-
-      {/* old belongings and the letter, visible once the trunk is open */}
+      {/* In the old trunk, once it is open: faded belongings, the letter (left) and the map (right). */}
       {open && (
-        <group position={[letterPos.x, letterPos.y, letterPos.z]}>
-          <mesh position={[-0.3, 0.03, 0.05]} rotation={[0, 0.3, 0]}>
-            <boxGeometry args={[0.25, 0.06, 0.2]} />
-            <meshStandardMaterial color="#8a7a66" />
+        <>
+          <mesh position={[0.4, 0.585, 2.3]} rotation={[0, 0.1, 0]} raycast={noRay}>
+            <boxGeometry args={[0.34, 0.07, 0.12]} />
+            <meshStandardMaterial color="#6a5a4a" roughness={1} />
           </mesh>
-          <mesh position={[0.32, 0.04, -0.05]}>
-            <boxGeometry args={[0.2, 0.08, 0.16]} />
-            <meshStandardMaterial color="#5a4a6a" />
+          <mesh position={[0.4, 0.58, 1.93]} rotation={[0, -0.2, 0]} raycast={noRay}>
+            <boxGeometry args={[0.13, 0.06, 0.1]} />
+            <meshStandardMaterial color="#4a3a36" metalness={0.3} roughness={0.9} />
           </mesh>
+          {/* the letter: one yellowed sheet, folded once */}
           {!flags.found_letter && (
-            <group rotation={[0, -0.2, 0]}>
-              <mesh position={[0, 0.02, 0]}>
-                <boxGeometry args={[0.3, 0.012, 0.2]} />
-                <GlowMat color="#f2e6c8" glow="#ffe2a0" strength={1.4} />
+            <mesh position={[letterPos.x, letterPos.y, letterPos.z]} rotation={[0, -0.15, 0]}>
+              <boxGeometry args={[0.26, 0.012, 0.18]} />
+              <GlowMat color="#cdb98a" glow="#8a6a30" strength={0.7} map={tex('oldpaper', 1, 1)} />
+            </mesh>
+          )}
+          {/* the map: a brittle roll tied with a faded cord, lying along the trunk */}
+          {!flags.found_map && (
+            <group position={[mapPos.x, mapPos.y + 0.017, mapPos.z]} rotation={[0, 0.12, 0]}>
+              <mesh rotation={[Math.PI / 2, 0, 0]}>
+                <cylinderGeometry args={[0.05, 0.05, 0.4, 14]} />
+                <GlowMat color="#c2a870" glow="#8a6a30" strength={0.7} map={tex('oldpaper', 1, 1)} />
               </mesh>
-              <mesh position={[0, 0.032, 0]}>
-                <cylinderGeometry args={[0.025, 0.025, 0.01, 12]} />
-                <meshStandardMaterial color="#8a0b0b" />
+              <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
+                <cylinderGeometry args={[0.054, 0.054, 0.025, 14]} />
+                <meshStandardMaterial color="#5a2a1e" roughness={1} />
+              </mesh>
+              <mesh position={[0, 0, -0.1]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
+                <cylinderGeometry args={[0.054, 0.054, 0.025, 14]} />
+                <meshStandardMaterial color="#5a2a1e" roughness={1} />
               </mesh>
             </group>
           )}
-        </group>
-      )}
-
-      {/* old map: a rolled paper on the bed */}
-      {!flags.found_map && (
-        <group position={[mapPos.x, mapPos.y + 0.02, mapPos.z]} rotation={[0, 0.4, 0]}>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.065, 0.065, 0.55, 14]} />
-            <GlowMat color="#e0c890" />
-          </mesh>
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[0.07, 0.07, 0.05, 14]} />
-            <meshStandardMaterial color="#8a0b0b" />
-          </mesh>
-        </group>
+        </>
       )}
 
       <Marker />

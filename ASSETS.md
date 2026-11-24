@@ -6,6 +6,8 @@ Every third-party asset used by the game, with its license.
 | --- | --- | --- | --- |
 | Reenie Beanie font | Blood handwriting in all UI | Google Fonts via `@fontsource/reenie-beanie` | SIL Open Font License 1.1 |
 | Pirata One font | Title card lettering (The Hollow Eve) | Google Fonts via `@fontsource/pirata-one` | SIL Open Font License 1.1 |
+| IM Fell English font | Heading and button of the content warning letter (`src/styles/letter.css`) | Google Fonts via `@fontsource/im-fell-english` (Latin subset) | SIL Open Font License 1.1 |
+| EB Garamond font | Body text of the content warning letter | Google Fonts via `@fontsource/eb-garamond` (Latin subset, 400 and 500) | SIL Open Font License 1.1 |
 | `terrifying_hooded_horror_woman.glb` | Ghost on the loading screen, and the Lamplighter in Stage 6 (`public/models/`) | Source and author not recorded yet (looks like a Sketchfab download) | **License to be confirmed.** Add credit here if CC-BY. Now used in gameplay too |
 | `hero_girl.glb` (from `lady_doc.glb`) | Girl player character (`src/assets/models/`) | ["Lady Doc"](https://sketchfab.com/3d-models/lady-doc-17b50974a70a4de8a7a651b27cbadd8d) by pragneshmali99, Sketchfab | CC-BY 4.0. Credit required |
 | `hero_boy.glb` (from `mr_man_walking.glb`) | Boy player character (`src/assets/models/`) | ["Mr Man Walking"](https://sketchfab.com/3d-models/mr-man-walking-98ccac2b0e2845789b6f789978ca06ed) by Instinto Ideal Studio, Sketchfab. Materials converted from spec-gloss to metal-rough with `@gltf-transform/cli metalrough` | CC-BY 4.0. Credit required |
@@ -24,6 +26,7 @@ Original work made for this game. No third-party files, nothing to license.
 | Canvas textures `clapboard`, `shingles`, `mud`, `boards`, `floor`, `wallpaper`, `panel`, `stone` | Walls, roofs, ground, floors | `src/scene/textures.ts` | Original |
 | Paper texture, grain, `bloodRough` filter | Torn paper and blood writing | SVG filters in `src/styles/hud.css` and `src/App.tsx` | Original |
 | Torn edges and drips | Paper outlines, task-title drips | `src/hud/torn.ts` | Original |
+| Antique letter paper (torn alpha edge, mottling, grain, fibres, stains, folds, dog-ear) | Content warning screen | Painted on a canvas in `src/hud/letterpaper.ts`, shown by `src/hud/Letter.tsx` | Original |
 | Ghost cursor, loading ghost, map drawings | Pointer, loading screen, maps | Inline SVG in `src/hud/` | Original |
 | Loops: `rain`, `drone` | Ambience | `makeRain`, `makeDrone` in `src/audio/audio.ts` | Original |
 | One-shots: `sting`, `bell`, `knock`, `voice`, `snuff`, `swell`, `match`, `tune`, `tam`, `ring`, `thud`, `echo1`, `echo2`, `echo3`, `underKnock`, `lateStep` | Story reactions | `make*` functions in `src/audio/audio.ts` | Original |

@@ -68,11 +68,11 @@ export const TASKS: Task[] = [
   {
     id: 'task2',
     title: 'The Letter', // DRAFT title
-    brief: 'Grandmother wants you to come. Find out where.', // DRAFT (slice 11, from the letter)
-    hint: 'The letter may say more than its words. Turn it over.', // DRAFT (slice 11)
+    brief: 'The letter asks you to come to the village. Find out where it is.', // DRAFT (single-page letter)
+    hint: 'The trunk may hold more than the letter.', // DRAFT (the map is in the trunk)
     steps: [
-      { text: 'Turn the letter over', flag: 'inspected_letter' }, // DRAFT wording (slice 11)
-      { text: 'Find the old map', flag: 'found_map' },
+      { text: 'Find the old map in the trunk', flag: 'found_map' }, // DRAFT wording
+
       { text: 'Find the village on the map', flag: 'located_village' }, // DRAFT wording (slice 11)
     ],
   },
@@ -256,7 +256,7 @@ export const COMPOSITES: Record<string, string[]> = {
   explored_village: ['zone_lit', 'zone_square', 'zone_road'],
   // One "done" flag per task, so every task completion has a world reaction.
   task1_done: ['searched_all', 'found_letter', 'read_letter'],
-  task2_done: ['inspected_letter', 'found_map', 'located_village'],
+  task2_done: ['found_map', 'located_village'],
   task3_done: ['examined_map', 'found_mark', 'traveled'],
   task4_done: ['j_leave', 'j_village1', 'j_forest', 'j_village2', 'j_river', 'j_hill', 'j_arrive'],
   task5_done: ['explored_village', 'found_house', 'door_unlocked'],
@@ -278,7 +278,6 @@ export const COMPOSITES: Record<string, string[]> = {
 /** Flags that are set by UI or triggers rather than by an interactable. */
 export const UI_FLAGS = [
   'read_letter',
-  'inspected_letter',
   'located_village',
   'examined_map',
   'found_mark',
@@ -856,12 +855,12 @@ export const ITEMS: Record<string, ItemDef> = {
   letter: {
     id: 'letter',
     name: 'Suspicious letter',
-    description: 'An old letter, found among the belongings.',
+    description: 'An old letter, found in the old trunk.', // DRAFT
   },
   map: {
     id: 'map',
     name: 'Old map',
-    description: 'A worn paper map.',
+    description: 'A worn, yellowed map, found in the old trunk.', // DRAFT
   },
   key: {
     id: 'key',
@@ -884,44 +883,23 @@ export const ITEMS: Record<string, ItemDef> = {
   },
 }
 
-/** The letter (story.md B15, approved). */
+/**
+ * The letter: one page, no back. The owner supplied this text in the Revision 5 request
+ * (story.md B15, "The letter, one page"). It is word for word.
+ */
 export const LETTER = {
-  front: [
-    'Hollow Eve',
+  lines: [
+    'It has been twelve years. I am sorry to write to you like this.',
     '',
-    'My little lamp,',
+    'Please come to our village. There is something you need to know about your grandmother.',
     '',
-    'I have put this where you would find it.',
-    'I am sorry to have been a stranger for twelve years.',
+    'I know you may have many questions. You will find the answers here.',
     '',
-    'Please come to the village.',
-    'Take the road on the old map, the one with the lamps.',
-    'Come slowly. Do not take the short way,',
-    'even if someone offers it.',
+    'When you come, follow the lights along the road. They will show you the way.',
     '',
-    'There is something there that is yours,',
-    'and something that is mine,',
-    'and I cannot carry either alone any longer.',
+    'Please come before it gets too late.',
     '',
-    'The key will be waiting where the road ends.',
-    'The house is the last one.',
-    'I will tell you the rest when you are inside.',
-    '',
-    'You were always braver than you thought.',
-    '',
-    '- Grandmother',
-  ],
-  back: [
-    'A faded mark is drawn here.',
-    'It looks like a place on a map.',
-    '',
-    'The bottom edge is torn.',
-    'Something is missing.',
-    '',
-    'In block capitals, smudged, as if for someone',
-    'who reads slowly:',
-    'FOR MY LITTLE LAMP.',
-    'THE HOUSE WITH THE LAMP ON THE STEP.',
+    'I will be waiting.',
   ],
 }
 
@@ -993,9 +971,10 @@ export const INTERACTABLES: InteractDef[] = [
   {
     id: 'old_map',
     scene: 'room',
-    label: 'Take the old map',
+    label: 'Take the old map from the trunk', // DRAFT wording (the map lies in the trunk beside the letter)
     setFlag: 'found_map',
     give: 'map',
+    shownWhen: 'trunk_open',
     hiddenWhen: 'found_map',
     opens: 'map',
   },
@@ -1906,8 +1885,9 @@ const JOURNEY_POS: Record<string, { x: number; y: number; z: number }> = {
 
 /** Positions of non-solid interactables (they are drawn by the scene). */
 export const INTERACT_POS: Record<string, { x: number; y: number; z: number }> = {
-  letter_pick: { x: 0.4, y: 0.57, z: 2.1 },
-  old_map: { x: -1.45, y: 0.62, z: -0.6 },
+  // Both lie in the old trunk (x -0.1..0.9, z 1.825..2.375, top at y 0.55): the letter left, the map right.
+  letter_pick: { x: 0.12, y: 0.57, z: 2.12 },
+  old_map: { x: 0.68, y: 0.6, z: 2.12 },
   key_spot: { x: 3.2, y: 0.5, z: 3.0 },
   house_door: { x: 0, y: 1.1, z: -24.05 },
   clue_pick: { x: 2.6, y: 0.15, z: -0.6 },

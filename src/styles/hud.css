@@ -357,6 +357,21 @@ kbd {
   width: min(840px, 94vw);
 }
 
+/* The letter and the map from the old trunk: twelve years of yellowing, damp and dust.
+   Static (no animation), so it needs no reduce-motion branch. The blood text stays readable:
+   the stains stay light so the blood text keeps at least 4.5:1 on the darkest spot (about #c4ab78
+   against #7a0a0a). */
+.old-paper .paper {
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(70, 38, 10, 0.26) 100%),
+    radial-gradient(circle at 14% 18%, rgba(110, 70, 25, 0.16) 0, transparent 20%),
+    radial-gradient(circle at 82% 78%, rgba(95, 60, 20, 0.15) 0, transparent 24%),
+    radial-gradient(ellipse at 60% 40%, rgba(130, 100, 50, 0.1) 0, transparent 30%),
+    linear-gradient(0deg, transparent 49%, rgba(80, 50, 20, 0.12) 50%, transparent 51.5%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .08  0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(160deg, #dbc79a, #cdb585);
+}
+
 .sheet p {
   font-size: 1.6rem;
   margin: 8px 0;

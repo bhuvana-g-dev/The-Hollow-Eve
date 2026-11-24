@@ -244,6 +244,83 @@ export function Desk({ p }: { p: Prop }) {
   )
 }
 
+// --------------------------------------------------------------------- trunk
+
+const TRUNK_OPEN = 1.15 // lid angle (radians) when searched
+
+/**
+ * The old trunk (Grandmother's "petti"), left twelve years ago: dark, dry, cracked wood, a
+ * round lid, tarnished iron bands, a rusted lock, a faded lining. It stands against the south
+ * wall and its front faces -Z. The lid is hinged at the back and lifts when the trunk is
+ * searched (snaps open under reduce-motion). The things inside are drawn by Room.tsx.
+ */
+export function Trunk({ p }: { p: Prop }) {
+  const lid = useRef<THREE.Group>(null!)
+  const { w, h, d } = p
+  const hingeZ = p.z + d / 2
+  const iron = { color: '#3b302a', metalness: 0.55, roughness: 0.85 }
+  const rust = { color: '#5c3524', metalness: 0.35, roughness: 0.95 }
+
+  useFrame((_, dt) => {
+    const s = useGame.getState()
+    const target = s.flags.trunk_open ? TRUNK_OPEN : 0
+    lid.current.rotation.x = s.reduceMotion ? target : ease(lid.current.rotation.x, target, dt, 5)
+  })
+
+  return (
+    <>
+      {/* body */}
+      <mesh position={[p.x, h / 2, p.z]}>
+        <boxGeometry args={[w, h, d]} />
+        <meshStandardMaterial map={tex('oldwood', 2, 1)} color="#9a8878" roughness={1} />
+      </mesh>
+      {/* faded cloth lining, seen when the lid is up */}
+      <mesh position={[p.x, h + 0.002, p.z]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
+        <planeGeometry args={[w - 0.1, d - 0.1]} />
+        <meshStandardMaterial color="#4a3438" roughness={1} />
+      </mesh>
+      {/* two iron bands round the body, a rusted lock plate and its keyhole */}
+      {[-0.3, 0.3].map((dx) => (
+        <mesh key={dx} position={[p.x + dx, h / 2, p.z]} raycast={noRay}>
+          <boxGeometry args={[0.07, h + 0.01, d + 0.014]} />
+          <meshStandardMaterial {...iron} />
+        </mesh>
+      ))}
+      <mesh position={[p.x, h * 0.78, p.z - d / 2 - 0.01]} raycast={noRay}>
+        <boxGeometry args={[0.12, 0.13, 0.025]} />
+        <meshStandardMaterial {...rust} />
+      </mesh>
+      <mesh position={[p.x, h * 0.78, p.z - d / 2 - 0.025]} raycast={noRay}>
+        <boxGeometry args={[0.014, 0.04, 0.01]} />
+        <meshStandardMaterial color="#0a0604" roughness={1} />
+      </mesh>
+
+      {/* lid: a flat slab under a low round top, hinged at the back */}
+      <group ref={lid} position={[p.x, h, hingeZ]}>
+        <mesh position={[0, 0.025, -d / 2]}>
+          <boxGeometry args={[w + 0.03, 0.05, d + 0.03]} />
+          <meshStandardMaterial map={tex('oldwood', 2, 1)} color="#8a7a6a" roughness={1} />
+        </mesh>
+        <mesh position={[0, 0.05, -d / 2]} rotation={[0, 0, Math.PI / 2]} scale={[0.4, 1, 1]} raycast={noRay}>
+          <cylinderGeometry args={[d / 2 + 0.015, d / 2 + 0.015, w + 0.03, 14, 1, false, 0, Math.PI]} />
+          <meshStandardMaterial map={tex('oldwood', 2, 1)} color="#8a7a6a" roughness={1} />
+        </mesh>
+        {[-0.3, 0.3].map((dx) => (
+          <mesh key={dx} position={[dx, 0.05, -d / 2]} rotation={[0, 0, Math.PI / 2]} scale={[0.4, 1, 1]} raycast={noRay}>
+            <cylinderGeometry args={[d / 2 + 0.025, d / 2 + 0.025, 0.07, 14, 1, false, 0, Math.PI]} />
+            <meshStandardMaterial {...iron} />
+          </mesh>
+        ))}
+        {/* the hasp hanging over the lock */}
+        <mesh position={[0, -0.04, -d - 0.02]} raycast={noRay}>
+          <boxGeometry args={[0.08, 0.16, 0.02]} />
+          <meshStandardMaterial {...rust} />
+        </mesh>
+      </group>
+    </>
+  )
+}
+
 // --------------------------------------------------------------------- shelf
 
 function ShelfShape({ w, h, d }: { w: number; h: number; d: number }) {

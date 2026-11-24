@@ -5,7 +5,9 @@ import { candidatesFor, pickTarget, type Candidate } from '../src/core/targeting
 import {
   COMPOSITES,
   INTERACTABLES,
+  INTERACT_POS,
   ITEMS,
+  LETTER,
   REACTIONS,
   TASKS,
   UI_FLAGS,
@@ -303,6 +305,28 @@ describe('content integrity', () => {
     }
   })
 
+  it('the letter is one page, word for word, and the map waits in the trunk beside it', () => {
+    expect(LETTER.lines.filter(Boolean)).toEqual([
+      'It has been twelve years. I am sorry to write to you like this.',
+      'Please come to our village. There is something you need to know about your grandmother.',
+      'I know you may have many questions. You will find the answers here.',
+      'When you come, follow the lights along the road. They will show you the way.',
+      'Please come before it gets too late.',
+      'I will be waiting.',
+    ])
+    expect(Object.keys(LETTER)).toEqual(['lines']) // no back side
+    const map = INTERACTABLES.find((i) => i.id === 'old_map')!
+    expect(resolveInteraction(map, {}, []).ok).toBe(false) // shut trunk
+    expect(resolveInteraction(map, { trunk_open: true }, []).ok).toBe(true)
+    const trunk = WORLD.room.props.find((p) => p.id === 'trunk')!
+    for (const id of ['letter_pick', 'old_map']) {
+      const at = INTERACT_POS[id]
+      expect(Math.abs(at.x - trunk.x), id).toBeLessThan(trunk.w / 2)
+      expect(Math.abs(at.z - trunk.z), id).toBeLessThan(trunk.d / 2)
+    }
+    expect(TASKS[1].steps.map((s) => s.flag)).toEqual(['found_map', 'located_village'])
+  })
+
   it('the whole story slice is completable in order (P6)', () => {
     let flags: Flags = {}
     const inventory: string[] = []
@@ -318,7 +342,7 @@ describe('content integrity', () => {
       if (r.setFlag) flags = applyFlag(flags, r.setFlag).flags
     }
     order.forEach(run)
-    for (const f of ['read_letter', 'inspected_letter', 'located_village', 'examined_map', 'found_mark', 'traveled']) {
+    for (const f of ['read_letter', 'located_village', 'examined_map', 'found_mark', 'traveled']) {
       flags = applyFlag(flags, f).flags
     }
     for (const z of ZONES) flags = applyFlag(flags, z.flag).flags

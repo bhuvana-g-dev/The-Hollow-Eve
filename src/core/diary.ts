@@ -40,10 +40,9 @@ export const DIARY_LINES: readonly DiaryLine[] = [
   // Stage 1 (B9, B7)
   { task: 'task1', text: 'Hollow Eve. Rain. At dusk I lit the jar on the front step, as Gran taught me. One for the road.' },
   { task: 'task1', text: 'Then, from her old trunk, three soft knocks. And a pause.' },
-  { task: 'task1', after: 'found_letter', text: 'On top of her things in the trunk: a letter in Grandmother\u2019s hand. It was not there this morning.' },
-  { task: 'task1', after: 'read_letter', text: 'She calls me her little lamp. After twelve years of silence she asks me to come to the village.' },
+  { task: 'task1', after: 'found_letter', text: 'On top of her things in the trunk: a letter. It was not there this morning.' }, // DRAFT (single-page letter, no author named)
+  { task: 'task1', after: 'read_letter', text: 'It has been twelve years. Someone asks me to come to their village. They say there is something I need to know about Gran.' }, // DRAFT (retells the owner's letter)
   // Stage 2 (B9)
-  { task: 'task2', after: 'inspected_letter', text: 'On the back, a faded mark like a place on a map. The bottom edge is torn. Something is missing.' },
   { task: 'task2', after: 'found_map', text: 'Her old map: THE LAMP ROAD. Tallow Green, Dunmere, Hollowdene.' },
   { task: 'task2', after: 'located_village', text: 'Hollowdene. I know the name. I do not know why.' },
   // Stage 3 (B9, the letter)

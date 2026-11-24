@@ -109,14 +109,14 @@ describe('the diary', () => {
   })
 
   it('writes a chapter per finished task, with what was done crossed out', () => {
-    const f = flagsOf(...COMPOSITES.task1_done.flatMap((p) => COMPOSITES[p] ?? [p]), 'inspected_letter')
+    const f = flagsOf(...COMPOSITES.task1_done.flatMap((p) => COMPOSITES[p] ?? [p]), 'found_map')
     const ch = diaryChapters(f)
     expect(ch.map((c) => c.taskId)).toEqual(['task1', 'task2'])
     expect(ch[0].current).toBe(false)
     expect(ch[0].done).toEqual(TASKS[0].steps.map((s) => s.text))
     expect(ch[1].current).toBe(true)
-    expect(ch[1].done).toEqual(['Turn the letter over'])
-    expect(ch[1].story[0]).toContain('faded mark')
+    expect(ch[1].done).toEqual(['Find the old map in the trunk'])
+    expect(ch[1].story[0]).toContain('Her old map')
   })
 
   it('only grows while the hero plays straight through, and ends with all ten chapters', () => {

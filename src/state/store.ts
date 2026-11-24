@@ -72,7 +72,6 @@ interface GameState {
   modal: Modal
   /** Document shown by the reader when modal is 'doc' (src/core/documents.ts). */
   docId: string | null
-  letterSide: 'front' | 'back'
   locked: boolean
   target: string | null
   caption: { id: number; text: string } | null
@@ -126,7 +125,6 @@ interface GameState {
   closeModal: () => void
   /** The diary has been read up to this many lines (slice 11). */
   markDiarySeen: (n: number) => void
-  flipLetter: () => void
   travel: () => void
   enterVillage: () => void
   enterHouse: () => void
@@ -480,7 +478,6 @@ export const useGame = create<GameState>((set, get) => {
     inventory: [],
     modal: 'none',
     docId: null,
-    letterSide: 'front',
     locked: false,
     target: null,
     caption: null,
@@ -658,7 +655,7 @@ export const useGame = create<GameState>((set, get) => {
 
     openModal: (m, back) => {
       document.exitPointerLock?.()
-      set({ modal: m, letterSide: 'front', modalBack: back ?? null })
+      set({ modal: m, modalBack: back ?? null })
       if (m === 'letter') get().setFlag('read_letter')
       // Journey Section 1: checking the route outdoors (story.md B10).
       if (m === 'map' && get().scene === 'journey') get().setFlag('j1_map')
@@ -683,12 +680,6 @@ export const useGame = create<GameState>((set, get) => {
 
     markDiarySeen: (n) => {
       if (n > get().diarySeen) set({ diarySeen: n })
-    },
-
-    flipLetter: () => {
-      const side = get().letterSide === 'front' ? 'back' : 'front'
-      set({ letterSide: side })
-      if (side === 'back') get().setFlag('inspected_letter')
     },
 
     travel: () => {

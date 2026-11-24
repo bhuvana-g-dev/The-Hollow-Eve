@@ -9,6 +9,7 @@ import { useSystem } from '../state/system'
 import { isTouch, useTouch } from '../state/touch'
 import { ControlsList } from './Controls'
 import { useFocusTrap } from './focus'
+import { Letter } from './Letter'
 import { Paper } from './Paper'
 
 /** Capture the mouse for the camera again. Must be called from the player's click. */
@@ -36,16 +37,24 @@ function useEscapeBack(active: boolean, back: () => void) {
   }, [active, back])
 }
 
+/**
+ * The content warning, as an old letter found in an empty house. Printed type on realistic
+ * paper (src/hud/Letter.tsx), not blood on `Paper`: the owner asked for this screen to read
+ * as a premium, calm warning. The wording and the button are unchanged.
+ */
 export function ContentWarning() {
   const accept = useGame((s) => s.acceptWarning)
+  const reduce = useGame((s) => s.reduceMotion)
   return (
-    <div className="screen dark">
-      <Paper seed={5} className="sheet narrow" label="Content warning">
-        <h1 className="blood title">Before you begin</h1>
-        <p className="blood">This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
-        <p className="blood">Headphones are recommended. You can turn off light flicker and motion in Settings on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
-        <button className="btn" onClick={accept} autoFocus>I understand</button>
-      </Paper>
+    <div className={`screen dark warning ${reduce ? 'calm' : ''}`}>
+      <Letter seed={5} className="warning-letter" labelledBy="warning-title">
+        <h1 id="warning-title" className="letter-title">Before you begin</h1>
+        <p>This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
+        <p>Headphones are recommended. You can turn off light flicker and motion in Settings on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
+        <div className="letter-actions">
+          <button className="btn-antique" onClick={accept} autoFocus>I understand</button>
+        </div>
+      </Letter>
     </div>
   )
 }
