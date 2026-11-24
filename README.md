@@ -51,7 +51,7 @@ npm run build    # production build in dist/
 
 On Windows PowerShell with script execution disabled, use `npm.cmd` instead of `npm`.
 
-Deploy: every push to `main` builds and publishes the game to GitHub Pages (`.github/workflows/deploy.yml`). One-time setup: repository Settings > Pages > Source: **GitHub Actions**.
+Deploy: the game is hosted on Vercel, which builds `npm run build` and serves `dist/`.
 
 ## Controls
 

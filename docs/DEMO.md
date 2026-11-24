@@ -4,7 +4,7 @@ Judges want three things from the video: the problem, a working solution, and ho
 
 ## Before recording
 
-1. Prefer the **production build** (the live GitHub Pages URL, or `npm.cmd run build` then `npm.cmd run preview`), so the DEV badge does not show. Progress saves as you play, so you can record one stage, stop, and continue later.
+1. Prefer the **production build** (the live Vercel URL, or `npm.cmd run build` then `npm.cmd run preview`), so the DEV badge does not show. Progress saves as you play, so you can record one stage, stop, and continue later.
 2. To reach late stages quickly, use the dev build (`npm.cmd run dev`) and press Alt+1 to Alt+8 to jump between stages. Crop out the small DEV badge in the bottom-left corner when you edit.
 3. Use a desktop browser at 1920x1080 with sound on. All game audio is generated in code, so the video has no copyright problems. **Do not add background music** unless it is your own or CC0.
 4. Record voice-over separately and keep it short. Turn subtitles on in the game for viewers who watch muted.

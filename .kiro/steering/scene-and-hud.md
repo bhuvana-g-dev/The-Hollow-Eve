@@ -13,7 +13,7 @@ Loaded when working on presentation code. The game rules stay in `src/core/`; th
 - Per-frame values (position, heading, targets) live in refs or `src/state/live.ts`, never in React state or the Zustand store.
 - Budgets (from `feasibility.md` section 6): 60 FPS target, never below 30; at most 150 draw calls, 300k visible triangles, 4 dynamic lights, 1 shadow caster. Check with the dev overlay (backquote key).
 - Build shapes and canvas textures in code (`textures.ts`) unless a model is logged in `ASSETS.md`.
-- Asset URLs in `public/` use `import.meta.env.BASE_URL` so the game works from a sub-path (GitHub Pages).
+- Asset URLs in `public/` use `import.meta.env.BASE_URL` so the game still works if it is ever served from a sub-path.
 
 ## HUD (DOM)
 

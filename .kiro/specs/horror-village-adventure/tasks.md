@@ -13,7 +13,7 @@
 - [x] Headless browser smoke run through Stages 1-4 with screenshots
 - [x] LICENSE file: MIT (matches `package.json`), copyright "bhuvana-g-dev" taken from the GitHub remote. Owner to confirm the holder name.
 - [x] git repo on GitHub (`bhuvana-g-dev/The-Hollow-Eve`)
-- [ ] Deploy: `.github/workflows/deploy.yml` builds with `--base=/The-Hollow-Eve/` (production build checked locally). Owner: push, then Settings > Pages > Source: GitHub Actions, then open the live URL
+- [x] Deploy: hosted on Vercel by the owner (GitHub Pages workflow removed)
 - [x] Submission write-ups: `KIRO.md` (Kiro usage), `docs/DEMO.md` (video plan), README pitch with impact, screenshots and a judging map
 - [x] More steering: `product.md` (always: audience and design pillars), `scene-and-hud.md` (fileMatch on presentation folders)
 - [x] Project hooks: `core-check-on-save` (runs `npm.cmd run check`), `story-boundary-guard`, `asset-ledger-reminder`

@@ -5,8 +5,7 @@ export default defineConfig({
   plugins: [react()],
   // Real 3D models (see ASSETS.md) are bundled as files.
   assetsInclude: ['**/*.glb'],
-  // Served from a sub-path? Pass it at build time: `npm run build -- --base=/The-Hollow-Eve/`
-  // (the GitHub Pages workflow in .github/workflows/deploy.yml does this).
+  // Vercel serves the game from the site root, so `base` stays at the default '/'.
   test: {
     environment: 'node',
     include: ['tests/**/*.test.ts'],
