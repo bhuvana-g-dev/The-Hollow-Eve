@@ -15,6 +15,11 @@ import { live, trackTrail } from '../state/live'
 import { encounter } from '../state/encounter'
 import { LAMPLIGHTER } from '../core/walker'
 import { cues } from '../state/cues' // journey slice 10: the lantern warms
+import { audio } from '../audio/audio'
+import { newPose, roomLeave, streetWalk } from '../core/departure'
+
+/** The cutscene's pose, written every frame and never reallocated. */
+const POSE = newPose()
 
 /** The lantern's colour before and after the hooded lamp is taken (journey slice 10). Reused every frame. */
 const LANTERN_COLD = new THREE.Color('#ffb765')
@@ -82,6 +87,8 @@ export function Player() {
   const motion = useRef<Motion>({ moving: false, running: false })
   /** The zone whose missing sub-objective was last announced, so it is said once per visit. */
   const nagged = useRef<string | null>(null)
+  /** "Follow the route": which part is running, its clock, where she began, and what has been done. */
+  const cut = useRef({ part: null as 'room' | 'street' | null, t: 0, fromX: 0, fromZ: 0, creaked: false, faded: false })
 
   const world = WORLD[sceneId]
   // Doors that open by flag (N4) stop blocking once their flag is set, so the boxes follow the flags.
@@ -113,6 +120,11 @@ export function Player() {
       if (g().phase !== 'playing') return
       // The pause menu has the keyboard (its own Esc and Tab handling).
       if (g().paused) return
+      // She is walking herself out ("Follow the route"): only Esc (pause) works until she stops.
+      if (g().leaving) {
+        if (e.code === 'Escape') g().pause()
+        return
+      }
       // Tab opens the belongings; inside an open panel it moves focus as usual.
       if (e.code === 'Tab' && g().modal === 'none') e.preventDefault()
       if (e.repeat) return
@@ -194,11 +206,12 @@ export function Player() {
     if (g.phase !== 'playing' || g.paused) return
     const b = body.current
     const dt = Math.min(rawDt, 0.05)
-    const canMove = g.modal === 'none' && !g.fade
+    const canMove = g.modal === 'none' && !g.fade && !g.leaving
     const cam = CAM[sceneId]
     let moving = false
     let running = false
     let creeping = false
+    let reach = 0 // 0..1: her right arm reaching for the door handle
 
     // Finger drags on the touch controls turn the camera like the mouse does.
     if (pad.lookX !== 0 || pad.lookY !== 0) {
@@ -208,6 +221,39 @@ export function Player() {
       b.pitch = Math.max(MIN_PITCH, Math.min(MAX_PITCH, b.pitch + pad.lookY * k * (st.invertY ? -1 : 1)))
       pad.lookX = 0
       pad.lookY = 0
+    }
+
+    // "Follow the route": she opens the bedroom door and walks out, then up the street (departure.ts).
+    const cs = cut.current
+    const part = g.leaving === 'room' && sceneId === 'room' ? 'room' : g.leaving === 'street' && sceneId === 'journey' ? 'street' : null
+    if (part !== cs.part) {
+      cs.part = part
+      cs.t = 0
+      cs.fromX = b.x
+      cs.fromZ = b.z
+      cs.creaked = false
+      cs.faded = false
+    }
+    if (part) {
+      cs.t += dt
+      const pose = part === 'room' ? roomLeave(cs.t, cs.fromX, cs.fromZ, POSE) : streetWalk(cs.t, POSE)
+      b.x = pose.x
+      b.z = pose.z
+      b.heading = pose.heading
+      b.yaw += angleDelta(b.yaw, pose.heading) * Math.min(1, dt * 3) // the camera settles behind her
+      moving = pose.walking
+      reach = pose.reach
+      live.door = pose.door
+      if (pose.door > 0.02 && !cs.creaked) {
+        cs.creaked = true
+        audio.cue('creak')
+        g.say('The door creaks open.') // DRAFT
+      }
+      if (part === 'room' && pose.fade && !cs.faded) {
+        cs.faded = true
+        g.travel() // fades out; the journey begins on her doorstep and she carries on up the street
+      }
+      if (part === 'street' && pose.done) g.endLeaving()
     }
 
     if (canMove) {
@@ -299,7 +345,7 @@ export function Player() {
     if (R.lLeg) R.lLeg.rotation.x = swing * 0.6
     if (R.rLeg) R.rLeg.rotation.x = -swing * 0.6
     if (R.lArm) R.lArm.rotation.x = -swing * 0.5
-    if (R.rArm) R.rArm.rotation.x = swing * 0.2
+    if (R.rArm) R.rArm.rotation.x = swing * 0.2 - reach * 1.3
     const gy = sceneId === 'journey' ? groundY(b.x, b.z) : 0
     live.x = b.x
     live.z = b.z

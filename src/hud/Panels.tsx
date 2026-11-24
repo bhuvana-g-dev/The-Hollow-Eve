@@ -291,7 +291,7 @@ export function ChoiceModal() {
 export function MapModal() {
   const flags = useGame((s) => s.flags)
   const setFlag = useGame((s) => s.setFlag)
-  const travel = useGame((s) => s.travel)
+  const leaveHome = useGame((s) => s.leaveHome)
   const { ref, close } = useEscapeToClose()
   const located = !!flags.located_village
   const examined = !!flags.examined_map
@@ -387,10 +387,11 @@ export function MapModal() {
 
         <div className="row">
           {located && !examined && (
-            <button className="btn" onClick={() => setFlag('examined_map')}>Follow the route</button>
+            <button className="btn" onClick={() => setFlag('examined_map')}>Trace the route</button>
           )}
+          {/* Once the mark is found: she opens the door herself and walks out onto the street. */}
           {marked && (
-            <button className="btn danger" onClick={travel}>Travel to the village</button>
+            <button className="btn danger" onClick={leaveHome} autoFocus>Follow the route</button>
           )}
           <button className="btn" onClick={close}>Fold it up <kbd>Esc</kbd></button>
         </div>

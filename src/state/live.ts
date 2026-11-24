@@ -27,6 +27,8 @@ export const live = {
   relight: 0,
   /** The fog cannot be thinner than this while a scripted moment holds it close (the hill's bell). */
   fogCap: Infinity,
+  /** How far her bedroom door has swung open, 0..1, while she walks herself out (src/core/departure.ts). */
+  door: 0,
 }
 
 // Dev-only handle for automated smoke checks (the hero's position). Not present in production builds.
@@ -51,6 +53,7 @@ export function resetLive(x = 0, z = 0) {
   live.rain = 0
   live.fogFar = 55
   live.fogCap = Infinity
+  live.door = 0
   live.trail = []
   live.trailVersion++
 }

@@ -5,6 +5,7 @@ import { audio } from '../audio/audio'
 import { useGame } from '../state/store'
 import { INTERACT_POS, WORLD } from '../core/content'
 import { soundSourceFor } from '../core/soundspace'
+import { live } from '../state/live'
 import { flickerFactor } from './fx'
 import { GlowMat } from './Glow'
 import { Marker } from './Marker'
@@ -18,6 +19,9 @@ const H = 2.8
 const WAIN = 0.95 // wainscot height
 
 const noRay = () => {}
+
+/** How far the bedroom door swings (radians) when she leaves. */
+const DOOR_OPEN = 1.75
 
 /** The knocks come from inside the trunk (B9 Stage 1). */
 const TRUNK = soundSourceFor('trunk')
@@ -71,6 +75,7 @@ export function Room() {
   const lamp = useRef<THREE.PointLight>(null!)
   const bulb = useRef<THREE.PointLight>(null!)
   const win = useRef<THREE.PointLight>(null!)
+  const doorHinge = useRef<THREE.Group>(null!)
   const props = WORLD.room.props
   const mapPos = INTERACT_POS.old_map
   const letterPos = INTERACT_POS.letter_pick
@@ -79,6 +84,7 @@ export function Room() {
   // B9 Stage 1 (journey slice 10): from the trunk, three soft knocks and a pause. That is why the
   // hero starts searching. Soon after the room opens, then now and then, until the trunk is opened.
   useEffect(() => {
+    live.door = 0 // a fresh room: the bedroom door is shut
     const knock = () => {
       const s = useGame.getState()
       if (s.phase !== 'playing' || s.scene !== 'room' || s.modal !== 'none' || s.flags.trunk_open) return
@@ -93,6 +99,7 @@ export function Room() {
   }, [])
 
   useFrame(({ clock }) => {
+    doorHinge.current.rotation.y = DOOR_OPEN * live.door
     const { fx, reduceFlicker } = useGame.getState()
     const k = flickerFactor(performance.now(), fx.flickerUntil, reduceFlicker)
     lamp.current.intensity = 10 * k
@@ -176,7 +183,10 @@ export function Room() {
       ))}
 
       {/* panelled door on the south wall (closed, decor) */}
+      {/* It swings open outward on a hinge at its far edge when she leaves (live.door, Player.tsx). */}
       <group position={[-1.7, 0, D / 2 - 0.05]} rotation={[0, Math.PI, 0]}>
+       <group ref={doorHinge} position={[-0.5, 0, 0]}>
+        <group position={[0.5, 0, 0]}>
         <mesh position={[0, 1.08, 0]}>
           <boxGeometry args={[1.0, 2.16, 0.06]} />
           <meshStandardMaterial map={tex('boards', 0.6, 1)} color="#c8b090" roughness={0.9} />
@@ -191,6 +201,8 @@ export function Room() {
           <sphereGeometry args={[0.04, 10, 8]} />
           <meshStandardMaterial color="#b08a40" metalness={0.8} roughness={0.3} />
         </mesh>
+        </group>
+       </group>
       </group>
 
       {/* rug */}

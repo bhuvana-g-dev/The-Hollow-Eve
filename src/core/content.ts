@@ -82,9 +82,9 @@ export const TASKS: Task[] = [
     brief: 'Follow the red road to where it ends.', // DRAFT (slice 11, B9 Stage 2)
     hint: 'Keep to the lamps. Never the short way.', // B9 Stage 2 (the map's pencil note)
     steps: [
-      { text: 'Follow the red route', flag: 'examined_map' }, // DRAFT wording (slice 11)
+      { text: 'Trace the red route', flag: 'examined_map' }, // DRAFT wording (slice 14; was "Follow the red route")
       { text: 'Find the mark on the route', flag: 'found_mark' }, // DRAFT wording (slice 11)
-      { text: 'Travel to Hollowdene', flag: 'traveled' }, // DRAFT wording (slice 11)
+      { text: 'Follow the route to Hollowdene', flag: 'traveled' }, // DRAFT wording (slice 14; was "Travel to Hollowdene")
     ],
   },
   {

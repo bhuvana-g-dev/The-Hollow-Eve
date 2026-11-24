@@ -72,6 +72,11 @@ interface GameState {
   modal: Modal
   /** Document shown by the reader when modal is 'doc' (src/core/documents.ts). */
   docId: string | null
+  /**
+   * "Follow the route": the hero is walking herself out. 'room' is the walk to the door and out,
+   * 'street' is the first steps up the road. Input is off while it runs.
+   */
+  leaving: 'room' | 'street' | null
   locked: boolean
   target: string | null
   caption: { id: number; text: string } | null
@@ -125,6 +130,10 @@ interface GameState {
   closeModal: () => void
   /** The diary has been read up to this many lines (slice 11). */
   markDiarySeen: (n: number) => void
+  /** Task 3, "Follow the route": the hero opens the door and walks out (src/core/departure.ts). */
+  leaveHome: () => void
+  /** The hero has finished her first steps up the street: the player has control again. */
+  endLeaving: () => void
   travel: () => void
   enterVillage: () => void
   enterHouse: () => void
@@ -478,6 +487,7 @@ export const useGame = create<GameState>((set, get) => {
     inventory: [],
     modal: 'none',
     docId: null,
+    leaving: null,
     locked: false,
     target: null,
     caption: null,
@@ -516,7 +526,7 @@ export const useGame = create<GameState>((set, get) => {
       audio.setScene('room')
       clearCaptions()
       // Slice 11: a new game opens on its first page (who you are, and why you start searching).
-      set({ phase: 'playing', scene: 'room', hasSave: false, modal: 'intro', modalBack: null, heard: [], diarySeen: 0, caption: null })
+      set({ phase: 'playing', scene: 'room', hasSave: false, modal: 'intro', modalBack: null, leaving: null, heard: [], diarySeen: 0, caption: null })
     },
 
     continueGame: () => {
@@ -551,6 +561,7 @@ export const useGame = create<GameState>((set, get) => {
         hero: s.hero,
         modal: 'none',
         modalBack: null,
+        leaving: null,
         docId: null,
         target: null,
         caption: null,
@@ -654,6 +665,7 @@ export const useGame = create<GameState>((set, get) => {
     },
 
     openModal: (m, back) => {
+      if (get().leaving) return // she is walking herself out; no panels until she stops
       document.exitPointerLock?.()
       set({ modal: m, modalBack: back ?? null })
       if (m === 'letter') get().setFlag('read_letter')
@@ -682,12 +694,27 @@ export const useGame = create<GameState>((set, get) => {
       if (n > get().diarySeen) set({ diarySeen: n })
     },
 
+    leaveHome: () => {
+      // Reduce-motion: no walking animation. Fade straight to the street, as before.
+      if (get().reduceMotion) {
+        get().travel()
+        return
+      }
+      document.exitPointerLock?.()
+      set({ modal: 'none', modalBack: null, leaving: 'room', target: null })
+    },
+
+    endLeaving: () => {
+      if (get().leaving) set({ leaving: null })
+    },
+
     travel: () => {
       set({ fade: true, modal: 'none' })
       later(1400, () => {
         // The journey starts outside her house (the owner's stage 1).
         resetLive(WORLD.journey.spawn.x, WORLD.journey.spawn.z)
-        set({ scene: 'journey', target: null, fx: { ...get().fx, flickerUntil: 0 } })
+        // After the walk out of the door she carries on up the street by herself.
+        set({ scene: 'journey', target: null, leaving: get().leaving ? 'street' : null, fx: { ...get().fx, flickerUntil: 0 } })
         audio.setScene('journey')
         get().setFlag('traveled')
         later(400, () => set({ fade: false }))
