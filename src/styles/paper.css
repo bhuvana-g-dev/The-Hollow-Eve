@@ -1,0 +1,226 @@
+/* ------------------------------------------------ one paper look for the whole game */
+/* Every `Paper` is old parchment with printed type, like the "Before you begin" letter
+   (src/hud/Letter.tsx, letter.css). Loaded last, so it replaces the earlier torn-scrap and
+   handwriting look in hud.css and touch.css. Static: nothing here animates.
+   Ink is dark oxblood on parchment, about 7:1 (the rule is 4.5:1). */
+
+:root {
+  /* Every place that asked for "handwriting" now gets the printed face. */
+  --hand: var(--face);
+  --ink-blood: #4a1012;
+}
+
+/* ---- the sheet */
+.paper-wrap {
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.7)) drop-shadow(0 16px 20px rgba(0, 0, 0, 0.7));
+  /* The printed face has a taller x-height than the old handwriting: keep the layouts' sizes. */
+  font-size-adjust: 0.3;
+}
+
+.paper {
+  padding: 30px 28px 34px;
+  background:
+    /* folds in thirds, and once down the middle */
+    linear-gradient(0deg, transparent calc(33.3% - 1px), rgba(70, 42, 16, 0.12) 33.3%, rgba(255, 244, 210, 0.14) calc(33.3% + 1px), transparent calc(33.3% + 2px)),
+    linear-gradient(0deg, transparent calc(66.6% - 1px), rgba(70, 42, 16, 0.12) 66.6%, rgba(255, 244, 210, 0.14) calc(66.6% + 1px), transparent calc(66.6% + 2px)),
+    linear-gradient(90deg, transparent calc(50% - 1px), rgba(70, 42, 16, 0.1) 50%, rgba(255, 244, 210, 0.12) calc(50% + 1px), transparent calc(50% + 2px)),
+    /* the edges darken and a light catches the upper left */
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(70, 38, 10, 0.24) 100%),
+    radial-gradient(ellipse at 22% 14%, rgba(255, 238, 190, 0.2), transparent 55%),
+    /* old water marks */
+    radial-gradient(circle at 14% 82%, rgba(110, 70, 25, 0.13) 0, transparent 22%),
+    radial-gradient(circle at 86% 24%, rgba(95, 60, 20, 0.12) 0, transparent 26%),
+    /* grain */
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3  0 0 0 0 .2  0 0 0 0 .08  0 0 0 .5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"),
+    linear-gradient(160deg, #dcc89b, #cdb585);
+  /* a pale fibrous rim just inside the cut edge */
+  box-shadow: inset 0 0 0 1.5px rgba(240, 226, 182, 0.55), inset 0 0 26px rgba(80, 48, 16, 0.22);
+}
+
+/* ---- the writing: printed, dark oxblood, no glow */
+.blood {
+  font-family: var(--face);
+  font-weight: 400;
+  letter-spacing: 0.005em;
+  filter: none;
+  font-size-adjust: 0.3;
+}
+
+.paper .blood,
+.paper-wrap .blood,
+.tbtn .blood {
+  color: var(--ink-blood);
+  text-shadow: 0 0 0.7px rgba(42, 26, 16, 0.5);
+}
+
+.blood.title,
+.blood.title.big,
+.sheet h2.blood,
+.sheet h3.blood {
+  font-family: var(--face-title);
+  letter-spacing: 0.01em;
+}
+
+.blood.small {
+  letter-spacing: 0.12em;
+}
+
+/* Done steps stay legible: struck through, a shade lighter. */
+.step.done .text,
+.sub.done .text {
+  color: #6b3a35;
+  text-decoration-color: rgba(74, 16, 18, 0.8);
+}
+
+.task-head {
+  border-bottom: 1px solid rgba(74, 16, 18, 0.5);
+}
+
+.hint {
+  border-top: 1px dashed rgba(74, 16, 18, 0.5);
+}
+
+.step .box {
+  border: 1.5px solid var(--ink-blood);
+  border-radius: 1px;
+}
+
+/* Blood dripping under the titles read as childish: gone. */
+.drips {
+  display: none;
+}
+
+/* ---- buttons: dark, a brass double rule, small capitals, like "I understand" */
+.btn {
+  font-family: var(--face-title);
+  font-size: 1.3rem;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.1em;
+  font-size-adjust: none;
+  color: #ecdcb2;
+  background: linear-gradient(180deg, #2c1b14 0%, #170d09 100%);
+  border: 1px solid var(--brass);
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 3px #170d09,
+    inset 0 0 0 4px rgba(141, 109, 56, 0.55),
+    0 2px 6px rgba(0, 0, 0, 0.45);
+  padding: 4px 20px 5px;
+  text-shadow: 0 1px 0 #000;
+}
+
+.btn:hover,
+.btn:focus-visible {
+  color: #f8ecc8;
+  background: linear-gradient(180deg, #3d2519 0%, #20120c 100%);
+  border-color: var(--brass-hi);
+  outline: 2px solid #f0cf86;
+  outline-offset: 3px;
+}
+
+.btn.danger {
+  background: linear-gradient(180deg, #4a1a14 0%, #2a0d09 100%);
+}
+
+kbd {
+  font-family: var(--face);
+  font-size-adjust: none;
+  font-size: 0.9em;
+  font-variant-caps: normal;
+  letter-spacing: 0;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+}
+
+.map-text,
+.tc-prompt .blood {
+  font-size-adjust: 0.3;
+}
+
+/* ---- the folded objectives scrap, the pinned diary note and the touch buttons: same paper */
+.scrap,
+.tbtn {
+  clip-path: none;
+  border-radius: 2px;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(70, 38, 10, 0.22) 100%),
+    linear-gradient(160deg, #dcc89b, #cdb585);
+  box-shadow: inset 0 0 0 1.5px rgba(240, 226, 182, 0.5);
+  color: var(--ink-blood);
+}
+
+.tbtn[aria-pressed='true'],
+.tbtn.down {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(120, 30, 20, 0.25), transparent 70%),
+    linear-gradient(160deg, #e6d4a6, #d2b98a);
+  outline-color: var(--ink-blood);
+}
+
+.diary-sticker {
+  border-radius: 2px;
+  transform: none;
+  transform-origin: 50% 50%;
+  background:
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(70, 38, 10, 0.22) 100%),
+    linear-gradient(170deg, #dcc89b, #cdb585);
+  box-shadow: inset 0 0 0 1.5px rgba(240, 226, 182, 0.5);
+}
+
+.diary-sticker .pin {
+  display: none;
+}
+
+.diary-sticker:hover,
+.diary-sticker:focus-visible {
+  transform: translateY(-3px);
+  outline-color: var(--brass-hi);
+}
+
+.diary-sticker.away {
+  transform: translateY(16px);
+}
+
+.diary-sticker .sticker-title {
+  font-family: var(--face-title);
+  font-size: 1.45rem;
+}
+
+/* The note no longer tilts on a pin: it breathes and stirs in place (same timings as before). */
+@keyframes sticker-breathe {
+  0%, 100% { transform: none; }
+  50% { transform: translateY(-1px); }
+}
+
+@keyframes sticker-stir {
+  0% { transform: none; filter: drop-shadow(0 0 0 rgba(200, 160, 80, 0)); }
+  24% { transform: translateX(2px); filter: drop-shadow(0 0 14px rgba(230, 190, 100, 0.8)); }
+  52% { transform: translateX(-1px); }
+  100% { transform: none; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.7)); }
+}
+
+/* ---- no red glow on freshly written ink: it dries from a warm brown, a soft ease */
+@keyframes ink-write {
+  0% {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0;
+    color: #8a5a3a;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: inset(0 -2% 0 0);
+    opacity: 1;
+  }
+}
+
+/* A new objective or the current diary chapter: a gentle warm breath, no glow. */
+@keyframes fresh {
+  0% {
+    text-shadow: 0 0 6px rgba(160, 100, 40, 0.5);
+  }
+  100% {
+    text-shadow: 0 0 0.7px rgba(42, 26, 16, 0.5);
+  }
+}

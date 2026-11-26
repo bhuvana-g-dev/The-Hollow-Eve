@@ -43,6 +43,8 @@ export interface Step {
   flag: string
   /** Sub-objectives (story.md B10). The step's zone only fires once every mandatory one is set. */
   subs?: SubStep[]
+  /** Shown as the HINT while this is the first step not done. The task's own hint is used when absent. */
+  hint?: string
 }
 
 export interface Task {
@@ -202,8 +204,8 @@ export const TASKS: Task[] = [
       { text: 'Read the torn page', flag: 'n_read' },
       { text: 'Let the telephone ring out', flag: 'n_phone' },
       { text: 'Leave the house', flag: 'n_out' },
-      { text: 'Look in the lit windows', flag: 'n_windows' },
-      { text: 'Keep the lamps lit', flag: 'n_survive' },
+      { text: 'Look in the lit windows', flag: 'n_windows', hint: 'Two windows still glow. One by the green door, one far to the south.' }, // DRAFT
+      { text: 'Keep the lamps lit', flag: 'n_survive', hint: 'She listens. Keep still, or ring the bell at the well.' }, // DRAFT
     ],
   },
   {

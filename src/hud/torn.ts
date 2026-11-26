@@ -32,6 +32,22 @@ export function tornPolygon(seed: number, cols = 20): string {
   return `polygon(${pts.join(',')})`
 }
 
+/**
+ * CSS `clip-path` polygon for an old sheet with a fine deckled edge: every side wobbles by only
+ * a few pixels, like the antique letter on the content-warning screen (src/hud/letterpaper.ts).
+ * Height-independent, stable for a given seed.
+ */
+export function deckledPolygon(seed: number, cols = 36, rows = 10): string {
+  const rnd = mulberry32(seed)
+  const j = (max: number) => (rnd() * max).toFixed(1)
+  const pts: string[] = []
+  for (let i = 0; i <= cols; i++) pts.push(`${((i / cols) * 100).toFixed(1)}% ${j(3.2)}px`)
+  for (let i = 1; i < rows; i++) pts.push(`calc(100% - ${j(2.6)}px) ${((i / rows) * 100).toFixed(1)}%`)
+  for (let i = cols; i >= 0; i--) pts.push(`${((i / cols) * 100).toFixed(1)}% calc(100% - ${j(3.2)}px)`)
+  for (let i = rows - 1; i >= 1; i--) pts.push(`${j(2.6)}px ${((i / rows) * 100).toFixed(1)}%`)
+  return `polygon(${pts.join(',')})`
+}
+
 /** Positions for blood drips under a title. Stable for a given seed. */
 export function dripSpecs(seed: number, count = 4): { left: number; height: number; delay: number }[] {
   const rnd = mulberry32(seed)

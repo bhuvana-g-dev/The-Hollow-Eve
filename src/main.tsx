@@ -13,6 +13,7 @@ import './styles/loading.css'
 import './styles/title.css'
 import './styles/touch.css'
 import './styles/letter.css'
+import './styles/paper.css' // last: one old-paper look for every Paper
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

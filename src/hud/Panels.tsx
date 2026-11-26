@@ -65,8 +65,8 @@ export function LetterModal() {
     <div className="modal" ref={ref} tabIndex={-1} role="dialog" aria-label="Letter">
       <Paper seed={202} className="sheet letter old-paper">
         <div className="letter-text">
-          {LETTER.lines.map((l, i) => (
-            <p key={i} className="blood">{l || '\u00a0'}</p>
+          {LETTER.lines.filter(Boolean).map((l, i) => (
+            <p key={i} className="blood">{l}</p>
           ))}
         </div>
         <div className="row">

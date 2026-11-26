@@ -44,7 +44,12 @@ function PauseLoop() {
 
 /** If the GPU drops the WebGL context: save, pause, and show the recovery screen (req 3.8). */
 function watchContext(state: RootState) {
-  state.gl.domElement.addEventListener('webglcontextlost', () => {
+  const canvas = state.gl.domElement
+  canvas.addEventListener('webglcontextlost', () => {
+    // Quit to title unmounts the canvas, and R3F then releases the context on purpose with
+    // forceContextLoss(). That is not a GPU failure, so it must not show the recovery screen.
+    const { phase } = useGame.getState()
+    if (!canvas.isConnected || (phase !== 'playing' && phase !== 'ended')) return
     autosave()
     useGame.getState().pause()
     useSystem.getState().setFault({ kind: 'contextLost' })

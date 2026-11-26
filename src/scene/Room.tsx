@@ -183,6 +183,11 @@ export function Room() {
       ))}
 
       {/* panelled door on the south wall (closed, decor) */}
+      {/* The dark doorway behind the door: when it swings open she walks out into the night, not into wallpaper. */}
+      <mesh position={[-1.7, 1.08, D / 2 - 0.012]} rotation={[0, Math.PI, 0]} raycast={noRay}>
+        <planeGeometry args={[0.98, 2.14]} />
+        <meshBasicMaterial color="#080b14" />
+      </mesh>
       {/* It swings open outward on a hinge at its far edge when she leaves (live.door, Player.tsx). */}
       <group position={[-1.7, 0, D / 2 - 0.05]} rotation={[0, Math.PI, 0]}>
        <group ref={doorHinge} position={[-0.5, 0, 0]}>

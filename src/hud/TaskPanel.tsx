@@ -129,7 +129,7 @@ export function TaskPanel() {
         {!finished && (
           <div className="hint">
             <span className="blood small">HINT</span>
-            <p className="blood">{task.hint}</p>
+            <p className="blood">{task.steps[view.doneSteps.indexOf(false)]?.hint ?? task.hint}</p>
           </div>
         )}
         <button className="close-x blood" onClick={toggle} data-hot aria-label="Hide objectives">

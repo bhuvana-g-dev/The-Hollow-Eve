@@ -1,5 +1,5 @@
 import { useMemo, type CSSProperties, type ReactNode } from 'react'
-import { tornPolygon } from './torn'
+import { deckledPolygon } from './torn'
 
 interface Props {
   seed: number
@@ -9,9 +9,12 @@ interface Props {
   label?: string
 }
 
-/** A sheet of torn paper. The shadow sits on the wrapper because clip-path would cut it off. */
+/**
+ * A sheet of old paper with a fine deckled edge (see src/styles/paper.css), the same look as the
+ * content-warning letter. The shadow sits on the wrapper because clip-path would cut it off.
+ */
 export function Paper({ seed, className = '', children, style, label }: Props) {
-  const clip = useMemo(() => tornPolygon(seed), [seed])
+  const clip = useMemo(() => deckledPolygon(seed), [seed])
   return (
     // A region only when named: an unnamed one is noise, and a parent landmark may already name it.
     <div className={`paper-wrap ${className}`} style={style} role={label ? 'region' : undefined} aria-label={label}>

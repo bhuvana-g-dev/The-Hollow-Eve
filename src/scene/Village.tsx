@@ -596,6 +596,15 @@ function LitSitters() {
         const s = slots.current[i]
         return (
           <group key={w.house} ref={(g) => (s.group = g)} position={[w.x, w.y, w.z]} rotation={[0, w.face * (Math.PI / 2), 0]}>
+            {/* a halo that ignores the fog, so the lit window can be seen from across the square */}
+            <mesh position={[0, -0.2, 0.03]} raycast={noRay} renderOrder={2}>
+              <circleGeometry args={[1.5, 20]} />
+              <meshBasicMaterial color="#ff9a45" transparent opacity={0.16} fog={false} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+            </mesh>
+            <mesh position={[0, -0.2, 0.031]} raycast={noRay} renderOrder={2}>
+              <circleGeometry args={[0.8, 20]} />
+              <meshBasicMaterial color="#ffc26e" transparent opacity={0.3} fog={false} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+            </mesh>
             {/* the chair's back */}
             <mesh position={[-0.3, -0.2, 0.02]} raycast={noRay}>
               <planeGeometry args={[0.06, 0.56]} />
