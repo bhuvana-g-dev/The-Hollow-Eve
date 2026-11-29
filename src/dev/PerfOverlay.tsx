@@ -11,9 +11,20 @@ import { useFrame, useThree } from '@react-three/fiber'
 
 export function PerfOverlay() {
   const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
   const node = useRef<HTMLDivElement | null>(null)
   const shown = useRef(false)
   const acc = useRef({ frames: 0, time: 0 })
+
+  // Handle for scripted measurements (task 2.6): the renderer, scene and camera. Dev builds only.
+  useEffect(() => {
+    const w = window as unknown as { __perf?: unknown }
+    w.__perf = { gl, scene, camera }
+    return () => {
+      delete w.__perf
+    }
+  }, [gl, scene, camera])
 
   useEffect(() => {
     const el = document.createElement('div')

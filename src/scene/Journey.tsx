@@ -35,7 +35,9 @@ import { Shadow } from './Shadow'
 import { JourneyProps } from './JourneyProps'
 import { JourneyEvents } from './JourneyEvents'
 import { Marker } from './Marker'
+import { useSettings } from '../state/settings'
 import { Batch, House, at, deadTree, noRay, rng, seg } from './Village'
+import { CULL_MARGIN, addCull, cullByDepth, removeCull, useDepthCull } from './cull'
 
 /**
  * Dark teal night mist, as in the reference images. The fog is a little
@@ -48,7 +50,24 @@ const SKY = '#24474a'
 const CELL = 6
 const PAD = 40
 
-function buildTerrain(): THREE.BufferGeometry {
+/**
+ * The ground is cut into square chunks of CHUNK cells (144 m) so the renderer can skip the ones out of
+ * view. As one mesh it drew about 115k triangles in every view; in headless Chrome (task 2.6) that was
+ * over a third of the 300k budget. The chunks share one set of vertices (and so one set of smooth
+ * normals), so the surface and its lighting do not change; only the index lists differ.
+ */
+const CHUNK = 24
+
+interface TerrainChunk {
+  geo: THREE.BufferGeometry
+  /** Bounding sphere in world space, also used by the distance culler. */
+  x: number
+  y: number
+  z: number
+  r: number
+}
+
+function buildTerrain(): TerrainChunk[] {
   const x0 = BOUNDS.minX - PAD
   const z0 = BOUNDS.minZ - PAD
   const nx = Math.ceil((BOUNDS.maxX + PAD - x0) / CELL)
@@ -68,7 +87,13 @@ function buildTerrain(): THREE.BufferGeometry {
       k++
     }
   }
-  const idx = new Uint32Array(nx * nz * 6)
+  // Normals come from the whole grid, so they match across chunk edges.
+  const whole = new THREE.BufferGeometry()
+  const posAttr = new THREE.BufferAttribute(pos, 3)
+  const uvAttr = new THREE.BufferAttribute(uv, 2)
+  whole.setAttribute('position', posAttr)
+  whole.setAttribute('uv', uvAttr)
+  const all = new Uint32Array(nx * nz * 6)
   let n = 0
   for (let j = 0; j < nz; j++) {
     for (let i = 0; i < nx; i++) {
@@ -76,20 +101,67 @@ function buildTerrain(): THREE.BufferGeometry {
       const b = (j + 1) * (nx + 1) + i
       const c = a + 1
       const d = b + 1
-      idx[n++] = a
-      idx[n++] = b
-      idx[n++] = c
-      idx[n++] = d
-      idx[n++] = c
-      idx[n++] = b
+      all[n++] = a
+      all[n++] = b
+      all[n++] = c
+      all[n++] = d
+      all[n++] = c
+      all[n++] = b
     }
   }
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
-  g.setIndex(new THREE.BufferAttribute(idx, 1))
-  g.computeVertexNormals()
-  return g
+  whole.setIndex(new THREE.BufferAttribute(all, 1))
+  whole.computeVertexNormals()
+  const normAttr = whole.getAttribute('normal')
+
+  const chunks: TerrainChunk[] = []
+  for (let cj = 0; cj < nz; cj += CHUNK) {
+    for (let ci = 0; ci < nx; ci += CHUNK) {
+      const i1 = Math.min(nx, ci + CHUNK)
+      const j1 = Math.min(nz, cj + CHUNK)
+      const idx = new Uint32Array((i1 - ci) * (j1 - cj) * 6)
+      let m = 0
+      for (let j = cj; j < j1; j++) {
+        for (let i = ci; i < i1; i++) {
+          const a = j * (nx + 1) + i
+          const b = (j + 1) * (nx + 1) + i
+          idx[m++] = a
+          idx[m++] = b
+          idx[m++] = a + 1
+          idx[m++] = b + 1
+          idx[m++] = a + 1
+          idx[m++] = b
+        }
+      }
+      let lo = Infinity
+      let hi = -Infinity
+      for (let j = cj; j <= j1; j++) {
+        for (let i = ci; i <= i1; i++) {
+          const y = pos[(j * (nx + 1) + i) * 3 + 1]
+          if (y < lo) lo = y
+          if (y > hi) hi = y
+        }
+      }
+      const box = new THREE.Box3(new THREE.Vector3(x0 + ci * CELL, lo, z0 + cj * CELL), new THREE.Vector3(x0 + i1 * CELL, hi, z0 + j1 * CELL))
+      const sphere = box.getBoundingSphere(new THREE.Sphere())
+      const geo = new THREE.BufferGeometry()
+      // The attributes are shared. The bounds are set by hand because three would measure all of them.
+      geo.setAttribute('position', posAttr)
+      geo.setAttribute('normal', normAttr)
+      geo.setAttribute('uv', uvAttr)
+      geo.setIndex(new THREE.BufferAttribute(idx, 1))
+      geo.boundingBox = box
+      geo.boundingSphere = sphere
+      chunks.push({ geo, x: sphere.center.x, y: sphere.center.y, z: sphere.center.z, r: sphere.radius })
+    }
+  }
+  return chunks
+}
+
+function TerrainChunkMesh({ c, material }: { c: TerrainChunk; material: THREE.Material }) {
+  const ref = useRef<THREE.Mesh>(null)
+  useDepthCull(ref, c.x, c.y, c.z, c.r)
+  // dispose={null}: the chunks share a material and their vertices; Ground disposes them once.
+  return <mesh ref={ref} geometry={c.geo} material={material} raycast={noRay} dispose={null} />
 }
 
 /** Append a strip along a centre line. UVs follow world position so overlapping strips match. */
@@ -135,6 +207,14 @@ function geometryFrom(pos: number[], uv: number[], idx: number[]) {
 
 function Ground() {
   const terrain = useMemo(buildTerrain, [])
+  const terrainMat = useMemo(() => new THREE.MeshStandardMaterial({ map: tex('mud', 1, 1), color: '#4c5a50', roughness: 1 }), [])
+  useEffect(
+    () => () => {
+      terrain.forEach((c) => c.geo.dispose())
+      terrainMat.dispose()
+    },
+    [terrain, terrainMat],
+  )
   const still = useGame((s) => riverStill(s.flags))
   const roads = useMemo(() => {
     const pos: number[] = []
@@ -156,9 +236,9 @@ function Ground() {
 
   return (
     <>
-      <mesh geometry={terrain} raycast={noRay}>
-        <meshStandardMaterial map={tex('mud', 1, 1)} color="#4c5a50" roughness={1} />
-      </mesh>
+      {terrain.map((c, i) => (
+        <TerrainChunkMesh key={i} c={c} material={terrainMat} />
+      ))}
       <mesh geometry={roads} raycast={noRay}>
         <meshStandardMaterial map={tex('mud', 1, 1)} color="#8a7a64" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
@@ -283,8 +363,12 @@ function spruceGeometry(): THREE.BufferGeometry {
   return merged
 }
 
-/** Trees are grouped in square tiles so the renderer can skip tiles that are off screen. */
-const TILE = 80
+/**
+ * Trees are grouped in square tiles so the renderer can skip tiles that are off screen. A tile is
+ * drawn whole when any of it is in view, so a smaller tile wastes fewer triangles (task 2.2: at 80 m
+ * the forest, bridge and hill views drew 415k to 478k triangles against a 300k budget).
+ */
+const TILE = 40
 
 function tiles(items: { x: number; z: number; m: THREE.Matrix4 }[]): THREE.Matrix4[][] {
   const map = new Map<string, THREE.Matrix4[]>()
@@ -306,6 +390,14 @@ function TileBatch({ mats, geometry, material }: { mats: THREE.Matrix4[]; geomet
     mesh.instanceMatrix.needsUpdate = true
     mesh.computeBoundingSphere()
     mesh.computeBoundingBox()
+  }, [mats])
+  // Hidden by the distance culler once the whole tile is deeper than the fog (see cull.ts).
+  useEffect(() => {
+    const mesh = ref.current
+    const s = mesh.boundingSphere
+    if (!s) return
+    const e = addCull(mesh, s.center.x, s.center.y, s.center.z, s.radius)
+    return () => removeCull(e)
   }, [mats])
   return <instancedMesh ref={ref} args={[geometry, material, mats.length]} raycast={noRay} />
 }
@@ -454,11 +546,21 @@ function Houses() {
   return (
     <>
       {items.map(({ h, p, y, ry }) => (
-        <group key={h.id} position={[0, y, 0]}>
-          <House p={p} lit={h.lit && !lightsOut.includes(h.id)} ry={ry} light={false} />
-        </group>
+        <CulledHouse key={h.id} p={p} y={y} ry={ry} lit={h.lit && !lightsOut.includes(h.id)} />
       ))}
     </>
+  )
+}
+
+/** One house, hidden by the distance culler when it is deeper than the fog. */
+function CulledHouse({ p, y, ry, lit }: { p: Prop; y: number; ry: number; lit: boolean }) {
+  const ref = useRef<THREE.Group>(null)
+  // The house stands within about half its diagonal of (x, z); 4 m more covers roof, chimney and porch.
+  useDepthCull(ref, p.x, y + p.h / 2, p.z, Math.hypot(p.w, p.d) / 2 + 4 + p.h / 2)
+  return (
+    <group ref={ref} position={[0, y, 0]}>
+      <House p={p} lit={lit} ry={ry} light={false} />
+    </group>
   )
 }
 
@@ -656,7 +758,11 @@ function LightPool() {
 
 // ----------------------------------------------------------------- weather
 
+/** Low quality: the share of the fog distance that still draws (the last fifth is nearly fog colour). */
+const LOW_DRAW = 0.8
 const RAIN_COUNT = 2600
+/** Low quality draws and moves half as many streaks. */
+const RAIN_LOW = 0.5
 const RAIN_AREA = 18
 const RAIN_HEIGHT = 12
 /** Drops are slanted streaks, like rain caught in a light. */
@@ -681,7 +787,7 @@ function JourneyRain() {
   }, [])
 
   useFrame(({ camera }, dt) => {
-    const n = Math.floor(RAIN_COUNT * live.rain)
+    const n = Math.floor(RAIN_COUNT * live.rain * (useSettings.getState().quality === 'low' ? RAIN_LOW : 1))
     const lines = ref.current
     lines.visible = n > 0
     if (n === 0) return
@@ -726,7 +832,7 @@ function Weather({ hemi }: { hemi: RefObject<THREE.HemisphereLight> }) {
   const scene = useThree((s) => s.scene)
   const audioClock = useRef(0)
 
-  useFrame((_, dt) => {
+  useFrame(({ camera }, dt) => {
     weatherAt(live.x, live.z, weather)
     const k = Math.min(1, dt * 1.5)
     // Journey slice 10: a `silence` thins the rain; the still river holds it off the bridge;
@@ -748,6 +854,9 @@ function Weather({ hemi }: { hemi: RefObject<THREE.HemisphereLight> }) {
     live.fogFar += (fogTarget - live.fogFar) * k
     const fog = scene.fog as THREE.Fog | null
     if (fog) fog.far = live.fogFar
+    // Hide whole tiles, houses and ground chunks that the fog already covers (cull.ts). The low preset
+    // also stops short of the fog's end, where objects are almost fog-coloured anyway.
+    cullByDepth(camera, live.fogFar * (useSettings.getState().quality === 'low' ? LOW_DRAW : 1) + CULL_MARGIN)
 
     audioClock.current += dt
     if (audioClock.current > 0.25) {

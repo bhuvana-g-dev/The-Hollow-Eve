@@ -458,6 +458,9 @@ kbd {
   max-height: 64vh;
   overflow-y: auto;
   padding: 10px 6px;
+  /* The torn page and other papers scroll: a thin blood-coloured bar, not the browser's white one. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--blood-dark) transparent;
 }
 
 .letter-text p {

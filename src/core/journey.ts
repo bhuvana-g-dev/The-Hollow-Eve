@@ -102,9 +102,12 @@ const SEG_BX = new Float64Array(SEG_COUNT)
 const SEG_BZ = new Float64Array(SEG_COUNT)
 const SEG_HW = new Float64Array(SEG_COUNT)
 const SEG_ROAD = new Int16Array(SEG_COUNT)
+/** Metres along its road at the start of each segment. */
+const SEG_CUM = new Float64Array(SEG_COUNT)
 {
   let s = 0
   ROADS.forEach((r, ri) => {
+    let cum = 0
     for (let i = 0; i < r.pts.length - 1; i++, s++) {
       SEG_AX[s] = r.pts[i].x
       SEG_AZ[s] = r.pts[i].z
@@ -112,6 +115,8 @@ const SEG_ROAD = new Int16Array(SEG_COUNT)
       SEG_BZ[s] = r.pts[i + 1].z
       SEG_HW[s] = r.halfWidth
       SEG_ROAD[s] = ri
+      SEG_CUM[s] = cum
+      cum += Math.hypot(r.pts[i + 1].x - r.pts[i].x, r.pts[i + 1].z - r.pts[i].z)
     }
   })
 }
@@ -127,9 +132,11 @@ export interface Nearest {
   halfWidth: number
   /** dist - halfWidth. Zero or less means the point is on the road. */
   clear: number
+  /** Metres along that road's centre line, from its first point to the closest point. */
+  along: number
 }
 
-export const newNearest = (): Nearest => ({ road: 0, x: 0, z: 0, dist: 0, halfWidth: 0, clear: 0 })
+export const newNearest = (): Nearest => ({ road: 0, x: 0, z: 0, dist: 0, halfWidth: 0, clear: 0, along: 0 })
 
 /**
  * The road whose edge is closest to (px, pz). Writes into `out` and returns it.
@@ -159,6 +166,7 @@ export function nearestRoad(px: number, pz: number, out: Nearest): Nearest {
       out.dist = d
       out.halfWidth = SEG_HW[i]
       out.clear = c
+      out.along = SEG_CUM[i] + t * Math.sqrt(len2)
     }
   }
   return out
@@ -230,8 +238,8 @@ for (let i = 1; i < ROUTE_X.length; i++) {
 /** Length of the marked route in metres. */
 export const ROUTE_LENGTH = ROUTE_CUM[ROUTE_CUM.length - 1]
 
-/** Metres still to walk along the marked route, plus the way back to it if the player is off it. */
-export function distanceToGoal(x: number, z: number): number {
+/** Route metres left from the route point nearest (x, z), plus the straight way to that point. */
+function routeLeft(x: number, z: number): number {
   let best = Infinity
   let bi = 0
   for (let i = 0; i < ROUTE_X.length; i++) {
@@ -244,6 +252,22 @@ export function distanceToGoal(x: number, z: number): number {
     }
   }
   return ROUTE_LENGTH - ROUTE_CUM[bi] + Math.sqrt(best)
+}
+
+/** For each road: the route metres left from its first point (a wrong branch starts on the route). */
+const ROAD_START_LEFT = ROADS.map((r) => routeLeft(r.pts[0].x, r.pts[0].z))
+
+/**
+ * Metres still to walk to the end. On the marked route that is the route left. On a wrong branch
+ * the only way on is back along the branch to where it leaves the route (she cannot cut through
+ * the forest), so the branch's own length back is added: the dead end is farther than its junction,
+ * never nearer. Off every road, the straight way to the closest road is added too.
+ */
+export function distanceToGoal(x: number, z: number): number {
+  const n = nearestRoad(x, z, SCRATCH)
+  const road = ROADS[n.road]
+  if (road.correct) return routeLeft(x, z)
+  return ROAD_START_LEFT[n.road] + n.along + Math.max(0, n.clear)
 }
 
 /**

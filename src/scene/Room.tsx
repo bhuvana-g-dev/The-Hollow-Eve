@@ -4,7 +4,7 @@ import type * as THREE from 'three'
 import { audio } from '../audio/audio'
 import { useGame } from '../state/store'
 import { INTERACT_POS, WORLD } from '../core/content'
-import { soundSourceFor } from '../core/soundspace'
+import { distanceGain, soundSourceFor } from '../core/soundspace'
 import { live } from '../state/live'
 import { flickerFactor } from './fx'
 import { GlowMat } from './Glow'
@@ -25,6 +25,7 @@ const DOOR_OPEN = 1.75
 
 /** The knocks come from inside the trunk (B9 Stage 1). */
 const TRUNK = soundSourceFor('trunk')
+const KNOCK_FLOOR = 0.35 // the knock must stay audible from the far corner (about 5.7 m away)
 
 /** One wall: wallpaper above, dark wood panelling below, chair rail and skirting. */
 function Wall({ pos, rot, len }: { pos: [number, number, number]; rot: number; len: number }) {
@@ -88,7 +89,10 @@ export function Room() {
     const knock = () => {
       const s = useGame.getState()
       if (s.phase !== 'playing' || s.scene !== 'room' || s.modal !== 'none' || s.flags.trunk_open) return
-      audio.cue('tap', 1, TRUNK ?? undefined) // from inside the trunk
+      // From inside the trunk. The 'tap' sound has no distance rolloff of its own (the forest sets its
+      // loudness by distance), so the room does it here: fainter across the room, never below a third.
+      const d = TRUNK ? Math.hypot(TRUNK.x - live.x, TRUNK.z - live.z) : 0
+      audio.cue('tap', Math.max(KNOCK_FLOOR, distanceGain(d)), TRUNK ?? undefined)
     }
     const first = setTimeout(knock, 3000)
     const again = setInterval(knock, 22000)

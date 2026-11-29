@@ -43,11 +43,7 @@ export function flickerUntil(id: string, group?: string): number {
   return a > b ? a : b
 }
 
-/**
- * The lightsOut entry that means "this house's curtains are closed" (the `curtain` Fx). Kept in
- * lightsOut so it is saved; the save keeps only ids of letters, digits and underscores.
- */
-export const curtainKey = (houseId: string) => `curtain_${houseId}`
+export { curtainKey } from '../core/fxlogic'
 
 export function resetCues() {
   cues.flicker.clear()

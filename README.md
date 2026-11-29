@@ -2,7 +2,8 @@
 
 A browser horror adventure for the **Kiroween 2026 Costume Contest**. You follow a torn, blood-written note from your bedroom along a rain-soaked journey to a hidden village, then down into the Hollow. Every task you finish changes the world around you.
 
-**Play:** https://bhuvana-g-dev.github.io/The-Hollow-Eve/ (desktop Chrome, Edge or Firefox)
+**Play:** [https://the-hollow-eve.vercel.app/](https://the-hollow-eve.vercel.app/)
+**Browsers:** desktop Chrome, Edge and Firefox (WebGL2 required)
 **Demo video:** _add the YouTube link here_
 **How Kiro built it:** [KIRO.md](KIRO.md)
 
@@ -33,7 +34,7 @@ Status: all nine stages are playable, from the bedroom to the three endings. Sto
 | Criterion | Where to look |
 | --- | --- |
 | Potential impact | [The problem it solves](#the-problem-it-solves); [Settings](#settings) |
-| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 361 tests with 32 fast-check properties, headless browser runs |
+| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 368 tests with 32 fast-check properties, headless browser runs |
 | Design | The screenshots above; torn paper and blood text in `src/hud/` and `src/styles/hud.css`; sound generated in `src/audio/` |
 | Innovation | A stealth horror game where sound is the threat, the HUD is the haunting, and the rules are tested like a library (`src/core/` is pure TypeScript) |
 | Presentation | [Demo video plan](docs/DEMO.md) |

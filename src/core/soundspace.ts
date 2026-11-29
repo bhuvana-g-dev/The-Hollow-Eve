@@ -112,8 +112,42 @@ export const FALLOFF: Partial<Record<SoundName, Falloff>> = {
   phone: { ref: 2.5, rolloff: 1 },
 }
 
-/** Placed sounds further than this from her play in her head instead. */
+/** Placed one-shot sounds further than this from her play in her head instead. */
 export const MAX_SOURCE_DISTANCE = 45
+
+/**
+ * Loops that are placed once, when they start, and then run for as long as the hero stays in the
+ * scene. They are never moved to her head for being far away: she may start the loop far off and
+ * walk up to it, and the distance gain already makes a far one faint.
+ */
+export const SUSTAINED: ReadonlySet<SoundName> = new Set<SoundName>(['wellHum', 'phone'])
+
+/**
+ * The gain Web Audio's 'inverse' distance model gives a source `d` metres from the listener:
+ * `ref / (ref + rolloff * (d - ref))`, and 1 inside `ref`. The PannerNodes do this themselves; the
+ * game calls it only for a sound that has no rolloff of its own (the trunk's knock, `Room.tsx`).
+ * The tests and the browser probe in `.smoke/` check the real node against it.
+ */
+export function distanceGain(d: number, f: Falloff = FALLOFF_DEFAULT): number {
+  const dd = Math.max(d, f.ref)
+  return f.ref / (f.ref + f.rolloff * (dd - f.ref))
+}
+
+/**
+ * Where a point lies relative to a listener at (x, z) who faces `yaw` (the camera, `forwardOf`):
+ * `pan` is -1 straight to her left and 1 straight to her right, `front` is 1 straight ahead and -1
+ * straight behind, both 0 when the source is on top of her.
+ */
+export function bearing(l: { x: number; z: number; yaw: number }, sx: number, sz: number): { dist: number; pan: number; front: number } {
+  const dx = sx - l.x
+  const dz = sz - l.z
+  const dist = Math.hypot(dx, dz)
+  if (dist < 1e-9) return { dist: 0, pan: 0, front: 0 }
+  const fx = -Math.sin(l.yaw)
+  const fz = -Math.cos(l.yaw)
+  // right = forward x up, with up = (0, 1, 0): (-fz, 0, fx)
+  return { dist, pan: (dx * -fz + dz * fx) / dist, front: (dx * fx + dz * fz) / dist }
+}
 
 /** Ear height of the listener, and how far behind her the late steps fall. */
 export const EAR_Y = 1.6
@@ -183,7 +217,7 @@ export function placeSound(name: SoundName, listener: Listener, ctx: SoundSource
   if (typeof p === 'object') src = soundSourceFor(p.anchor)
   else src = ctx
   if (!src || src.scene !== listener.scene) return false
-  if (Math.hypot(src.x - listener.x, src.z - listener.z) > MAX_SOURCE_DISTANCE) return false
+  if (!SUSTAINED.has(name) && Math.hypot(src.x - listener.x, src.z - listener.z) > MAX_SOURCE_DISTANCE) return false
   out.x = src.x
   out.y = src.y
   out.z = src.z

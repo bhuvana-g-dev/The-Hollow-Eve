@@ -11,6 +11,7 @@ import { Marker } from './Marker'
 import { Shadow } from './Shadow'
 import { Lamplighter } from './Lamplighter'
 import { Sitters } from './Sitters'
+import { buildAbandoned, buildHouse, houseMaterials, litGlass } from './houseMesh'
 
 // Grey-teal dusk fog, like the reference. Bright enough to read shapes at distance.
 const FOG = '#41504f'
@@ -56,68 +57,19 @@ export function Batch({ mats, children }: { mats: THREE.Matrix4[]; children: Rea
   )
 }
 
-/** Gable roof prism: ridge along x, slopes down to +z and -z. UVs in metres / 2. */
-function gableGeometry(w: number, d: number, h: number) {
-  const hw = w / 2
-  const hd = d / 2
-  const slope = Math.hypot(hd, h)
-  const p: number[] = []
-  const uv: number[] = []
-  const quad = (a: number[], b: number[], c2: number[], e: number[], ua: number[]) => {
-    p.push(...a, ...b, ...c2, ...a, ...c2, ...e)
-    uv.push(ua[0], ua[1], ua[2], ua[1], ua[2], ua[3], ua[0], ua[1], ua[2], ua[3], ua[0], ua[3])
-  }
-  const U = w / 2
-  const V = slope / 2
-  quad([-hw, 0, hd], [hw, 0, hd], [hw, h, 0], [-hw, h, 0], [0, 0, U, V])
-  quad([hw, 0, -hd], [-hw, 0, -hd], [-hw, h, 0], [hw, h, 0], [0, 0, U, V])
-  p.push(-hw, 0, -hd, -hw, 0, hd, -hw, h, 0)
-  p.push(hw, 0, hd, hw, 0, -hd, hw, h, 0)
-  uv.push(0, 0, 1, 0, 0.5, 0.5, 0, 0, 1, 0, 0.5, 0.5)
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3))
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  g.computeVertexNormals()
-  return g
-}
-
 // ------------------------------------------------------------------- houses
 
-function Window({ x, y, z, lit, ry = 0, broken = false }: { x: number; y: number; z: number; lit: boolean; ry?: number; broken?: boolean }) {
-  return (
-    <group position={[x, y, z]} rotation={[0, ry, 0]}>
-      <mesh raycast={noRay}>
-        <boxGeometry args={[1.0, 1.15, 0.08]} />
-        <meshStandardMaterial color="#2a2018" roughness={1} />
-      </mesh>
-      <mesh position={[0, 0, 0.045]} raycast={noRay}>
-        <planeGeometry args={[0.82, 0.97]} />
-        {lit ? (
-          <meshStandardMaterial color="#ffd18a" emissive="#ffae52" emissiveIntensity={2.4} toneMapped={false} />
-        ) : (
-          <meshStandardMaterial color="#0c1112" roughness={0.2} metalness={0.5} />
-        )}
-      </mesh>
-      <mesh position={[0, 0, 0.06]} raycast={noRay}>
-        <boxGeometry args={[0.05, 0.97, 0.02]} />
-        <meshStandardMaterial color="#2a2018" />
-      </mesh>
-      <mesh position={[0, 0.05, 0.06]} raycast={noRay}>
-        <boxGeometry args={[0.82, 0.05, 0.02]} />
-        <meshStandardMaterial color="#2a2018" />
-      </mesh>
-      {broken &&
-        [-0.2, 0.18].map((by, i) => (
-          <mesh key={i} position={[0, by, 0.09]} rotation={[0, 0, i ? 0.25 : -0.18]} raycast={noRay}>
-            <boxGeometry args={[1.2, 0.16, 0.04]} />
-            <meshStandardMaterial map={tex('boards', 0.5, 0.2)} roughness={1} />
-          </mesh>
-        ))}
-    </group>
-  )
+const PORCH = 1.6
+
+/** One merged mesh of a house, drawn with its shared material. The geometry is disposed by its owner. */
+function Part({ geo, material }: { geo?: THREE.BufferGeometry; material: THREE.Material }) {
+  return geo ? <mesh geometry={geo} material={material} raycast={noRay} dispose={null} /> : null
 }
 
-/** A wooden house with a porch. Its front faces the road. Fits inside its collision box. */
+/**
+ * A wooden house with a porch. Its front faces the road. Fits inside its collision box.
+ * Built from a handful of merged meshes (houseMesh.ts) instead of about 28 separate ones.
+ */
 export function House({
   p,
   lit,
@@ -138,80 +90,33 @@ export function House({
   /** Extra objects in the house's own frame (local +z is the street side; the front wall is at front). */
   children?: ReactNode
 }) {
-  const porch = 1.6
-  const bodyD = p.d - porch
-  const front = p.d / 2 - porch
-  const roofH = 1.9
   const ry = facing ?? (p.x < 0 ? Math.PI / 2 : -Math.PI / 2)
-  const roof = useMemo(() => gableGeometry(p.w + 0.6, bodyD + 0.8, roofH), [p.w, bodyD])
-  const wall = tex('clapboard', p.w / 2.2, p.h / 1.6)
-  const hw = p.w / 2
-  const r = useMemo(() => rng(Math.round(p.x * 13 + p.z * 7 + 999)), [p.x, p.z])
-  const brokenSide = r() < 0.6
+  // Which window is boarded and which rail sags is decided once per house, from its position.
+  const brokenSide = useMemo(() => rng(Math.round(p.x * 13 + p.z * 7 + 999))() < 0.6, [p.x, p.z])
+  const built = useMemo(
+    () => buildHouse(p, door, noDoor, brokenSide),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.w, p.d, p.h, p.color, door, noDoor, brokenSide],
+  )
+  useEffect(() => () => Object.values(built.geo).forEach((g) => g.dispose()), [built])
+  const M = houseMaterials()
+  const g = built.geo
 
   return (
     <group position={[p.x, 0, p.z]} rotation={[0, ry, 0]}>
-      {/* stone footing and body */}
-      <mesh position={[0, 0.15, -porch / 2]} raycast={noRay}>
-        <boxGeometry args={[p.w + 0.1, 0.3, bodyD + 0.1]} />
-        <meshStandardMaterial map={tex('stone', 3, 0.3)} roughness={1} />
-      </mesh>
-      <mesh position={[0, p.h / 2 + 0.3, -porch / 2]} raycast={noRay}>
-        <boxGeometry args={[p.w, p.h, bodyD]} />
-        <meshStandardMaterial map={wall} color={p.color} roughness={1} />
-      </mesh>
-      <mesh geometry={roof} position={[0, p.h + 0.3, -porch / 2]} raycast={noRay}>
-        <meshStandardMaterial map={tex('shingles', 1, 1)} roughness={1} side={THREE.DoubleSide} />
-      </mesh>
-      {/* chimney */}
-      <mesh position={[hw * 0.5, p.h + 1.6, -porch / 2 - 0.6]} raycast={noRay}>
-        <boxGeometry args={[0.6, 1.6, 0.6]} />
-        <meshStandardMaterial map={tex('stone', 0.6, 1)} roughness={1} />
-      </mesh>
-
-      {/* front: door and windows */}
-      {!noDoor && (
-        <mesh position={[0, 1.3, front + 0.03]} raycast={noRay}>
-          <boxGeometry args={[1.0, 2.0, 0.08]} />
-          <meshStandardMaterial map={tex('boards', 0.5, 1)} color={door} roughness={1} />
-        </mesh>
-      )}
+      <Part geo={g.wall} material={M.wall} />
+      <Part geo={g.stone} material={M.stone} />
+      <Part geo={g.shingles} material={M.shingles} />
+      <Part geo={g.boards} material={M.boards} />
+      <Part geo={g.plain} material={M.plain} />
+      {/* the front glass is warm while the house's lamp burns; boards go over the dark windows */}
+      <Part geo={g.glassFront} material={lit ? litGlass() : M.glassFront} />
+      <Part geo={g.glassSide} material={M.glassSide} />
+      {!lit && brokenSide && <Part geo={g.brokenFront} material={M.brokenFront} />}
+      {!lit && <Part geo={g.brokenSide} material={M.brokenSide} />}
       {children}
-      <Window x={-hw * 0.55} y={1.75} z={front + 0.04} lit={lit} />
-      <Window x={hw * 0.55} y={1.75} z={front + 0.04} lit={lit} broken={!lit && brokenSide} />
-      <Window x={hw + 0.04} y={1.75} z={-porch / 2} ry={Math.PI / 2} lit={false} broken={!lit} />
-
-      {/* porch: floor, posts, rail, awning */}
-      <mesh position={[0, 0.18, front + porch / 2]} raycast={noRay}>
-        <boxGeometry args={[p.w, 0.12, porch]} />
-        <meshStandardMaterial map={tex('boards', 3, 1)} roughness={1} />
-      </mesh>
-      {[-hw + 0.15, -0.8, 0.8, hw - 0.15].map((x) => (
-        <mesh key={x} position={[x, 1.35, p.d / 2 - 0.12]} raycast={noRay}>
-          <boxGeometry args={[0.14, 2.3, 0.14]} />
-          <meshStandardMaterial map={tex('boards', 0.2, 1)} roughness={1} />
-        </mesh>
-      ))}
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[s * (hw * 0.5 + 0.4), 0.95, p.d / 2 - 0.12]} rotation={[0, 0, brokenSide && s > 0 ? 0.18 : 0]} raycast={noRay}>
-            <boxGeometry args={[hw - 0.9, 0.08, 0.06]} />
-            <meshStandardMaterial map={tex('boards', 1, 0.1)} roughness={1} />
-          </mesh>
-          {[0.3, 0.6, 0.9, 1.2, 1.5].map((dx) => (
-            <mesh key={dx} position={[s * (0.8 + dx), 0.6, p.d / 2 - 0.12]} raycast={noRay}>
-              <boxGeometry args={[0.05, 0.7, 0.05]} />
-              <meshStandardMaterial color="#4a3e30" roughness={1} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-      <mesh position={[0, 2.55, front + porch / 2]} rotation={[0.18, 0, 0]} raycast={noRay}>
-        <boxGeometry args={[p.w + 0.2, 0.08, porch + 0.3]} />
-        <meshStandardMaterial map={tex('shingles', 2, 0.6)} roughness={1} />
-      </mesh>
       {lit && light && (
-        <pointLight position={[0, 1.9, p.d / 2 + 1.6]} color="#ffae5c" intensity={16} distance={14} decay={1.7} />
+        <pointLight position={[0, 1.9, p.d / 2 + PORCH]} color="#ffae5c" intensity={16} distance={14} decay={1.7} />
       )}
     </group>
   )
@@ -221,8 +126,14 @@ function AbandonedHouse({ p }: { p: Prop }) {
   const doorOpen = useGame((s) => s.fx.doorOpen)
   const door = useRef<THREE.Group>(null!)
   const pos = INTERACT_POS.house_door
-  const roof = useMemo(() => gableGeometry(p.w + 0.8, p.d + 0.8, 2.6), [p.w, p.d])
   const front = p.d / 2
+  const geo = useMemo(
+    () => buildAbandoned(p, front),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [p.w, p.d, p.h, p.color, front],
+  )
+  useEffect(() => () => Object.values(geo).forEach((g) => g.dispose()), [geo])
+  const M = houseMaterials()
 
   useFrame((_, dt) => {
     if (isPaused()) return
@@ -232,41 +143,14 @@ function AbandonedHouse({ p }: { p: Prop }) {
 
   return (
     <group position={[p.x, 0, p.z]}>
-      <mesh position={[0, 0.15, 0]} raycast={noRay}>
-        <boxGeometry args={[p.w + 0.1, 0.3, p.d + 0.1]} />
-        <meshStandardMaterial map={tex('stone', 4, 0.3)} roughness={1} />
-      </mesh>
-      <mesh position={[0, p.h / 2 + 0.3, 0]} raycast={noRay}>
-        <boxGeometry args={[p.w, p.h, p.d]} />
-        <meshStandardMaterial map={tex('clapboard', p.w / 2.2, p.h / 1.6)} color={p.color} roughness={1} />
-      </mesh>
-      {/* sagging roof */}
-      <mesh geometry={roof} position={[0, p.h + 0.3, 0]} rotation={[0, 0, 0.04]} raycast={noRay}>
-        <meshStandardMaterial map={tex('shingles', 1, 1)} color="#9a9088" roughness={1} side={THREE.DoubleSide} />
-      </mesh>
-      {/* boarded windows, upper and lower */}
-      {[-2.9, 2.9].map((x) =>
-        [1.8, 3.4].map((y) => <Window key={`${x}-${y}`} x={x} y={y} z={front + 0.04} lit={false} broken />),
-      )}
-      {/* doorway darkness, frame and steps */}
-      <mesh position={[0, 1.4, front + 0.01]} raycast={noRay}>
-        <planeGeometry args={[1.4, 2.2]} />
-        <meshBasicMaterial color="#000" />
-      </mesh>
-      <mesh position={[0, 2.6, front + 0.06]} raycast={noRay}>
-        <boxGeometry args={[1.7, 0.14, 0.12]} />
-        <meshStandardMaterial map={tex('boards', 0.5, 0.1)} roughness={1} />
-      </mesh>
-      {[-0.78, 0.78].map((x) => (
-        <mesh key={x} position={[x, 1.45, front + 0.06]} raycast={noRay}>
-          <boxGeometry args={[0.14, 2.3, 0.12]} />
-          <meshStandardMaterial map={tex('boards', 0.2, 1)} roughness={1} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.12, front + 0.35]} raycast={noRay}>
-        <boxGeometry args={[2.2, 0.24, 0.7]} />
-        <meshStandardMaterial map={tex('stone', 1.5, 0.3)} roughness={1} />
-      </mesh>
+      <Part geo={geo.wall} material={M.wall} />
+      <Part geo={geo.stone} material={M.stone} />
+      <Part geo={geo.shingles} material={M.shingles} />
+      <Part geo={geo.boards} material={M.boards} />
+      <Part geo={geo.plain} material={M.plain} />
+      <Part geo={geo.black} material={M.black} />
+      <Part geo={geo.glassFront} material={M.glassFront} />
+      <Part geo={geo.brokenFront} material={M.brokenFront} />
       {/* door, hinged on its left edge */}
       <group ref={door} position={[-0.7, 0.3, pos.z - p.z + 0.04]}>
         <mesh position={[0.7, 1.1, 0]} raycast={noRay}>
@@ -278,13 +162,6 @@ function AbandonedHouse({ p }: { p: Prop }) {
           <meshStandardMaterial color="#5a4a3a" metalness={0.6} roughness={0.4} />
         </mesh>
       </group>
-      {/* boards leaning against the wall */}
-      {[2.2, 2.45, 3.6].map((x, i) => (
-        <mesh key={x} position={[x, 1.1, front + 0.35]} rotation={[-0.3, 0, (i - 1) * 0.12]} raycast={noRay}>
-          <boxGeometry args={[0.2, 2.3, 0.05]} />
-          <meshStandardMaterial map={tex('boards', 0.25, 1)} roughness={1} />
-        </mesh>
-      ))}
     </group>
   )
 }

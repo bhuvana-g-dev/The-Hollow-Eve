@@ -18,6 +18,7 @@ import {
   woodlandHalfWidth,
   type Place,
 } from '../core/journey'
+import { newNextLeg, nextLeg } from '../core/nextleg'
 import { clampCamera, easeCamera, fitCamera, panBy, scaleBar, viewBoxOf, zoomAt, type Camera } from '../core/mapview'
 import { cullCentre, hillMarks, marksNear, treeMarks, wildWoods, type HillMark, type TreeMark, type WildMark } from '../core/mapart'
 import { lampLit } from '../core/lamps'
@@ -42,6 +43,7 @@ const MINI_PIN = 0.6
 const TEXT_ON = 'On the route'
 const TEXT_OFF = 'Off the route'
 const TEXT_NEXT = 'Next:' // DRAFT
+const TEXT_THROUGH = 'Through:' // DRAFT: she is past the place's pin, and this is the way left to the end of it
 const TEXT_ARRIVED = 'You are there' // DRAFT
 const TEXT_LOCATE = 'Show where I am' // DRAFT
 const TEXT_FIT = 'Whole route' // DRAFT
@@ -80,8 +82,6 @@ const WRONG_PATHS = ROADS.filter((r) => !r.correct).map((r) => ({ id: r.id, d: r
 const ROUTE_PATHS = ROADS.filter((r) => r.correct).map((r) => ({ id: r.id, d: roadPath(r), len: pathLength(r.pts) }))
 const WOOD_PATHS = ROADS.map((r) => ({ id: r.id, d: roadPath(r), w: woodlandHalfWidth(r) * 2 })).filter((r) => r.w > 0)
 const RIVER_D = RIVER_PTS.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)} ${p.z.toFixed(1)}`).join('')
-/** Route metres still to walk from each place, for "Next: ... m". */
-const PLACE_LEFT = PLACES.map((p) => distanceToGoal(p.x, p.z))
 /** Map pin, tip at (0, 0), head centred at (0, -17), in pixels. */
 const PIN_D = 'M0 0C-2.5 -6 -9 -10.5 -9 -17A9 9 0 1 1 9 -17C9 -10.5 2.5 -6 0 0Z'
 
@@ -751,7 +751,9 @@ function useMapCamera(refs: LoopRefs, ui: CamUi, flags: Flags, follow: boolean, 
     let lh = NaN
     let nextIdx = -2
     let nextM = -1
+    let nextInside = false
     let nextFlags: Flags | null = null
+    const legScratch = newNextLeg()
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick)
@@ -795,20 +797,17 @@ function useMapCamera(refs: LoopRefs, ui: CamUi, flags: Flags, follow: boolean, 
           'transform',
           `translate(${x.toFixed(1)} ${z.toFixed(1)}) rotate(${(-deg(heading)).toFixed(0)}) scale(${s.cam.u.toFixed(3)})`,
         )
-        // The next place still to reach, and how far along the route it is.
-        let idx = -1
-        for (let i = 0; i < PLACES.length; i++) {
-          if (!isDone(PLACES[i], s.flags)) {
-            idx = i
-            break
-          }
-        }
-        const m = idx < 0 ? 0 : Math.max(0, Math.round((distanceToGoal(x, z) - PLACE_LEFT[idx]) / 10) * 10)
-        if ((idx !== nextIdx || m !== nextM || s.flags !== nextFlags) && ui.next.current) {
+        // The next place still to get past, and how far on the route it is (see core/nextleg.ts).
+        const leg = nextLeg(x, z, s.flags, legScratch)
+        const idx = leg.index
+        const m = Math.round(leg.metres / 10) * 10
+        if ((idx !== nextIdx || m !== nextM || leg.inside !== nextInside || s.flags !== nextFlags) && ui.next.current) {
           nextIdx = idx
           nextM = m
+          nextInside = leg.inside
           nextFlags = s.flags
-          ui.next.current.textContent = idx < 0 ? TEXT_ARRIVED : `${TEXT_NEXT} ${PLACES[idx].name} · ${m} m`
+          ui.next.current.textContent =
+            idx < 0 ? TEXT_ARRIVED : `${leg.inside ? TEXT_THROUGH : TEXT_NEXT} ${PLACES[idx].name} · ${m} m`
         }
       }
     }

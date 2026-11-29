@@ -1,6 +1,5 @@
-import { Suspense, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
 import { INTERACT_POS, WORLD } from '../core/content'
 import { boxFromCentre } from '../core/collision'
@@ -9,56 +8,22 @@ import { LAMPLIGHTER, WELL_STAND, houseAt, stepWalker, turnToward } from '../cor
 import { encounter } from '../state/encounter'
 import { live } from '../state/live'
 import { isPaused, useGame } from '../state/store'
-import { GHOST_URL } from './GhostModel'
-import { Fallback } from './ModelSlot'
-import { fitObject } from './ModelSlot'
+import HoodedFigure from './HoodedFigure'
 
 const noRay = () => {}
-const FIT = { w: 1.0, h: 2.15, d: 1.0 }
+const FIGURE_HEIGHT = 2.15
 /** Stage 7: the four doors the hero can be in (B12): A, B, C and the Keeper's House. */
 const HOUSE_DOORS = ['school_door', 'reeve_door', 'hallam_door', 'keeper_door'].map((id) => ({ x: INTERACT_POS[id].x, z: INTERACT_POS[id].z }))
 /** Recovery is shown in this many steps (B14). With reduce-motion, two. */
 const STEPS = 5
 
-/** Marta Varley in her mourning cowl (story.md B4a). The hooded-woman model, unlit and grey. */
+/** Marta Varley in her mourning cowl (story.md B4a): a tall hooded figure built in code, grey and cold as old wax. */
 function Model() {
-  const { scene } = useGLTF(GHOST_URL)
-  const obj = useMemo(() => {
-    const o = scene.clone(true)
-    o.traverse((m) => {
-      const mesh = m as THREE.Mesh
-      if (!mesh.isMesh) return
-      mesh.raycast = noRay
-      const mat = (mesh.material as THREE.MeshStandardMaterial).clone()
-      mat.color = new THREE.Color('#8a8a8a') // grey and cold as old wax
-      mesh.material = mat
-    })
-    const wrap = new THREE.Group()
-    wrap.add(o)
-    fitObject(o, FIT)
-    return wrap
-  }, [scene])
-  return <primitive object={obj} />
-}
-
-/** Built-in stand-in while the model loads (or if it fails). */
-function Stand() {
-  return (
-    <group>
-      <mesh position={[0, 0.95, 0]} raycast={noRay}>
-        <capsuleGeometry args={[0.3, 1.2, 4, 10]} />
-        <meshStandardMaterial color="#2a2a2c" roughness={1} />
-      </mesh>
-      <mesh position={[0, 1.9, 0]} raycast={noRay}>
-        <coneGeometry args={[0.28, 0.5, 10]} />
-        <meshStandardMaterial color="#1e1e20" roughness={1} />
-      </mesh>
-    </group>
-  )
+  return <HoodedFigure color="#6e6e70" height={FIGURE_HEIGHT} />
 }
 
 /**
- * Marta for the well chamber (B13 endings, slice 10): the same hooded model and brass snuffer.
+ * Marta for the well chamber (B13 endings, slice 10): the same hooded figure and brass snuffer.
  * The parent group places her. `lying`: she has set down the snuffer beside her and lain down.
  */
 export function MartaFigure({ lying = false }: { lying?: boolean }) {
@@ -66,11 +31,7 @@ export function MartaFigure({ lying = false }: { lying?: boolean }) {
     <group>
       {/* B13 ending A: she lies down (on her back, feet toward where she stood) */}
       <group rotation={[lying ? -Math.PI / 2 : 0, 0, 0]} position={[0, lying ? 0.25 : 0, lying ? 1.0 : 0]}>
-        <Fallback fallback={<Stand />}>
-          <Suspense fallback={<Stand />}>
-            <Model />
-          </Suspense>
-        </Fallback>
+        <Model />
       </group>
       {lying ? (
         <mesh position={[0.55, 0.03, 0]} rotation={[Math.PI / 2, 0, 0.2]} raycast={noRay}>
@@ -178,11 +139,7 @@ export function Lamplighter() {
 
   return (
     <group ref={group} visible={false}>
-      <Fallback fallback={<Stand />}>
-        <Suspense fallback={<Stand />}>
-          <Model />
-        </Suspense>
-      </Fallback>
+      <Model />
       {/* the long brass snuffer */}
       <mesh position={[0.32, 1.2, 0.25]} rotation={[0.5, 0, 0.1]} raycast={noRay}>
         <cylinderGeometry args={[0.015, 0.015, 1.6, 6]} />

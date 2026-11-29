@@ -3,7 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useGame } from '../state/store'
 import { useSettings } from '../state/settings'
-import { isTouch, pad } from '../state/touch'
+import { pad } from '../state/touch'
+import { requestGameLock } from '../state/lock'
+import { escapeAction, shouldPause } from '../core/pause'
 import { WORLD, ZONES, blockingProps } from '../core/content'
 import { boxFromCentre, expand, move, segmentEnter } from '../core/collision'
 import { findInteractable, isAvailable, missingSubText, zoneReady } from '../core/flags'
@@ -55,17 +57,6 @@ const CAM = {
 /** Reused every frame so the road constraint allocates nothing. */
 const roadFix = { x: 0, z: 0 }
 const camFix = { x: 0, z: 0 }
-
-function requestLock(el: HTMLElement) {
-  // On a touch screen the camera follows finger drags; there is no mouse to capture.
-  if (isTouch()) return
-  try {
-    const r = el.requestPointerLock() as unknown as Promise<void> | undefined
-    r?.catch?.(() => {})
-  } catch {
-    /* the pause overlay asks the player to click again */
-  }
-}
 
 /** Shortest signed angle from a to b. */
 function angleDelta(a: number, b: number) {
@@ -148,10 +139,13 @@ export function Player() {
           if (s.modal === 'none') s.openModal('diary')
           else if (s.modal === 'diary') s.closeModal()
           break
-        case 'Escape':
-          if (s.modal !== 'none') s.closeModal()
-          else s.pause()
+        case 'Escape': {
+          // With the mouse captured the browser keeps Esc and only reports the lock loss (below).
+          const act = escapeAction(s)
+          if (act === 'close-panel') s.closeModal()
+          else if (act === 'pause') s.pause()
           break
+        }
       }
     }
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
@@ -172,14 +166,22 @@ export function Player() {
         // Losing the mouse during play (Esc, a window switch) opens the pause menu (req 2.7).
         // Opening a panel releases it on purpose; that is not a pause.
         const s = g()
-        if (s.phase === 'playing' && s.modal === 'none') s.pause()
+        if (shouldPause('lock-lost', s)) s.pause()
       }
     }
     const onClick = () => {
       const s = g()
-      if (s.phase === 'playing' && s.modal === 'none' && !s.locked && !s.paused) requestLock(el)
+      if (s.phase === 'playing' && s.modal === 'none' && !s.locked && !s.paused) requestGameLock(el)
     }
-    const onBlur = () => keys.current.clear()
+    const onBlur = (e: Event) => {
+      keys.current.clear()
+      // Alt-tab with the mouse already free (a refused lock) releases nothing, so the lock
+      // loss above never comes. The window losing focus pauses on its own (req 2.7, 13.4).
+      if (e.target === window) {
+        const s = g()
+        if (shouldPause('blur', s)) s.pause()
+      }
+    }
 
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
@@ -198,7 +200,7 @@ export function Player() {
   }, [gl])
 
   useEffect(() => {
-    if (modal === 'none' && useGame.getState().phase === 'playing') requestLock(gl.domElement)
+    if (modal === 'none' && useGame.getState().phase === 'playing') requestGameLock(gl.domElement)
   }, [modal, gl])
 
   useFrame((_, rawDt) => {

@@ -1,0 +1,378 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 **[OWNER]** Confirm the source and license of `public/models/terrifying_hooded_horror_woman.glb`": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712017811
+      },
+      {
+        "executionId": "34139571-9efb-4f55-b374-18c59a30dae6",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795885437834
+      },
+      {
+        "executionId": "34139571-9efb-4f55-b374-18c59a30dae6",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795885688580
+      }
+    ],
+    "1.2 **[OWNER]** Move the unused originals `public/models/lady_doc.glb` and `public/models/mr_man_walking.glb` (17.5 MB) to `assets-src/models/`": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712017967
+      },
+      {
+        "executionId": "34139571-9efb-4f55-b374-18c59a30dae6",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795885697770
+      },
+      {
+        "executionId": "34139571-9efb-4f55-b374-18c59a30dae6",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795885778862
+      }
+    ],
+    "1.3 Fix `README.md` links to match the real deployment": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018089
+      },
+      {
+        "executionId": "34139571-9efb-4f55-b374-18c59a30dae6",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795885785119
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795886156392
+      }
+    ],
+    "1.4 Early repository audit (repeat in 5.2)": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018200
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795886160320
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795886453069
+      }
+    ],
+    "1.5 Checkpoint: run `npm.cmd run check`. Fix anything failing before moving on.": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018297
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795886465397
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795886644731
+      }
+    ],
+    "2.1 Walk Stage 5 (the House) in a real browser": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018401
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795886790149
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795889173070
+      }
+    ],
+    "2.2 Walk the journey from the house to the village in a real browser": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018523
+      },
+      {
+        "executionId": "6bc6da30-bc2a-436e-8a9e-2deb2cf43355",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795889178782
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795919527073
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795919531470
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795921642068
+      }
+    ],
+    "2.3 Walk slice 10 in a real browser": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018635
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795921651265
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795923987363
+      }
+    ],
+    "2.4 Pointer-lock and pause pass in Chrome, Edge and Firefox": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018768
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795923994868
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795939734803
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795939740073
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795940150881
+      }
+    ],
+    "2.5 Positional audio pass": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018850
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795940156712
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795943086341
+      }
+    ],
+    "2.6 Performance pass on the reference low-end machine": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712018933
+      },
+      {
+        "executionId": "d2d15e11-b137-4c55-812f-89935fae0e13",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795943096103
+      },
+      {
+        "executionId": "46bb84a6-b851-4e1e-a217-0ba62db8ad98",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795960675489
+      },
+      {
+        "executionId": "46bb84a6-b851-4e1e-a217-0ba62db8ad98",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795960675974
+      }
+    ],
+    "2.7 Error-path pass": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019041
+      }
+    ],
+    "2.8 Comfort pass": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019159
+      }
+    ],
+    "2.9 Checkpoint: run `npm.cmd run check`. Commit fixes from this phase.": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019268
+      }
+    ],
+    "3.1 Add a field-of-view setting": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019375
+      }
+    ],
+    "3.2 Add separate music and effects volume": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019480
+      }
+    ],
+    "3.3 Add the asset-budget check script and wire it into `check`": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019599
+      }
+    ],
+    "3.4 Make `npm.cmd run check` the single quality command": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019707
+      }
+    ],
+    "3.5 Update the hooks for the budget check": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019811
+      }
+    ],
+    "3.6 Write the manual playthrough checklist `docs/CHECKLIST.md`": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712019935
+      }
+    ],
+    "3.7 Verify the world-reaction rule": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020098
+      }
+    ],
+    "3.8 Checkpoint: run `npm.cmd run check`. All tests and the budget check pass.": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020214
+      }
+    ],
+    "4.1 **[OWNER]** Replace the DRAFT text in `story.md` and the content files": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020380
+      }
+    ],
+    "4.2 **[OWNER]** Add one personal \"Kiro surprised me\" sentence in `KIRO.md` section 6": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020547
+      }
+    ],
+    "4.3 Refresh `docs/DEMO.md` so the plan matches the build after Phase 2 and 3 fixes": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020668
+      }
+    ],
+    "4.4 Checkpoint: run `npm.cmd run check`. Ask the owner whether DRAFT text is final.": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020772
+      }
+    ],
+    "5.1 Remove dev-only tools after task 2.6 is done": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020869
+      }
+    ],
+    "5.2 Final repository audit": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712020980
+      }
+    ],
+    "5.3 Run `docs/CHECKLIST.md` end to end on the deployed URL in Chrome, Edge and Firefox; fix defects": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712021073
+      }
+    ],
+    "5.4 Final deploy and live-URL check": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712021168
+      }
+    ],
+    "5.5 Checkpoint: run `npm.cmd run check` and `npm.cmd run build`. Both must pass on the final commit.": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712021270
+      }
+    ],
+    "6.1 **[OWNER]** Record the demo video (under 3 minutes) from a live run of the deployed game, using `docs/DEMO.md`": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712021372
+      }
+    ],
+    "6.2 **[OWNER]** Submit on Devpost before **Dec 4, 2026, 2:00 PM PT** (aim for Dec 3, 2:00 PM PT)": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712021476
+      }
+    ],
+    "6.4 Final checkpoint: run `npm.cmd run check` once more after any last change, and confirm the live URL still loads.": [
+      {
+        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795712021621
+      }
+    ]
+  }
+}

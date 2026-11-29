@@ -13,8 +13,12 @@ import { Journey } from './Journey'
 import { Room } from './Room'
 import { Village } from './Village'
 
-/** Pixel ratio per quality preset: low draws at 1, high up to 1.5 on sharp screens. */
-const DPR_LOW = 1
+/**
+ * Pixel ratio per quality preset: high up to 1.5 on sharp screens; low draws at three quarters of the
+ * window size on any screen (task 2.6: at ratio 1 low and high were the same size on a 1x monitor).
+ * The HUD is DOM, so only the 3D view gets softer.
+ */
+const DPR_LOW = 0.75
 const DPR_HIGH: [number, number] = [1, 1.5]
 
 /**

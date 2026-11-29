@@ -10,6 +10,7 @@
 import { ITEMS, WORLD, type SceneId } from './content'
 import { endingOf, type EndingId } from './dialogue'
 import { HEARD_MAX } from './captions'
+import { settledLightsOut } from './fxlogic'
 
 export const SAVE_VERSION = 1
 export const SAVE_KEY = 'hollow-eve-save'
@@ -127,7 +128,7 @@ export interface Settings {
   subtitles: boolean
   /** Size of all HUD text. */
   uiScale: number
-  /** low: no anti-aliasing and pixel ratio 1. high: anti-aliasing and pixel ratio up to 1.5. */
+  /** low: no anti-aliasing, pixel ratio 0.75, half the rain, and a draw distance 20% short of the fog's end. high: anti-aliasing and pixel ratio up to 1.5. */
   quality: Quality
 }
 
@@ -203,6 +204,11 @@ export interface ResumePlan {
   night: boolean
   /** An ending was reached (Stage 9): show its epilogue card. */
   ending: EndingId | null
+  /**
+   * The lights that are out: the saved ones, plus those a set flag's reaction puts out on a timer
+   * the save does not keep (the street lamps and curtains of Tallow Green, the gate street).
+   */
+  lightsOut: string[]
 }
 
 /**
@@ -239,5 +245,6 @@ export function resumePlan(save: SaveData): ResumePlan {
     ringPhone: !!f.n_read && !f.n_phone && !f.n_answered,
     night,
     ending: endingOf(f),
+    lightsOut: [...new Set([...save.lightsOut, ...settledLightsOut(f)])],
   }
 }

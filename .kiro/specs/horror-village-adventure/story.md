@@ -96,7 +96,7 @@ Map (owner's request): it feels like a live Google map. The dot moves as she mov
 
 - Task panel text for the journey task: title "The Journey", brief "Follow the route on the map.", hint "A wrong turn leads nowhere. Check the map.", and the seven step wordings in src/core/content.ts.
 - Map status wording "On the route" / "Off the route".
-- Full map controls (src/hud/LiveMap.tsx): "Next: <place> · <n> m", "You are there", button labels "Show where I am", "Whole route", "Zoom in", "Zoom out", the screen-reader help "Map. Drag to move, scroll to zoom. Arrow keys move it, plus and minus zoom.", and the legend entries "Woods", "Houses" and "Street lights".
+- Full map controls (src/hud/LiveMap.tsx): "Next: <place> · <n> m", "You are there", button labels "Show where I am", "Whole route", "Zoom in", "Zoom out", "Through: <place> · <n> m" (src/core/nextleg.ts: the line the map shows once she is past a place's pin and the step is not yet done), the screen-reader help "Map. Drag to move, scroll to zoom. Arrow keys move it, plus and minus zoom.", and the legend entries "Woods", "Houses" and "Street lights".
 - Sound placement and acoustics (src/core/soundspace.ts): which sounds come from the thing used, from a lamp, from behind the hero or from her head, and how long each place's reverb rings. The story gives no place for the far bell, the far bark, the child counting, the borrowed voices, the snuffer's scrape, the Quiet Ones' shifting or the false hum, so those play in her head.
 - The corner map fills the land off the roads with deep woods (src/core/mapart.ts `wildWoods`). The owner did not describe that land; the game treats it as dense forest the hero cannot enter.
 - Reactions (the owner did not say what the strange things are):
@@ -156,7 +156,7 @@ Status of everything below: the story text is the proposal; the owner decisions 
 - Fx kinds today: `flicker`, `shadow`, `lightOut`, `openDoor`, `sting`, `thunder`, `end`, `arrive`, `enterHouse`.
 - The hero already carries a lantern (point light in `Player.tsx`, lantern model in `Hero.tsx`).
 - The `Shadow` figure: appears 9 m behind, vanishes after 6 s or when looked at (30° cone). The story uses this exact behaviour.
-- `terrifying_hooded_horror_woman.glb` exists (loading-screen ghost, has a `figure` variant). The story uses it for the Lamplighter.
+- The loading-screen ghost (`GhostModel`, has a `figure` variant) and the Lamplighter now use a hooded figure built in code (`src/scene/HoodedFigure.tsx`). The earlier `terrifying_hooded_horror_woman.glb` was removed from `public/` because its license is unconfirmed. The story uses the figure for the Lamplighter.
 - The journey has no interactables yet, only step zones. The village has a `well` prop at (0, 1) and three lit houses `lit_house_a/b/c`. The house scene is one room.
 - Journey roads, wrong branches, lamps (`LAMPS`), lit houses (`VILLAGE2_LIT = v2_w_528, v2_e_596`, `fin_e_1034`), rain and fog zones, the bridge at (320..340, -650), and the river already exist. The story attaches to them.
 
@@ -275,7 +275,7 @@ A lamp he steps through **flickers or dies** (the desk lamp in Stage 1, the trai
 
 ## B4a. Silas, the seal, Marta and Oriel's choice (the exact chain)
 
-**Marta Varley, who she is and what she is.** Marta was Silas's wife, born 1957, 45 on the night of the Great Answering, and the village's lamplighter: she lit the street lamps every dusk with a long brass snuffer. She was the **first** to be taken. At the pit she answered a voice that sounded like her stillborn son, three times (R3). She became a Quiet One. The Answer keeps the bodies of the fully taken as it keeps their sound: **unchanged since the night they were taken**. So Marta is 45, grey and cold as old wax, does not breathe, her eyes open and unseeing, in the mourning cowl she wore that night (the hooded-woman model). Her voice, name and self are gone. What is left is listening, and the habit of her trade.
+**Marta Varley, who she is and what she is.** Marta was Silas's wife, born 1957, 45 on the night of the Great Answering, and the village's lamplighter: she lit the street lamps every dusk with a long brass snuffer. She was the **first** to be taken. At the pit she answered a voice that sounded like her stillborn son, three times (R3). She became a Quiet One. The Answer keeps the bodies of the fully taken as it keeps their sound: **unchanged since the night they were taken**. So Marta is 45, grey and cold as old wax, does not breathe, her eyes open and unseeing, in the mourning cowl she wore that night (the hooded figure). Her voice, name and self are gone. What is left is listening, and the habit of her trade.
 
 **The Varley seal.** Josiah Varley's order bolted the lid. The bolts are bound to the Varley household: as long as a member of that household is *held*, in the life or in the claim, the bolts stay shut and **that household's taken stay where they stand**. For twenty-four years the only member of the household that was held in a lamp was Silas. Marta, a Varley by marriage and a taken woman, stood at the front of the ring and did not move. Every other Quiet One is held in place only by Oriel's voice in the Way (R5).
 
@@ -318,7 +318,7 @@ Ages are at 2026 (the story's present). Birth years are given so the arithmetic 
 | **Greta Hallam** | 1950 to 2019 | Oriel's sister. Left Hollowdene in 1975 after a quarrel about the Lot. Lived in the town house. Raised the hero from age 13 to 18. Died in 2019, leaving the hero the house. | None now. | Explains the house, the trunk and the step jar. Her voice is in the Chorus (she spoke into the well as a child). |
 | **Tam Tolliver** | 1863 to 3 Nov 1871 | The boy in the well. The oldest voice in the Answer. | To be answered truthfully. | The barefoot guide on Hollow Eve. |
 | **The Answer** | | Kept sound that learned to answer back (B3). | To be answered. | Antagonist. Never seen. |
-| **Marta Varley, the Lamplighter** | 1957 | Silas's wife, the first taken. Tall, hooded. A physical Quiet One (45, unchanged since 2002, cold, unbreathing), held in place by the Varley seal until Silas's lamp fails (B4a). | None. | Stage 6 encounter. Uses the hooded-woman model. |
+| **Marta Varley, the Lamplighter** | 1957 | Silas's wife, the first taken. Tall, hooded. A physical Quiet One (45, unchanged since 2002, cold, unbreathing), held in place by the Varley seal until Silas's lamp fails (B4a). | None. | Stage 6 encounter. Uses the hooded figure (built in code). |
 | **The Tall One** | | The Answer's tall outline. Not a body. | None. | Every `shadow` reaction. |
 | **Silas Varley** | 1955 (71) | Reeve. Rigged the Lot. Claimed as the seal. | Unknown. | Confession, ledger. Lamp fails at Stage 4. |
 | **Dorrit Pell** | 1960 (66) | Teacher. Answered the voices to hold the children back. Claimed. | Unknown. | Register of the Lot. The rhyme. |
@@ -1825,3 +1825,13 @@ The old map now lies in the trunk beside the letter (it was a roll on the bed). 
 **DRAFT text added for the walk.** Buttons "Trace the route" and "Follow the route"; step wording "Trace the red route" (was "Follow the red route") and "Follow the route to Hollowdene" (was "Travel to Hollowdene"); the caption "The door creaks open." (the existing `creak` sound, no new audio).
 **Open for the owner (continuity, not changed).** The new letter no longer says it is from Grandmother, speaks of "your grandmother" in the third person, has no torn bottom edge and does not mention the key, the last house or "never the short way". These still assume the old letter: the Task 5 and Task 6 wording and the diary line "The missing half of her letter" (Stage 5), B7, B6 "The letter", and the Part A drafts. Tell me who writes the letter and what the torn page is now, and I will update them.
 **New IDs.** None added. Flag `inspected_letter` removed.
+
+### Stage 6 guidance fix (playtest: "the tasks were not continuous, there is no lamp"). Status: built, to be walked in a browser.
+
+**Problem found.** After "Leave the house" the hero stands at the Keeper's House with nothing pointing to the lit windows. Window C is 7 m away but off to one side. Window A is about 35 m south, beyond the night fog (34 m). So "Look in the lit windows" showed no lamp, and the next step gave no direction.
+
+**Built.** (1) A fog-immune warm halo on each lit window (A and C) in `LitSitters`, `src/scene/Village.tsx`, so both can be seen from the square while their lamp burns. (2) `Step.hint` (optional): the HINT line shows the hint of the first step not done, else the task hint.
+
+**DRAFT text added (owner to confirm or replace).**
+- Hint while "Look in the lit windows" is next: "Two windows still glow. One by the green door, one far to the south."
+- Hint while "Keep the lamps lit" is next: "She listens. Keep still, or ring the bell at the well."

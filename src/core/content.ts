@@ -1727,7 +1727,9 @@ export const WORLD: Record<SceneId, World> = {
   },
   house: {
     // Inside the abandoned house. Layout is the implementation's design (DRAFT).
-    spawn: { x: 0, z: 3.2, yaw: 0 },
+    // She arrives 1.6 m inside the door (z 2.4, was 3.2). At 3.2 the follow camera was squeezed against
+    // the south wall 0.65 m behind her and looked straight down at her head (task 2.1 browser walk).
+    spawn: { x: 0, z: 2.4, yaw: 0 },
     bounds: { minX: -4.5, maxX: 4.5, minZ: -3.6, maxZ: 4 },
     props: [
       { id: 'h_cabinet', x: -3.7, z: -2.8, w: 1.6, d: 0.6, h: 1.8, color: '#4a3a2c', solid: true, interact: 'house_cabinet' },

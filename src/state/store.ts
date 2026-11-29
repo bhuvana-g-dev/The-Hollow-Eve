@@ -7,6 +7,7 @@ import { findDocument } from '../core/documents'
 import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { SAVE_VERSION, effectiveReduceFlicker, resumePlan, type SaveData } from '../core/save'
+import { shouldPause } from '../core/pause'
 import { WATCHER_SPOTS } from '../core/watcher'
 import { startForest } from '../core/forest'
 import { cues, curtainKey, flareLight, flickerLight, quietRain, resetCues } from './cues'
@@ -576,7 +577,7 @@ export const useGame = create<GameState>((set, get) => {
         hushHinted: false,
         fx: {
           ...initialFx(),
-          lightsOut: save.lightsOut,
+          lightsOut: plan.lightsOut,
           doorOpen: save.doorOpen,
           lanternOut: save.lanternOut,
           sitters: save.sitters,
@@ -1011,7 +1012,8 @@ if (typeof window !== 'undefined') {
 // ---- system: a hidden tab pauses the game (requirement 13.4). Only the player's click resumes it.
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') useGame.getState().pause()
+    const s = useGame.getState()
+    if (document.visibilityState === 'hidden' && shouldPause('hidden', s)) s.pause()
   })
 }
 

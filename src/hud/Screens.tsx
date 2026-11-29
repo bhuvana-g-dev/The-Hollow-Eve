@@ -7,23 +7,12 @@ import { useGame } from '../state/store'
 import { useSettings } from '../state/settings'
 import { useSystem } from '../state/system'
 import { isTouch, useTouch } from '../state/touch'
+import { requestGameLock } from '../state/lock'
+import { resumeAction } from '../core/pause'
 import { ControlsList } from './Controls'
 import { useFocusTrap } from './focus'
 import { Letter } from './Letter'
 import { Paper } from './Paper'
-
-/** Capture the mouse for the camera again. Must be called from the player's click. */
-function requestGameLock() {
-  if (isTouch()) return
-  const canvas = document.querySelector<HTMLCanvasElement>('.game-canvas canvas')
-  if (!canvas) return
-  try {
-    const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined
-    r?.catch?.(() => {})
-  } catch {
-    /* the camera hint asks the player to click the scene */
-  }
-}
 
 /** Esc goes back one step in a menu (not out of the pause menu: resuming needs a click). */
 function useEscapeBack(active: boolean, back: () => void) {
@@ -245,11 +234,24 @@ export function PausePrompt() {
   const paused = useGame((s) => s.paused)
   // Touch screens turn the camera by dragging and have their own Pause button.
   const touch = useTouch((s) => s.on)
+  // The browser can refuse the mouse (a lock right after Esc, a denied request). `pointerlockerror`
+  // says so; a lock that works clears it.
+  const [refused, setRefused] = useState(false)
+  useEffect(() => {
+    const onError = () => setRefused(true)
+    const onChange = () => setRefused(false)
+    document.addEventListener('pointerlockerror', onError)
+    document.addEventListener('pointerlockchange', onChange)
+    return () => {
+      document.removeEventListener('pointerlockerror', onError)
+      document.removeEventListener('pointerlockchange', onChange)
+    }
+  }, [])
   if (phase !== 'playing' || locked || modal !== 'none' || fade || paused || touch) return null
   // Small and out of the way: the hero can still walk while the mouse is free.
   return (
     <div className="cam-hint blood">
-      <span>Click the scene to turn the camera with the mouse</span>
+      <span>{refused ? 'The browser kept the mouse back. Click the scene to try again' : 'Click the scene to turn the camera with the mouse'}</span>
       <span><kbd>Esc</kbd> pause</span>
     </div>
   )
@@ -273,8 +275,9 @@ function PauseSheet() {
   useEscapeBack(view !== 'menu', () => setView('menu'))
   const onResume = () => {
     resume()
-    // A panel that was open when the game paused (tab hidden) keeps the mouse free.
-    if (useGame.getState().modal === 'none') requestGameLock()
+    // Inside this click, so the browser accepts the lock. A panel that was open when the game
+    // paused (tab hidden) keeps the mouse free.
+    if (resumeAction(useGame.getState(), isTouch()).relock) requestGameLock()
   }
   return (
     <div className="screen dim pause" ref={ref} role="dialog" aria-modal="true" aria-label="Paused">

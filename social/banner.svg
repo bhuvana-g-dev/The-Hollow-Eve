@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="75%">
+      <stop offset="0" stop-color="#2b1a1f"/>
+      <stop offset="0.6" stop-color="#120a0d"/>
+      <stop offset="1" stop-color="#050304"/>
+    </radialGradient>
+    <!-- rough torn edge -->
+    <filter id="torn" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="4" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="26" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <!-- paper grain -->
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="3" result="g"/>
+      <feColorMatrix in="g" type="matrix" values="0 0 0 0 0.35  0 0 0 0 0.25  0 0 0 0 0.12  0 0 0 0.22 0"/>
+    </filter>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feGaussianBlur stdDeviation="14"/>
+    </filter>
+    <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eadfc0"/>
+      <stop offset="1" stop-color="#d3c096"/>
+    </linearGradient>
+    <clipPath id="paperClip">
+      <rect x="110" y="62" width="980" height="506" filter="url(#torn)"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bg)"/>
+
+  <!-- paper shadow -->
+  <rect x="120" y="82" width="980" height="506" fill="#000" opacity="0.7" filter="url(#shadow)"/>
+
+  <!-- torn paper -->
+  <g filter="url(#torn)">
+    <rect x="110" y="62" width="980" height="506" fill="url(#paper)"/>
+  </g>
+  <g clip-path="url(#paperClip)">
+    <rect x="100" y="52" width="1000" height="526" filter="url(#grain)"/>
+    <!-- fold lines -->
+    <rect x="598" y="52" width="3" height="526" fill="#8a7547" opacity="0.18"/>
+    <rect x="100" y="312" width="1000" height="3" fill="#8a7547" opacity="0.14"/>
+  </g>
+
+  <!-- hashtag -->
+  <text x="600" y="130" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="3" fill="#3a2a22">#KiroweenHackathon26</text>
+
+  <!-- title in blood -->
+  <g font-family="'Ink Free','Segoe Script','Brush Script MT',cursive" text-anchor="middle" fill="#7d0a0a">
+    <text x="600" y="276" font-size="124" font-weight="700">The Hollow Eve</text>
+  </g>
+
+  <!-- drips -->
+  <g fill="#7d0a0a">
+    <path d="M298 284 q4 -8 8 0 v34 q0 9 -4 9 q-4 0 -4 -9z"/>
+    <path d="M512 286 q3 -7 7 0 v52 q0 10 -3.5 10 q-3.5 0 -3.5 -10z"/>
+    <path d="M744 284 q4 -8 8 0 v26 q0 9 -4 9 q-4 0 -4 -9z"/>
+    <path d="M905 286 q3 -7 7 0 v44 q0 10 -3.5 10 q-3.5 0 -3.5 -10z"/>
+  </g>
+
+  <!-- tagline -->
+  <g font-family="'Ink Free','Segoe Script','Brush Script MT',cursive" text-anchor="middle" fill="#7d0a0a">
+    <text x="600" y="400" font-size="44">Follow the note. Stay quiet.</text>
+    <text x="600" y="456" font-size="44">Don't be heard.</text>
+  </g>
+
+  <!-- footer -->
+  <g font-family="'Segoe UI', Arial, sans-serif" text-anchor="middle" fill="#3a2a22">
+    <text x="600" y="515" font-size="26" font-weight="600" letter-spacing="1.5">No combat · No game over · Plays in your browser</text>
+    <text x="600" y="548" font-size="22" font-weight="700" fill="#7d0a0a" letter-spacing="2">BUILT WITH KIRO 👻</text>
+  </g>
+</svg>
