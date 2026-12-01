@@ -3,6 +3,7 @@ import { INTERACTABLES } from '../core/content'
 import { EPILOGUES, splitSmear, type EndingId } from '../core/dialogue'
 import { HERO_WORDS, RECAP, fates } from '../core/diary'
 import { SETTING_RANGES } from '../core/save'
+import { captionShown } from '../core/captions'
 import { useGame } from '../state/store'
 import { useSettings } from '../state/settings'
 import { useSystem } from '../state/system'
@@ -10,7 +11,7 @@ import { isTouch, useTouch } from '../state/touch'
 import { requestGameLock } from '../state/lock'
 import { resumeAction } from '../core/pause'
 import { ControlsList } from './Controls'
-import { useFocusTrap } from './focus'
+import { useFocusTrap, useReturnFocus } from './focus'
 import { Letter } from './Letter'
 import { Paper } from './Paper'
 
@@ -34,12 +35,17 @@ function useEscapeBack(active: boolean, back: () => void) {
 export function ContentWarning() {
   const accept = useGame((s) => s.acceptWarning)
   const reduce = useGame((s) => s.reduceMotion)
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref)
   return (
-    <div className={`screen dark warning ${reduce ? 'calm' : ''}`}>
+    <div className={`screen dark warning ${reduce ? 'calm' : ''}`} ref={ref}>
       <Letter seed={5} className="warning-letter" labelledBy="warning-title">
-        <h1 id="warning-title" className="letter-title">Before you begin</h1>
-        <p>This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
-        <p>Headphones are recommended. You can turn off light flicker and motion in Settings on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
+        {/* Task 2.8: at a large text size in a short window the text scrolls and the button stays in view. */}
+        <div className="letter-scroll" tabIndex={0}>
+          <h1 id="warning-title" className="letter-title">Before you begin</h1>
+          <p>This game contains horror themes, darkness, loud sounds and brief flashes of light.</p>
+          <p>Headphones are recommended. You can turn off light flicker and motion in Settings on the next screen, or with your system&apos;s &ldquo;reduce motion&rdquo; setting.</p>
+        </div>
         <div className="letter-actions">
           <button className="btn-antique" onClick={accept} autoFocus>I understand</button>
         </div>
@@ -109,6 +115,7 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
   const R = SETTING_RANGES
   return (
     <div className="settings">
+      <div className="sheet-scroll">
       <h2 className="blood title small-title">Settings</h2>
       <Toggle label="Sound" on={!muted} onChange={toggleMute} />
       <Slider id="set-volume" label="Volume" value={st.volume} min={R.volume.min} max={R.volume.max} step={0.05} show={pct} onChange={st.setVolume} />
@@ -148,8 +155,11 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
         </span>
       </div>
       <p className="blood small-note">Low quality draws fewer pixels. Edge smoothing changes the next time the game view opens.</p>
-      <div className="row">
-        <button className="btn" onClick={onBack}>Back <kbd>Esc</kbd></button>
+      </div>
+      <div className="sheet-foot">
+        <div className="row">
+          <button className="btn" onClick={onBack}>Back <kbd>Esc</kbd></button>
+        </div>
       </div>
     </div>
   )
@@ -159,12 +169,36 @@ export function StartScreen() {
   const begin = useGame((s) => s.begin)
   const resume = useGame((s) => s.continueGame)
   const hasSave = useGame((s) => s.hasSave)
+  const saveStatus = useGame((s) => s.saveStatus)
   const hero = useGame((s) => s.hero)
   const setHero = useGame((s) => s.setHero)
-  const [view, setView] = useState<'main' | 'settings' | 'confirm'>('main')
+  const [view, setView] = useState<'main' | 'settings' | 'confirm' | 'credits'>('main')
   const ref = useRef<HTMLDivElement>(null)
   useFocusTrap(ref, view)
+  useReturnFocus(ref, view, 'main')
   useEscapeBack(view !== 'main', () => setView('main'))
+
+  if (view === 'credits') {
+    // CC-BY 4.0 asks for the author's name and the license. Details are kept in ASSETS.md.
+    return (
+      <div className="screen dark" ref={ref}>
+        <Paper seed={23} className="sheet narrow" label="Credits">
+          <div className="sheet-scroll">
+            <h2 className="blood title small-title">Credits</h2>
+            <p className="blood">&ldquo;Terrifying Hooded Horror Woman&rdquo; by Purple.Point (CC BY 4.0)</p>
+            <p className="blood">&ldquo;Lady Doc&rdquo; by pragneshmali99 (CC BY 4.0)</p>
+            <p className="blood">&ldquo;Mr Man Walking&rdquo; by Instinto Ideal Studio (CC BY 4.0)</p>
+            <p className="blood small-note">Fonts: Reenie Beanie, Pirata One, IM Fell English and EB Garamond (SIL Open Font License). Every sound is made in code.</p>
+          </div>
+          <div className="sheet-foot">
+            <div className="row">
+              <button className="btn" onClick={() => setView('main')} autoFocus>Back <kbd>Esc</kbd></button>
+            </div>
+          </div>
+        </Paper>
+      </div>
+    )
+  }
 
   if (view === 'settings') {
     return (
@@ -192,8 +226,18 @@ export function StartScreen() {
   }
   return (
     <div className="screen dark" ref={ref}>
-      <Paper seed={9} className="sheet narrow" label="Start">
+      <Paper seed={9} className="sheet narrow start-sheet" label="Start">
+        {/* Task 2.8: at a large text size in a short window this part scrolls; the main buttons below stay in view. */}
+        <div className="sheet-scroll">
         <h1 className="blood title big">Kiroween Village</h1>
+        {saveStatus === 'corrupt' || saveStatus === 'version' ? (
+          // DRAFT: wording (task 2.7, requirement 11.5). A save that cannot be read is kept until a new game starts.
+          <p className="blood small-note" role="status">
+            {saveStatus === 'version'
+              ? 'A save from another version of the game was found. It cannot be loaded here. Beginning a new game will erase it.'
+              : 'A saved game was found, but it is damaged and cannot be loaded. Beginning a new game will erase it.'}
+          </p>
+        ) : null}
         <div className="row hero-pick" role="radiogroup" aria-label="Choose your character">
           {(['girl', 'boy'] as const).map((h) => (
             <button
@@ -208,18 +252,22 @@ export function StartScreen() {
           ))}
         </div>
         <ControlsList />
-        <div className="row">
-          <button className="btn small-btn" onClick={() => setView('settings')}>Settings</button>
-        </div>
-        {hasSave ? (
-          <div className="row">
-            <button className="btn danger" onClick={resume} autoFocus>Continue</button>
-            <button className="btn" onClick={() => setView('confirm')}>New game</button>
-          </div>
-        ) : (
-          <button className="btn" onClick={begin} autoFocus>Begin</button>
-        )}
         <p className="blood small-note">Your progress is saved as you play.</p>
+        </div>
+        <div className="sheet-foot">
+          <div className="row">
+            <button className="btn small-btn" data-opens="settings" onClick={() => setView('settings')}>Settings</button>
+            <button className="btn small-btn" data-opens="credits" onClick={() => setView('credits')}>Credits</button>
+          </div>
+          {hasSave ? (
+            <div className="row">
+              <button className="btn danger" onClick={resume} autoFocus>Continue</button>
+              <button className="btn" data-opens="confirm" onClick={() => setView('confirm')}>New game</button>
+            </div>
+          ) : (
+            <button className="btn" onClick={begin} autoFocus>Begin</button>
+          )}
+        </div>
       </Paper>
     </div>
   )
@@ -272,6 +320,7 @@ function PauseSheet() {
   const [view, setView] = useState<'menu' | 'settings' | 'controls'>('menu')
   const ref = useRef<HTMLDivElement>(null)
   useFocusTrap(ref, view)
+  useReturnFocus(ref, view, 'menu')
   useEscapeBack(view !== 'menu', () => setView('menu'))
   const onResume = () => {
     resume()
@@ -297,8 +346,8 @@ function PauseSheet() {
             <h1 className="blood title">Paused</h1>
             <div className="talk-col">
               <button className="btn danger" onClick={onResume} autoFocus>Resume</button>
-              <button className="btn" onClick={() => setView('settings')}>Settings</button>
-              <button className="btn" onClick={() => setView('controls')}>Controls</button>
+              <button className="btn" data-opens="settings" onClick={() => setView('settings')}>Settings</button>
+              <button className="btn" data-opens="controls" onClick={() => setView('controls')}>Controls</button>
               <button className="btn" onClick={quit}>Quit to title</button>
             </div>
             <p className="blood small-note">Your progress is saved. Quit keeps it for Continue.</p>
@@ -309,7 +358,10 @@ function PauseSheet() {
   )
 }
 
-/** No WebGL2, a lost WebGL context, or a crash (requirements 3.1, 3.3, 3.8). */
+/**
+ * No WebGL2, a lost WebGL context, or a crash (requirements 3.1, 3.3, 3.8).
+ * // DRAFT: all wording on this screen is filler, listed in story.md ("Draft content added for the error paths").
+ */
 export function FaultScreen() {
   const fault = useSystem((s) => s.fault)
   const phase = useGame((s) => s.phase)
@@ -365,15 +417,19 @@ function EndingPages({ ending }: { ending: EndingId }) {
       {page === 0 && (
         // The epilogue card for the ending reached (story.md B15, N14).
         <Paper seed={88} className="sheet narrow ending-sheet" label={card.title}>
-          <h1 className="blood title big">{card.title}</h1>
-          <div className="end-lines">
-            {card.lines.map((l, i) => (
-              <p key={i} className="blood ink ink-new" style={ink(i)}>{l}</p>
-            ))}
+          <div className="sheet-scroll">
+            <h1 className="blood title big">{card.title}</h1>
+            <div className="end-lines">
+              {card.lines.map((l, i) => (
+                <p key={i} className="blood ink ink-new" style={ink(i)}>{l}</p>
+              ))}
+            </div>
           </div>
-          <div className="row">
-            <button className="btn" onClick={restart}>Play again</button>
-            <button className="btn danger" onClick={() => setPage(1)} autoFocus>What really happened</button>
+          <div className="sheet-foot">
+            <div className="row">
+              <button className="btn" onClick={restart}>Play again</button>
+              <button className="btn danger" onClick={() => setPage(1)} autoFocus>What really happened</button>
+            </div>
           </div>
         </Paper>
       )}
@@ -390,27 +446,33 @@ function EndingPages({ ending }: { ending: EndingId }) {
               ))}
             </div>
           </div>
-          <div className="row">
-            <button className="btn danger" onClick={() => setPage(2)} autoFocus>What became of them</button>
+          <div className="sheet-foot">
+            <div className="row">
+              <button className="btn danger" onClick={() => setPage(2)} autoFocus>What became of them</button>
+            </div>
           </div>
         </Paper>
       )}
       {page === 2 && (
         <Paper seed={173} className="sheet ending-sheet" label="What became of them">
-          <h2 className="blood title small-title">What became of them</h2>
-          <p className="blood hero-words ink ink-new" style={ink(0)}>
-            <span className="small">AT THE PIT</span> {HERO_WORDS[ending]}
-          </p>
-          <ul className="fates">
-            {fates(ending, flags).map((f, i) => (
-              <li key={f.who} className="blood ink ink-new" style={ink(i + 1)}>
-                <strong>{f.who}.</strong> {f.what}
-              </li>
-            ))}
-          </ul>
-          <div className="row">
-            <button className="btn" onClick={() => setPage(1)}>Back</button>
-            <button className="btn danger" onClick={restart} autoFocus>Play again</button>
+          <div className="sheet-scroll">
+            <h2 className="blood title small-title">What became of them</h2>
+            <p className="blood hero-words ink ink-new" style={ink(0)}>
+              <span className="small">AT THE PIT</span> {HERO_WORDS[ending]}
+            </p>
+            <ul className="fates">
+              {fates(ending, flags).map((f, i) => (
+                <li key={f.who} className="blood ink ink-new" style={ink(i + 1)}>
+                  <strong>{f.who}.</strong> {f.what}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="sheet-foot">
+            <div className="row">
+              <button className="btn" onClick={() => setPage(1)}>Back</button>
+              <button className="btn danger" onClick={restart} autoFocus>Play again</button>
+            </div>
           </div>
         </Paper>
       )}
@@ -425,9 +487,15 @@ export function EndCard() {
   const ending = useGame((s) => s.ending)
   if (phase !== 'ended') return null
   if (ending) return <EndingPages ending={ending} />
+  return <ToBeContinued next={next} restart={restart} />
+}
 
+/** The "To be continued" card. Tab stays on it (task 2.8: the keyboard probe saw Tab land on the page behind). */
+function ToBeContinued({ next, restart }: { next: string; restart: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useFocusTrap(ref)
   return (
-    <div className="screen dark">
+    <div className="screen dark" ref={ref}>
       <Paper seed={77} className="sheet narrow" label="To be continued">
         <h1 className="blood title big">To be continued</h1>
         <p className="blood">{next}</p>
@@ -474,7 +542,7 @@ export function Caption() {
   const caption = useGame((s) => s.caption)
   // Requirement 10.8: captions can be turned off in the settings (on by default).
   const subtitles = useSettings((s) => s.subtitles)
-  if (!caption || !subtitles) return null
+  if (!caption || !captionShown(caption, subtitles)) return null
   return (
     <div className="caption blood" key={caption.id} role="status">
       <SmearText text={caption.text} />

@@ -24,6 +24,7 @@ import {
   type Pt,
 } from '../core/journey'
 import { INTERACT_POS, type Prop } from '../core/content'
+import { thunderLevel } from '../core/fxlogic'
 import { OVERLOOK_FOG, STILL_DRY_R, nearBridge, riverStill } from '../core/cues'
 import { lampLevel, lampLit } from '../core/lamps'
 import { cues, flickerUntil } from '../state/cues'
@@ -38,6 +39,7 @@ import { Marker } from './Marker'
 import { useSettings } from '../state/settings'
 import { Batch, House, at, deadTree, noRay, rng, seg } from './Village'
 import { CULL_MARGIN, addCull, cullByDepth, removeCull, useDepthCull } from './cull'
+import { Parts, houseMaterials, place } from './houseMesh'
 
 /**
  * Dark teal night mist, as in the reference images. The fog is a little
@@ -282,64 +284,44 @@ function RiverStars() {
 
 // ----------------------------------------------------------------- bridge
 
-/** The old wooden bridge over the dark river. */
+/**
+ * The old wooden bridge over the dark river, built as one merged mesh (task 2.6: it was about 60
+ * separate meshes and, with the rails drawn from 140 m away, the biggest draw-call cost in the second
+ * village). Same boxes, textures, repeats and tints; the repeats are baked into the UVs, the tints
+ * into vertex colours. Hidden by the distance culler once it is deeper than the fog.
+ */
 function Bridge() {
   const cx = (BRIDGE.x0 + BRIDGE.x1) / 2
   const len = BRIDGE.x1 - BRIDGE.x0
   const y = baseHeight(cx, BRIDGE.z)
-  const posts = useMemo(() => {
-    const out: number[] = []
-    for (let x = -len / 2; x <= len / 2 + 0.01; x += 2) out.push(x)
-    return out
+  const geo = useMemo(() => {
+    const parts = new Parts()
+    // deck, with the texture repeated 10 x 1.5 over it
+    parts.box('boards', len, 0.2, BRIDGE.halfWidth * 2 - 0.2, place(0, -0.1, 0), '#8a7a66', 10, 1.5)
+    const posts: number[] = []
+    for (let x = -len / 2; x <= len / 2 + 0.01; x += 2) posts.push(x)
+    for (const s of [-1, 1]) {
+      parts.box('boards', len, 0.3, 0.3, place(0, -0.4, s * 1.45), '#7a6a58')
+      parts.box('boards', len, 0.1, 0.12, place(0, 1.05, s * 1.8), '#8a7a66')
+      parts.box('boards', len, 0.08, 0.1, place(0, 0.55, s * 1.8), '#8a7a66')
+      for (const x of posts) parts.box('boards', 0.14, 1.1, 0.14, place(x, 0.5, s * 1.8), '#7a6a58')
+      // X braces between posts, as on the bridge in the reference
+      for (const x of posts.slice(1)) {
+        for (const d of [1, -1]) parts.box('boards', 2.2, 0.07, 0.06, place(x - 1, 0.55, s * 1.8, 0, 0, d * 0.45), '#7a6a58')
+      }
+      for (const x of [-6, 0, 6]) parts.box('boards', 0.3, 3.0, 0.3, place(x, -1.7, s * 1.45), '#5a4c3e')
+    }
+    return parts.merge().boards!
   }, [len])
-  const wood = tex('boards', 1, 1)
+  useEffect(() => () => geo.dispose(), [geo])
+  const group = useRef<THREE.Group>(null)
+  useDepthCull(group, cx, y, BRIDGE.z, len / 2 + 6)
   return (
-    <group position={[cx, y, BRIDGE.z]}>
-      <mesh position={[0, -0.1, 0]} raycast={noRay}>
-        <boxGeometry args={[len, 0.2, BRIDGE.halfWidth * 2 - 0.2]} />
-        <meshStandardMaterial map={tex('boards', 10, 1.5)} color="#8a7a66" roughness={1} />
-      </mesh>
-      {[-1, 1].map((s) => (
-        <group key={s}>
-          <mesh position={[0, -0.4, s * 1.45]} raycast={noRay}>
-            <boxGeometry args={[len, 0.3, 0.3]} />
-            <meshStandardMaterial map={wood} color="#7a6a58" roughness={1} />
-          </mesh>
-          <mesh position={[0, 1.05, s * 1.8]} raycast={noRay}>
-            <boxGeometry args={[len, 0.1, 0.12]} />
-            <meshStandardMaterial map={wood} color="#8a7a66" roughness={1} />
-          </mesh>
-          <mesh position={[0, 0.55, s * 1.8]} raycast={noRay}>
-            <boxGeometry args={[len, 0.08, 0.1]} />
-            <meshStandardMaterial map={wood} color="#8a7a66" roughness={1} />
-          </mesh>
-          {posts.map((x) => (
-            <mesh key={x} position={[x, 0.5, s * 1.8]} raycast={noRay}>
-              <boxGeometry args={[0.14, 1.1, 0.14]} />
-              <meshStandardMaterial map={wood} color="#7a6a58" roughness={1} />
-            </mesh>
-          ))}
-          {/* X braces between posts, as on the bridge in the reference */}
-          {posts.slice(1).map((x) =>
-            [1, -1].map((d) => (
-              <mesh key={`${x}${d}`} position={[x - 1, 0.55, s * 1.8]} rotation={[0, 0, d * 0.45]} raycast={noRay}>
-                <boxGeometry args={[2.2, 0.07, 0.06]} />
-                <meshStandardMaterial map={wood} color="#7a6a58" roughness={1} />
-              </mesh>
-            )),
-          )}
-          {[-6, 0, 6].map((x) => (
-            <mesh key={x} position={[x, -1.7, s * 1.45]} raycast={noRay}>
-              <boxGeometry args={[0.3, 3.0, 0.3]} />
-              <meshStandardMaterial map={wood} color="#5a4c3e" roughness={1} />
-            </mesh>
-          ))}
-        </group>
-      ))}
+    <group ref={group} position={[cx, y, BRIDGE.z]}>
+      <mesh geometry={geo} material={houseMaterials().boards} raycast={noRay} dispose={null} />
     </group>
   )
 }
-
 // ----------------------------------------------------------------- forest
 
 /**
@@ -867,10 +849,8 @@ function Weather({ hemi }: { hemi: RefObject<THREE.HemisphereLight> }) {
     // Lightning from the thunder reaction: a short bright flash, one soft one with reduce-flicker (requirement 9.6).
     const { fx, reduceFlicker } = useGame.getState()
     const since = performance.now() - fx.thunderAt
-    let flash = 0
-    if (fx.thunderAt > 0 && since < 600) {
-      flash = reduceFlicker ? (since < 300 ? 0.4 : 0) : since < 120 || (since > 220 && since < 360) ? 2.2 : 0
-    }
+    const bolt = fx.thunderAt > 0 ? thunderLevel(since, reduceFlicker) : 0
+    const flash = bolt === 2 ? 2.2 : bolt === 1 ? 0.4 : 0
     if (hemi.current) hemi.current.intensity = HEMI + flash
   })
   return null

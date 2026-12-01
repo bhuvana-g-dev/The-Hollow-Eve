@@ -103,6 +103,28 @@
   justify-content: flex-end;
   max-width: 36em;
   margin-top: 1.5em;
+  flex: none;
+}
+
+/* Task 2.8: at a large text size in a short window the letter's text scrolls inside the letter and
+   the button stays below it, in view and clear of the text. */
+.letter-body:has(> .letter-scroll) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.letter-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(77, 17, 18, 0.5) transparent;
+}
+
+.letter-scroll:focus-visible {
+  outline-offset: -3px;
 }
 
 /* ---- the antique button: dark, a brass double rule, small capitals */
@@ -143,9 +165,8 @@
   background: linear-gradient(180deg, #130a07 0%, #22140d 100%);
 }
 
+/* The focus ring is the shared rule at the end of paper.css. */
 .btn-antique:focus-visible {
-  outline: 2px solid #f0cf86;
-  outline-offset: 4px;
   border-color: var(--brass-hi);
   color: #f8ecc8;
 }

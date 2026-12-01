@@ -6,6 +6,7 @@ import { useGame } from '../state/store'
 import { INTERACT_POS, WORLD } from '../core/content'
 import { distanceGain, soundSourceFor } from '../core/soundspace'
 import { live } from '../state/live'
+import { thunderLevel } from '../core/fxlogic'
 import { flickerFactor } from './fx'
 import { GlowMat } from './Glow'
 import { Marker } from './Marker'
@@ -111,11 +112,8 @@ export function Room() {
     // A soft, rare flash outside the window, and a strong one as a task reaction (reduce-flicker: soft, requirement 9.6).
     const t = clock.elapsedTime % 14
     const since = performance.now() - fx.thunderAt
-    if (since < 900) {
-      win.current.intensity = reduceFlicker ? 3 : since < 120 || (since > 260 && since < 360) ? 30 : 2
-    } else {
-      win.current.intensity = !reduceFlicker && t > 13.5 && t < 13.65 ? 8 : 2
-    }
+    const bolt = thunderLevel(since, reduceFlicker)
+    win.current.intensity = bolt === 2 ? 30 : bolt === 1 ? 3 : !reduceFlicker && t > 13.5 && t < 13.65 ? 8 : 2
   })
 
   return (

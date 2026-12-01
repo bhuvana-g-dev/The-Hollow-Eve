@@ -27,6 +27,14 @@ export function captionMinMs(text: string): number {
   return clamp(1200 + 34 * text.length, 1800, 4500)
 }
 
+/**
+ * Whether a caption is drawn: only while the subtitles setting is on (requirement 10.8). The line is
+ * logged for the diary either way (`logHeard`), so turning subtitles off loses nothing.
+ */
+export function captionShown(caption: { text: string } | null, subtitles: boolean): boolean {
+  return subtitles && caption !== null && caption.text.trim().length > 0
+}
+
 /** Milliseconds until the caption on screen should give way (0 = now). */
 export function captionWait(text: string, elapsedMs: number, queued: number): number {
   const total = queued > 0 ? captionMinMs(text) : captionMs(text)

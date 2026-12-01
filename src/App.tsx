@@ -34,6 +34,7 @@ export default function App() {
   const modal = useGame((s) => s.modal)
   const scene = useGame((s) => s.scene)
   const reduceMotion = useGame((s) => s.reduceMotion)
+  const reduceFlicker = useGame((s) => s.reduceFlicker)
   // Without WebGL2 nothing after the loading screen can draw: only the notice is shown (req 3.1).
   const webgl2 = useSystem((s) => s.webgl2)
   const playing = (phase === 'playing' || phase === 'ended') && webgl2
@@ -46,7 +47,7 @@ export default function App() {
             <GameCanvas />
           </ErrorBoundary>
         )}
-        <GameScreens phase={phase} modal={modal} scene={scene} reduceMotion={reduceMotion} webgl2={webgl2} />
+        <GameScreens phase={phase} modal={modal} scene={scene} reduceMotion={reduceMotion} reduceFlicker={reduceFlicker} webgl2={webgl2} />
       </ErrorBoundary>
       <FaultScreen />
       <div className="vignette" aria-hidden="true" />
@@ -58,14 +59,15 @@ export default function App() {
 }
 
 /** Everything drawn in the DOM over the canvas: HUD, menus and screens. */
-function GameScreens(props: { phase: Phase; modal: Modal; scene: SceneId; reduceMotion: boolean; webgl2: boolean }) {
-  const { phase, modal, scene, reduceMotion, webgl2 } = props
+function GameScreens(props: { phase: Phase; modal: Modal; scene: SceneId; reduceMotion: boolean; reduceFlicker: boolean; webgl2: boolean }) {
+  const { phase, modal, scene, reduceMotion, reduceFlicker, webgl2 } = props
   if (!webgl2 && phase !== 'loading') return null
   return (
     <>
       {phase === 'playing' && (
         // `calm`: the in-game reduce-motion setting, for the CSS (requirement 7.9).
-        <div className={`hud ${reduceMotion ? 'calm' : ''}`}>
+        // `noflash`: the in-game "Light flicker" setting, for the CSS flashes (the diary's candle, the first page's lightning; requirement 9.6).
+        <div className={`hud ${reduceMotion ? 'calm' : ''} ${reduceFlicker ? 'noflash' : ''}`}>
           {/* First, so the rest of the HUD sits above its camera-drag layer. Phones and tablets only. */}
           <TouchControls />
           <TaskPanel />

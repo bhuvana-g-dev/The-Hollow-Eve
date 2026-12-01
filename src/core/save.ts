@@ -104,6 +104,30 @@ export function parseSave(raw: string | null | undefined): SaveData | null {
   }
 }
 
+/**
+ * What is in storage under the save key (task 2.7, requirement 11.5):
+ * `none` nothing there; `ok` a save the game can load; `version` a save written by another
+ * version of the game; `corrupt` anything else (not JSON, wrong shape, an empty value).
+ * The start screen says so when it is not `none` or `ok`, and the stored value is left
+ * alone until the player starts a new game.
+ */
+export type SaveStatus = 'none' | 'ok' | 'corrupt' | 'version'
+
+export function saveStatus(raw: string | null | undefined): SaveStatus {
+  if (raw === null || raw === undefined) return 'none'
+  if (parseSave(raw)) return 'ok'
+  try {
+    const o: unknown = JSON.parse(raw)
+    if (o && typeof o === 'object' && !Array.isArray(o)) {
+      const v = (o as Record<string, unknown>).v
+      if (isNum(v) && v !== SAVE_VERSION) return 'version'
+    }
+  } catch {
+    /* not JSON: corrupt */
+  }
+  return 'corrupt'
+}
+
 // --------------------------------------------------------------- settings
 
 export type Quality = 'low' | 'high'

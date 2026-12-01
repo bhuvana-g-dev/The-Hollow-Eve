@@ -11,9 +11,22 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <title>Kiroween Village</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C6.6 2 3.2 6.2 3.2 11.6V22l3-2.4 2.9 2.4L12 19.6l2.9 2.4 2.9-2.4 3 2.4V11.6C20.8 6.2 17.4 2 12 2z' fill='%23e9eeff'/%3E%3C/svg%3E" />
+    <!-- DRAFT (task 2.7): the page's own words if the game's script never runs. Listed in story.md. -->
+    <style>
+      body { margin: 0; background: #050304; }
+      /* Hidden at first, so a normal load never flashes it; React replaces it when the game starts. */
+      #root > .boot-fallback { opacity: 0; animation: boot-fallback-in 0s 6s forwards; color: #e6d5bc; font: 20px/1.5 Georgia, serif; padding: 12vh 8vw; }
+      @keyframes boot-fallback-in { to { opacity: 1; } }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="boot-fallback">
+        <p>Kiroween Village could not start. It needs JavaScript and a current Chrome, Edge or Firefox with WebGL2.</p>
+        <p>Reload the page. If it still does not start, check that scripts are not blocked.</p>
+      </div>
+    </div>
+    <noscript><p style="color:#e6d5bc;font:20px Georgia,serif;padding:12vh 8vw;position:fixed;inset:0;background:#050304">Kiroween Village needs JavaScript. Turn it on for this page and reload.</p></noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

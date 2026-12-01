@@ -6,7 +6,7 @@ import {
 import { findDocument } from '../core/documents'
 import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
-import { SAVE_VERSION, effectiveReduceFlicker, resumePlan, type SaveData } from '../core/save'
+import { SAVE_VERSION, effectiveReduceFlicker, resumePlan, type SaveData, type SaveStatus } from '../core/save'
 import { shouldPause } from '../core/pause'
 import { WATCHER_SPOTS } from '../core/watcher'
 import { startForest } from '../core/forest'
@@ -18,9 +18,10 @@ import {
   chorus, encounter, gallery, journeyEvents, resetChorusState, resetGalleryState, resetJourneyEvents, restartEncounter,
   startEncounter, stopEncounter,
 } from './encounter'
-import { clearSave, readSave, readSettings, writeSave, writeSettings } from './save'
+import { clearSave, readSave, readSaveStatus, readSettings, writeSave, writeSettings } from './save'
+import { useSystem } from './system'
 import { createScheduler } from '../core/scheduler'
-import { conditionalFx } from '../core/fxlogic'
+import { conditionalFx, thunderMayFlash } from '../core/fxlogic'
 import { captionWait, enqueueCaption, logHeard } from '../core/captions'
 import { diaryLineCount } from '../core/diary'
 
@@ -104,6 +105,8 @@ interface GameState {
   ending: EndingId | null
   /** A saved game exists that "Continue" can resume. */
   hasSave: boolean
+  /** What is in storage: lets the start screen say a save could not be read (task 2.7). */
+  saveStatus: SaveStatus
   /** Slice 11: every caption worth keeping, oldest first, for the diary's "Voices in the dark". */
   heard: string[]
   /** Slice 11: how many diary lines the player has seen (the sticker stirs when more are written). */
@@ -257,7 +260,8 @@ export const useGame = create<GameState>((set, get) => {
           audio.sting()
           break
         case 'thunder':
-          set((s) => ({ fx: { ...s.fx, thunderAt: performance.now() } }))
+          // Not twice inside a second: at most three flashes per second (requirement 9.6).
+          set((s) => (thunderMayFlash(performance.now(), s.fx.thunderAt) ? { fx: { ...s.fx, thunderAt: performance.now() } } : s))
           break
         case 'arrive':
           later(fx.afterMs, () => get().enterVillage())
@@ -372,7 +376,7 @@ export const useGame = create<GameState>((set, get) => {
             stopEncounter()
             // The story is over: there is nothing left to continue.
             clearSave()
-            set({ phase: 'ended', ending: e, hasSave: false })
+            set({ phase: 'ended', ending: e, hasSave: false, saveStatus: 'none' })
             document.exitPointerLock?.()
           })
           break
@@ -507,6 +511,7 @@ export const useGame = create<GameState>((set, get) => {
     endNext: '',
     ending: null,
     hasSave: !!readSave(),
+    saveStatus: readSaveStatus(),
     heard: [],
     diarySeen: 0,
     modalBack: null,
@@ -527,13 +532,13 @@ export const useGame = create<GameState>((set, get) => {
       audio.setScene('room')
       clearCaptions()
       // Slice 11: a new game opens on its first page (who you are, and why you start searching).
-      set({ phase: 'playing', scene: 'room', hasSave: false, modal: 'intro', modalBack: null, leaving: null, heard: [], diarySeen: 0, caption: null })
+      set({ phase: 'playing', scene: 'room', hasSave: false, saveStatus: 'none', modal: 'intro', modalBack: null, leaving: null, heard: [], diarySeen: 0, caption: null })
     },
 
     continueGame: () => {
       const save = readSave()
       if (!save) {
-        set({ hasSave: false })
+        set({ hasSave: false, saveStatus: readSaveStatus() })
         return
       }
       const plan = resumePlan(save)
@@ -585,7 +590,7 @@ export const useGame = create<GameState>((set, get) => {
       }))
       if (plan.ending) {
         clearSave()
-        set({ hasSave: false })
+        set({ hasSave: false, saveStatus: 'none' })
         return
       }
       if (plan.night) {
@@ -879,6 +884,7 @@ export const useGame = create<GameState>((set, get) => {
       resetLive()
       set({
         hasSave: false,
+        saveStatus: 'none',
         hushHold: false,
         ending: null,
         endNext: '',
@@ -942,6 +948,7 @@ export const useGame = create<GameState>((set, get) => {
         paused: false,
         phase: 'start',
         hasSave: !!readSave(),
+        saveStatus: readSaveStatus(),
         hushHold: false,
         ending: null,
         endNext: '',
@@ -977,6 +984,8 @@ function snapshot(): SaveData | null {
   const s = useGame.getState()
   // Not mid-fade: the scene and the hero's position may not agree yet.
   if (s.phase !== 'playing' || s.fade) return null
+  // After a crash the state may be broken: keep the last good save rather than write a bad one.
+  if (useSystem.getState().fault?.kind === 'crash') return null
   if (Object.keys(s.flags).length === 0) return null
   return {
     v: SAVE_VERSION,
@@ -997,7 +1006,7 @@ export function autosave() {
   const data = snapshot()
   if (!data) return
   writeSave(data)
-  if (!useGame.getState().hasSave) useGame.setState({ hasSave: true })
+  if (!useGame.getState().hasSave) useGame.setState({ hasSave: true, saveStatus: 'ok' })
 }
 
 // Autosave every few seconds while playing, and when the tab is hidden or closed.

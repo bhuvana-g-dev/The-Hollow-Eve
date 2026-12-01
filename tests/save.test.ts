@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import fc from 'fast-check'
 import { WORLD, type SceneId } from '../src/core/content'
+import { noteError } from '../src/core/faults'
 import {
   DEFAULT_SETTINGS, NIGHT_STEP, SAVE_VERSION, SETTING_RANGES, clampSetting, effectiveReduceFlicker, parseSave,
-  parseSettings, resumePlan, type SaveData,
+  parseSettings, resumePlan, saveStatus, type SaveData,
 } from '../src/core/save'
 
 /** Save and continue (src/core/save.ts). */
@@ -67,6 +68,57 @@ describe('parseSave', () => {
     expect(s.flags).toEqual({ found_letter: true })
     expect(s.pos).toBeNull()
     expect(s.sitters).toBe(6)
+  })
+})
+
+describe('saveStatus (task 2.7, requirement 11.5)', () => {
+  it('tells nothing, a good save, another version and damage apart', () => {
+    expect(saveStatus(null)).toBe('none')
+    expect(saveStatus(undefined)).toBe('none')
+    expect(saveStatus(JSON.stringify(base()))).toBe('ok')
+    expect(saveStatus(JSON.stringify({ ...base(), v: SAVE_VERSION + 1 }))).toBe('version')
+    expect(saveStatus(JSON.stringify({ ...base(), v: 0 }))).toBe('version')
+    for (const bad of ['', '{', 'null', '[]', '"x"', '42', '{}', JSON.stringify({ ...base(), scene: 'moon' }), JSON.stringify({ ...base(), flags: [] }), JSON.stringify({ ...base(), v: 'one' })]) {
+      expect(saveStatus(bad)).toBe('corrupt')
+    }
+  })
+
+  it('agrees with parseSave: ok exactly when a save loads, and never throws', () => {
+    fc.assert(
+      fc.property(fc.oneof(fc.string(), fc.jsonValue().map((v) => JSON.stringify(v))), (raw) => {
+        const st = saveStatus(raw)
+        expect(st === 'ok').toBe(parseSave(raw) !== null)
+        expect(['ok', 'corrupt', 'version']).toContain(st)
+      }),
+    )
+  })
+
+  it('extreme numbers are clamped or dropped, not trusted', () => {
+    const wild = JSON.stringify({ ...base(), sitters: 1e308, pos: { x: 1e308, z: -1e308, yaw: 1e308 }, flags: { __proto__x: true, constructor: true } })
+    const s = parseSave(wild)!
+    expect(s.sitters).toBe(6)
+    expect(s.pos).toBeNull()
+    expect(saveStatus(wild)).toBe('ok')
+  })
+})
+
+describe('noteError (task 2.7, requirement 3.3)', () => {
+  it('one stray error is not a crash, a burst is, and old errors are forgotten', () => {
+    let h: number[] = []
+    let r = noteError(h, 0)
+    expect(r.crashed).toBe(false)
+    r = noteError(r.history, 100)
+    expect(r.crashed).toBe(false)
+    r = noteError(r.history, 200)
+    expect(r.crashed).toBe(true)
+    // Three errors spread over a minute never add up.
+    h = []
+    for (const t of [0, 30000, 60000]) {
+      r = noteError(h, t)
+      h = r.history
+      expect(r.crashed).toBe(false)
+    }
+    expect(h).toEqual([60000])
   })
 })
 

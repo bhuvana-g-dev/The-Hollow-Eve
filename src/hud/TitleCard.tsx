@@ -48,6 +48,7 @@ const ROOTS = [
 export function TitleCard() {
   const leave = useGame((s) => s.leaveTitle)
   const reduce = useGame((s) => s.reduceMotion)
+  const noFlash = useGame((s) => s.reduceFlicker)
   const [out, setOut] = useState(false)
 
   useEffect(() => {
@@ -75,7 +76,7 @@ export function TitleCard() {
 
   return (
     <div
-      className={`screen dark tc ${out ? 'out' : ''} ${reduce ? 'calm' : ''}`}
+      className={`screen dark tc ${out ? 'out' : ''} ${reduce ? 'calm' : ''} ${noFlash ? 'noflash' : ''}`}
       role="region"
       aria-label="The Hollow Eve. Press any key to begin."
     >

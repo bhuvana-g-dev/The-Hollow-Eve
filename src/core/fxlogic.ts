@@ -47,3 +47,30 @@ export function flattenFx(list: readonly Fx[], out: Fx[] = []): Fx[] {
   }
   return out
 }
+
+/**
+ * Lightning from the `thunder` reaction, shared by the room and the journey (requirement 9.6).
+ * Normally two quick bright flashes; with reduce-flicker one soft, steady brightening. Either way
+ * a single thunder is at most two flashes in any second, under the limit of three.
+ */
+export const THUNDER_STRONG_MS: ReadonlyArray<readonly [number, number]> = [[0, 120], [220, 360]]
+export const THUNDER_SOFT_MS = 300
+
+/**
+ * A second thunder less than this long after the last one does not flash again. One thunder is two
+ * flashes, so two inside a second would be four (task 2.8, requirement 9.6). The sound is not affected.
+ */
+export const THUNDER_MIN_GAP_MS = 1000
+
+/** Whether a thunder asked for at `now` may flash, given when the last one began (0: never). */
+export function thunderMayFlash(now: number, lastAt: number): boolean {
+  return lastAt <= 0 || now - lastAt >= THUNDER_MIN_GAP_MS
+}
+
+/** 0 none, 1 soft (reduce-flicker), 2 a strong flash, `sinceMs` after the thunder began. */
+export function thunderLevel(sinceMs: number, reduce: boolean): 0 | 1 | 2 {
+  if (sinceMs < 0) return 0
+  if (reduce) return sinceMs < THUNDER_SOFT_MS ? 1 : 0
+  for (const [a, b] of THUNDER_STRONG_MS) if (sinceMs >= a && sinceMs < b) return 2
+  return 0
+}

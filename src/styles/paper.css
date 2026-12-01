@@ -48,6 +48,8 @@
 
 .paper .blood,
 .paper-wrap .blood,
+.scrap .blood,
+.diary-sticker .blood,
 .tbtn .blood {
   color: var(--ink-blood);
   text-shadow: 0 0 0.7px rgba(42, 26, 16, 0.5);
@@ -65,11 +67,17 @@
   letter-spacing: 0.12em;
 }
 
-/* Done steps stay legible: struck through, a shade lighter. */
+/* Done steps stay legible: struck through, the same ink as the rest. (#5a1f20 was 4.0:1 on the
+   darkest paper the probe measured, task 2.8; done is shown by the strike-through and the tick, not by a paler ink.) */
 .step.done .text,
 .sub.done .text {
-  color: #6b3a35;
+  color: var(--ink-blood);
   text-decoration-color: rgba(74, 16, 18, 0.8);
+}
+
+/* The "N" on the mini map sits over woods, river and the red route: give it a pale halo. */
+.paper .compass.blood {
+  text-shadow: 0 0 3px #efe3c0, 0 0 3px #efe3c0, 0 0 1px #efe3c0;
 }
 
 .task-head {
@@ -114,9 +122,8 @@
   color: #f8ecc8;
   background: linear-gradient(180deg, #3d2519 0%, #20120c 100%);
   border-color: var(--brass-hi);
-  outline: 2px solid #f0cf86;
-  outline-offset: 3px;
 }
+/* The focus ring itself is one rule for every control: see "keyboard focus" at the end of this file. */
 
 .btn.danger {
   background: linear-gradient(180deg, #4a1a14 0%, #2a0d09 100%);
@@ -223,4 +230,120 @@ kbd {
   100% {
     text-shadow: 0 0 0.7px rgba(42, 26, 16, 0.5);
   }
+}
+
+/* ---- keyboard focus (requirements 12.5, 12.6; task 2.8)
+   One ring for every control, so a focused control is clear without relying on a colour change.
+   The old gold and red rings were 1.2:1 to 2.6:1 against the paper they sit on (the rule for a
+   control's outline is 3:1). Dark ink is about 11:1 on the paper. Controls that sit on the dark
+   3D scene instead (the objectives scrap, the diary note) get a pale ring, about 12:1 on black. */
+:root {
+  --focus-ink: #1b0506;
+  --focus-pale: #f7ebc8;
+}
+
+:is(button, [role='button'], [role='tab'], [role='radio'], input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])):focus-visible {
+  outline: 3px solid var(--focus-ring, var(--focus-ink));
+  outline-offset: 3px;
+}
+
+/* Over the scene, not on paper. */
+.hud > .scrap,
+.hud > .diary-sticker,
+.hud > .mini-map,
+.hud > .minimap {
+  --focus-ring: var(--focus-pale);
+}
+
+/* A dark button sits on paper: a dark ring would blend into it, so keep a pale rim between them. */
+.btn:focus-visible,
+.btn-antique:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--focus-pale),
+    inset 0 0 0 3px #170d09,
+    inset 0 0 0 4px rgba(141, 109, 56, 0.55);
+}
+
+/* ---- text size 140% in a short window (task 2.8)
+   A sheet that cannot fit scrolls inside itself; its main buttons stay at the bottom edge. The
+   scroll bar is a thin ink line, not the browser's white one. */
+.screen .sheet .paper,
+.sheet.map-sheet .paper,
+.task-panel .paper {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(74, 16, 18, 0.6) transparent;
+}
+
+/* A sheet whose main buttons must stay in view: the text part scrolls, the buttons sit below it.
+   (Used where the whole sheet used to scroll, so the buttons fell off the bottom.) */
+.sheet .paper:has(> .sheet-foot),
+.sheet .paper:has(> .settings) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Settings: the panel is the flex column, its list scrolls and Back stays below it. */
+.sheet .paper > .settings {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.sheet-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(74, 16, 18, 0.6) transparent;
+  /* room inside the scroller for the 3 px focus ring of a control at its edge */
+  padding: 8px 10px;
+  margin: -8px -10px;
+}
+
+/* The ending's recap already scrolls by itself: it takes whatever height is left. */
+.sheet .paper:has(> .sheet-foot) > .recap-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
+.sheet-foot {
+  flex: none;
+  /* room for the focus ring of the buttons, which would be cut off by the paper's overflow */
+  padding: 0 10px 8px;
+  margin: 0 -10px;
+}
+
+/* Sliders: the track is thin, so the ring sits further out. */
+.set-range:focus-visible {
+  outline-offset: 4px;
+}
+
+/* ---- "Light flicker" off (requirement 9.6, task 2.8)
+   The in-game switch is separate from "Motion". `noflash` is on the HUD root and the title card
+   when it is off: no lightning flashes and no flickering flame or candle brightness, even with Motion on. */
+.noflash .intro-flash,
+.tc.noflash .tc-flash {
+  display: none;
+}
+
+.tc.noflash .tc-flame,
+.noflash .diary-sheet .paper {
+  animation: none;
+}
+
+/* ---- focus rings that a container would cut off (task 2.8, found by reading the CSS; not yet seen in a browser)
+   The zoom buttons sit in `.gbtn-stack`, which has `overflow: hidden` for its rounded corners: the
+   ring goes inside the button there. The map's chip row scrolls sideways, which also clips
+   vertically: room for the ring is added inside it and taken back from the margin. */
+.gbtn-stack .gbtn:focus-visible {
+  outline-offset: -6px;
+}
+
+.gmap-chips {
+  padding: 8px 8px 8px;
+  margin: -6px -8px -4px;
 }

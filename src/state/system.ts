@@ -3,6 +3,7 @@
  * Kept apart from the game store so a broken game state cannot hide the error screen.
  */
 import { create } from 'zustand'
+import { noteError } from '../core/faults'
 
 export type Fault =
   | { kind: 'noWebGL2' }
@@ -32,6 +33,22 @@ function detectWebGL2(): boolean {
 }
 
 const webgl2 = detectWebGL2()
+
+/**
+ * Show the error screen when uncaught errors from our own code come in a burst (a frame loop
+ * that throws every frame, say): no error boundary sees those. Errors from browser extensions
+ * and other origins are ignored. Called once from main.tsx.
+ */
+export function watchRuntimeErrors() {
+  if (typeof window === 'undefined') return
+  let history: number[] = []
+  window.addEventListener('error', (e) => {
+    if (e.filename && !e.filename.startsWith(location.origin)) return
+    const r = noteError(history, performance.now())
+    history = r.history
+    if (r.crashed) useSystem.getState().setFault({ kind: 'crash', area: 'the game' })
+  })
+}
 
 export const useSystem = create<SystemState>((set, get) => ({
   webgl2,

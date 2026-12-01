@@ -2,7 +2,7 @@
  * Browser storage for the saved game and the settings. The rules for what a save holds
  * and where it resumes are pure and tested (src/core/save.ts).
  */
-import { SAVE_KEY, parseSave, parseSettings, type SaveData, type Settings } from '../core/save'
+import { SAVE_KEY, parseSave, parseSettings, saveStatus, type SaveData, type SaveStatus, type Settings } from '../core/save'
 
 export type { Settings }
 
@@ -21,6 +21,15 @@ export function readSave(): SaveData | null {
     return parseSave(storage()?.getItem(SAVE_KEY))
   } catch {
     return null
+  }
+}
+
+/** Is there a save, and can this version load it? Never throws. */
+export function readSaveStatus(): SaveStatus {
+  try {
+    return saveStatus(storage()?.getItem(SAVE_KEY))
+  } catch {
+    return 'none'
   }
 }
 

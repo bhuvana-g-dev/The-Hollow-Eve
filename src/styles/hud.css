@@ -215,7 +215,7 @@ body,
 
 .sub .opt {
   font-size: 1.1rem;
-  opacity: 0.85;
+  /* Was opacity 0.85, which put the small ink under 4.5:1 on the darker paper (task 2.8). */
 }
 
 .hint {
@@ -237,7 +237,6 @@ body,
   border: 0;
   padding: 0 4px;
   font-size: 1.1rem;
-  opacity: 0.8;
 }
 
 /* ------------------------------------------------------------ HUD */
@@ -254,6 +253,13 @@ body,
   top: 18px;
   right: 18px;
   width: min(calc(340px * var(--ui-scale)), 46vw);
+}
+
+/* Task 2.8: at 140% text size in a short window the journey's list of steps ran past the bottom edge. */
+.task-panel .paper {
+  /* Leave room for the caption and the hint line along the bottom edge (the Esc hint, the pointer-lock note). */
+  max-height: calc(100vh - 36px - 10.5rem);
+  overflow-y: auto;
 }
 
 .scrap {
@@ -283,9 +289,10 @@ kbd {
   transform: translateX(-50%);
   text-align: center;
   padding: 6px 18px;
-  background: rgba(8, 0, 0, 0.55);
+  /* A dark plate, 80% opaque, so the line stays 4.5:1 even over a lightning flash (it was 55%, about 2.4:1 over white). */
+  background: rgba(8, 0, 0, 0.8);
   border-radius: 2px;
-  color: #d65a5a;
+  color: #ee8a8a;
   text-shadow: 0 0 6px #000;
   filter: none;
   max-width: min(80vw, 760px);
@@ -297,7 +304,8 @@ kbd {
 }
 
 .caption {
-  bottom: 14%;
+  /* max(): in a short window with a large text size the three bottom pieces stacked into each other (task 2.8). */
+  bottom: max(14%, 6.5rem);
   font-size: 1.9rem;
   color: #e8dcc8;
   animation: fadein 0.4s ease-out;
@@ -355,6 +363,17 @@ kbd {
 
 .sheet.map-sheet {
   width: min(840px, 94vw);
+}
+
+/* Task 2.8: in a short window (1024x600) the map and its two buttons did not fit and the buttons
+   fell below the edge. The drawing gives way first; whatever is left scrolls inside the sheet. */
+.sheet.map-sheet:not(.journey-sheet) svg.map {
+  max-height: calc(100vh - 230px);
+}
+
+.sheet.map-sheet .paper {
+  max-height: 96vh;
+  overflow-y: auto;
 }
 
 /* The letter and the map from the old trunk: twelve years of yellowing, damp and dust.
@@ -479,8 +498,9 @@ kbd {
   font-size: 1.8rem;
 }
 
+/* Dimmed, not faded out: at 0.45 the label was 2.9:1 on paper (task 2.8). 0.65 keeps it 4.8:1. */
 .btn:disabled {
-  opacity: 0.45;
+  opacity: 0.65;
 }
 
 /* Stage 9: Oriel's questions, and the three things said at the pit. */
@@ -586,19 +606,23 @@ kbd {
 .hush {
   position: absolute;
   left: 30%;
-  bottom: 20%;
+  bottom: max(20%, 10rem);
   display: flex;
   align-items: center;
   gap: 12px;
   font-size: 2.1rem;
-  color: #e05a5a;
+  color: #f08a8a;
   text-shadow: 0 0 6px #000, 0 0 2px #000;
+  /* A dark plate keeps "Hush." 3:1 or better (large text) over any part of the scene. */
+  padding: 2px 14px;
+  background: rgba(8, 0, 0, 0.8);
+  border-radius: 2px;
   opacity: 0;
   transition: opacity 0.6s ease-out 2s; /* fades 2 s after the last strike is forgiven */
 }
 
 .hush.on {
-  opacity: 0.7;
+  opacity: 0.9;
   transition: opacity 0.25s ease-out;
 }
 
@@ -616,7 +640,8 @@ kbd {
   display: block;
   width: 4px;
   height: 24px;
-  background: #b51e1e;
+  /* Task 2.8: #b51e1e was 1.9:1 against the plate over a lightning flash; this red is 3.4:1 or better (graphic, 3:1). */
+  background: #e05a5a;
   border-radius: 2px 1px 3px 1px;
   transform: rotate(8deg);
   box-shadow: 0 0 3px #000;
@@ -633,8 +658,8 @@ kbd {
   bottom: 8%;
   transform: translateX(-50%);
   padding: 4px 14px;
-  background: rgba(8, 0, 0, 0.55);
-  color: #e0b0a0;
+  background: rgba(8, 0, 0, 0.8);
+  color: #e8bcae;
   font-size: 1.5rem;
   filter: none;
 }
@@ -648,8 +673,8 @@ kbd {
   align-items: center;
   gap: 14px;
   padding: 4px 14px;
-  background: rgba(8, 0, 0, 0.55);
-  color: #e0b0a0;
+  background: rgba(8, 0, 0, 0.8);
+  color: #e8bcae;
   font-size: 1.4rem;
   filter: none;
   pointer-events: auto;
@@ -672,7 +697,7 @@ kbd {
 .small-note {
   margin: 10px 0 0;
   font-size: 1.1rem;
-  opacity: 0.8;
+  /* Was opacity 0.8, which put small ink at 4.4:1 on the darkest paper. Full strength is 5.1:1 or better. */
 }
 
 /* --------------------------------------------------- screen effects */
@@ -1001,7 +1026,7 @@ kbd {
 .gmap-compass .rose-north { fill: #8b0f12; stroke: #3e0a0a; stroke-width: 1; }
 .gmap-compass .rose-south { fill: #3e2d1c; }
 .gmap-compass .rose-pin { fill: #f0e0b6; stroke: #3e2d1c; stroke-width: 0.8; }
-.gmap-compass .rose-n { font-family: var(--hand); font-size: 14px; fill: #7a0a0a; text-anchor: middle; }
+.gmap-compass .rose-n { font-family: var(--hand); font-size: 14px; fill: #7a0a0a; text-anchor: middle; paint-order: stroke; stroke: #efe3c0; stroke-width: 3px; stroke-linejoin: round; }
 
 /* ---- the full map drawn as an old inked chart */
 .live-map.art .lm-land { fill: #dcc290; }
@@ -1677,8 +1702,8 @@ kbd {
 
 .map-text.map-pencil {
   font-size: 19px;
-  fill: #4b4540;
-  opacity: 0.8;
+  /* Pencil on old paper: dark graphite at full strength, 4.5:1 or better (it was 2.3:1 at 80%). */
+  fill: #2b2622;
 }
 
 /* ---- reduce-motion: no writing-in, breathing, candle flicker, lightning, ghost or embers */
