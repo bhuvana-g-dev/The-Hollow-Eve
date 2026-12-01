@@ -211,6 +211,11 @@
         "executionId": "46bb84a6-b851-4e1e-a217-0ba62db8ad98",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795960675974
+      },
+      {
+        "executionId": "46bb84a6-b851-4e1e-a217-0ba62db8ad98",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795963498192
       }
     ],
     "2.7 Error-path pass": [
@@ -218,13 +223,68 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019041
+      },
+      {
+        "executionId": "46bb84a6-b851-4e1e-a217-0ba62db8ad98",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795963504195
+      },
+      {
+        "executionId": "46bb84a6-b851-4e1e-a217-0ba62db8ad98",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1795966790642
       }
     ],
     "2.8 Comfort pass": [
       {
-        "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
+        "executionId": "86183524-c181-48fe-859c-9af446a9493f",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
-        "timestamp": 1795712019159
+        "timestamp": 1796057491962
+      },
+      {
+        "executionId": "087c088b-0303-4c6d-84f7-3ce1e021a13f",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796059885647
+      },
+      {
+        "executionId": "087c088b-0303-4c6d-84f7-3ce1e021a13f",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796059893749
+      },
+      {
+        "executionId": "086b8e5e-42ce-4ebc-a372-f8356934e3f1",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796095501078
+      },
+      {
+        "executionId": "086b8e5e-42ce-4ebc-a372-f8356934e3f1",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796095501351
+      },
+      {
+        "executionId": "76814cb0-a7d9-46e0-a8d9-e6cb1eff7343",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796097097902
+      },
+      {
+        "executionId": "76814cb0-a7d9-46e0-a8d9-e6cb1eff7343",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796097098473
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796100266202
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796100266474
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796102714116
       }
     ],
     "2.9 Checkpoint: run `npm.cmd run check`. Commit fixes from this phase.": [
@@ -232,6 +292,11 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019268
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796102714398
       }
     ],
     "3.1 Add a field-of-view setting": [

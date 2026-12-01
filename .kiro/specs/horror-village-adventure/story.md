@@ -1835,3 +1835,13 @@ The old map now lies in the trunk beside the letter (it was a roll on the bed). 
 **DRAFT text added (owner to confirm or replace).**
 - Hint while "Look in the lit windows" is next: "Two windows still glow. One by the green door, one far to the south."
 - Hint while "Keep the lamps lit" is next: "She listens. Keep still, or ring the bell at the well."
+
+### Draft content added for the error paths (task 2.7; owner to confirm or replace)
+
+System wording, not story. All of it is plain filler written so a failure is never a blank screen. It is marked `// DRAFT` in `src/hud/Screens.tsx`.
+
+- No WebGL2 screen: "This browser cannot draw the game" / "The game needs WebGL2, and this browser or its graphics driver does not offer it." / "Try a current Chrome, Edge or Firefox on a desktop computer, with hardware acceleration turned on in the browser settings." / button "Try again".
+- Lost WebGL context screen: "The picture was lost" / "The graphics card stopped drawing the game (the WebGL context was lost). Your progress has been saved." / button "Reload".
+- Crash screen: "Something went wrong" / "An error stopped {the game | the 3D scene}. Your progress is saved every few seconds." / button "Try again".
+- Start screen, a save that cannot be read: "A saved game was found, but it is damaged and cannot be loaded. Beginning a new game will erase it." (damaged or empty) and "A save from another version of the game was found. It cannot be loaded here. Beginning a new game will erase it." (another version).
+- `index.html`, shown only if the game's script never runs (blocked, failed to download, or too old a browser): "Kiroween Village could not start. It needs JavaScript and a current Chrome, Edge or Firefox with WebGL2." / "Reload the page. If it still does not start, check that scripts are not blocked." and, with JavaScript off, "Kiroween Village needs JavaScript. Turn it on for this page and reload." This is plain text on black, not Paper, because no styles or scripts have loaded at that point.
