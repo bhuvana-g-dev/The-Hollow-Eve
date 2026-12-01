@@ -7,4 +7,6 @@ dist
 /.*.txt
 /.smoke/
 /shots/
+# Headless-browser profile left by smoke runs
+/.chrome_tmp/
 # NOTE: never add .kiro here. Kiroween requires /.kiro in the repo.

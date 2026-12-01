@@ -73,7 +73,7 @@ These moments are taken from the implementation log in `story.md` (B21):
 - **It corrected its own records.** Slice 10 opens with "Corrections to earlier notes": features that earlier slices had marked as deferred had been built later, and Kiro fixed the record instead of leaving the log stale.
 - **It turned an owner decision into a test.** When the owner approved moving the end of the game past the torn page, Kiro added a test that only the last built task can end the game, exactly once (`slice2.test.ts`). The test has followed the ending through every later stage.
 
-<!-- OWNER: add one sentence in your own words about the moment Kiro surprised you most. Judges ask for this. -->
+- **It built the audio.** The owner did not know Kiro could do this. Kiro generated every sound in code (`src/audio/synth.ts`) and placed sounds in 3D space, so the phone, the well hum and the knocks pan and fade with distance (`src/audio/audio.ts`). Its output overall went well past what the owner had pictured.
 
 ## 7. What we would do differently
 

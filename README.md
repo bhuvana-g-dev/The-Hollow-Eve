@@ -34,7 +34,7 @@ Status: all nine stages are playable, from the bedroom to the three endings. Sto
 | Criterion | Where to look |
 | --- | --- |
 | Potential impact | [The problem it solves](#the-problem-it-solves); [Settings](#settings) |
-| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 368 tests with 32 fast-check properties, headless browser runs |
+| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 543 tests with 45 fast-check properties, headless browser runs |
 | Design | The screenshots above; torn paper and blood text in `src/hud/` and `src/styles/hud.css`; sound generated in `src/audio/` |
 | Innovation | A stealth horror game where sound is the threat, the HUD is the haunting, and the rules are tested like a library (`src/core/` is pure TypeScript) |
 | Presentation | [Demo video plan](docs/DEMO.md) |
