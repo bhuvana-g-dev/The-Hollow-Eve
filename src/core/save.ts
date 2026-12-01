@@ -145,8 +145,17 @@ export interface Settings {
   hero: 'girl' | 'boy'
   /** Master volume, 0 to 1. */
   volume: number
+  /**
+   * Music volume, 0 to 1, on top of the master volume (task 3.2). Covers the rain, the drone and the
+   * dripping bed. Older saves have none: they get the default (full), so the mix is unchanged.
+   */
+  musicVolume: number
+  /** Effects volume, 0 to 1, on top of the master volume (task 3.2). Everything that is not music. */
+  effectsVolume: number
   /** Mouse sensitivity multiplier. */
   sensitivity: number
+  /** Vertical field of view of the game camera, in degrees. Older saves have none: they get the default. */
+  fov: number
   invertY: boolean
   /** Show captions for speech and sound cues. */
   subtitles: boolean
@@ -158,7 +167,15 @@ export interface Settings {
 
 export const SETTING_RANGES = {
   volume: { min: 0, max: 1 },
+  musicVolume: { min: 0, max: 1 },
+  effectsVolume: { min: 0, max: 1 },
   sensitivity: { min: 0.3, max: 2.5 },
+  /**
+   * Vertical field of view in degrees (task 3.1). 60 is the look the game shipped with and stays the
+   * default and the narrowest choice, so nobody gets a view tighter than before. 100 is a wide view that
+   * still avoids strong edge stretching. Chosen by judgement, not measured in a browser.
+   */
+  fov: { min: 60, max: 100 },
   uiScale: { min: 0.85, max: 1.4 },
 } as const
 
@@ -168,7 +185,10 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceFlicker: null,
   hero: 'girl',
   volume: 1,
+  musicVolume: 1,
+  effectsVolume: 1,
   sensitivity: 1,
+  fov: 60,
   invertY: false,
   subtitles: true,
   uiScale: 1,
@@ -197,7 +217,10 @@ export function parseSettings(raw: string | null | undefined): Settings {
   if (typeof d.reduceFlicker === 'boolean') out.reduceFlicker = d.reduceFlicker
   if (d.hero === 'boy' || d.hero === 'girl') out.hero = d.hero
   if (isNum(d.volume)) out.volume = clampTo(d.volume, SETTING_RANGES.volume)
+  if (isNum(d.musicVolume)) out.musicVolume = clampTo(d.musicVolume, SETTING_RANGES.musicVolume)
+  if (isNum(d.effectsVolume)) out.effectsVolume = clampTo(d.effectsVolume, SETTING_RANGES.effectsVolume)
   if (isNum(d.sensitivity)) out.sensitivity = clampTo(d.sensitivity, SETTING_RANGES.sensitivity)
+  if (isNum(d.fov)) out.fov = clampTo(d.fov, SETTING_RANGES.fov)
   if (typeof d.invertY === 'boolean') out.invertY = d.invertY
   if (typeof d.subtitles === 'boolean') out.subtitles = d.subtitles
   if (isNum(d.uiScale)) out.uiScale = clampTo(d.uiScale, SETTING_RANGES.uiScale)

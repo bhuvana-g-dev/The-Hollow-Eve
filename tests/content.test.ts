@@ -4,6 +4,8 @@ import {
   type Fx,
 } from '../src/core/content'
 import { DOCUMENTS } from '../src/core/documents'
+import { applyFlag, type Flags } from '../src/core/flags'
+import { flattenFx } from '../src/core/fxlogic'
 
 /**
  * Content validation (requirements 14.3, 14.4): IDs unique and resolvable, no cycles, no empty
@@ -147,6 +149,62 @@ describe('composite flags (req 6.6, 14.3)', () => {
       return (parents.get(flag) ?? []).some((c) => reacts(c, seen))
     }
     for (const t of TASKS) for (const s of t.steps) expect(reacts(s.flag), `${t.id} step ${s.flag}`).toBe(true)
+  })
+})
+
+describe('the world-reaction rule: every task completion changes the world (req 6.7, 7.4, 14.3)', () => {
+  /** The flag the game sets when a task is complete (the composite of its steps). */
+  const doneFlag = (id: string) => `${id}_done`
+  /** A caption, a flag change or the end card alone is not something the player sees or hears happen. */
+  const isWorld = (fx: Fx) => fx.kind !== 'say' && fx.kind !== 'setFlag' && fx.kind !== 'ending' && fx.kind !== 'after' && fx.kind !== 'ifFlag'
+
+  it('every task id has a done flag made of exactly its steps, and a REACTIONS entry for it', () => {
+    expect(TASKS.length).toBeGreaterThan(0)
+    for (const t of TASKS) {
+      const done = doneFlag(t.id)
+      expect(COMPOSITES[done], `${done} is not a composite`).toEqual(t.steps.map((s) => s.flag))
+      expect(REACTIONS[done], `${done} has no REACTIONS entry`).toBeDefined()
+      expect(REACTIONS[done].length, `${done} reaction is empty`).toBeGreaterThan(0)
+    }
+  })
+
+  it('each task reaction is a real reaction: it holds an effect that is not only a caption', () => {
+    for (const t of TASKS) {
+      const fx = flattenFx(REACTIONS[doneFlag(t.id)] ?? [])
+      expect(fx.some((f) => f.kind !== 'say'), `${doneFlag(t.id)} is captions only`).toBe(true)
+    }
+  })
+
+  it('no task_done key in REACTIONS or COMPOSITES points at a task that does not exist', () => {
+    const known = new Set(TASKS.map((t) => doneFlag(t.id)))
+    for (const key of [...Object.keys(REACTIONS), ...Object.keys(COMPOSITES)]) {
+      if (/^task\d+_done$/.test(key)) expect(known.has(key), `orphan ${key}`).toBe(true)
+    }
+  })
+
+  it('finishing the last step through applyFlag completes the task, and the game then finds a world reaction', () => {
+    const produced = producedFlags()
+    for (const t of TASKS) {
+      const done = doneFlag(t.id)
+      let flags: Flags = {}
+      let completedBy = ''
+      let path: Fx[] = []
+      t.steps.forEach((s, i) => {
+        const res = applyFlag(flags, s.flag)
+        flags = res.flags
+        if (res.added.includes(done)) {
+          completedBy = s.flag
+          // The store runs REACTIONS[f] for every flag added; this is that lookup, on the real result.
+          path = res.added.flatMap((f) => flattenFx(REACTIONS[f] ?? []))
+          expect(i, `${done} completed before its last step`).toBe(t.steps.length - 1)
+        }
+      })
+      const last = t.steps[t.steps.length - 1].flag
+      expect(completedBy, `${done} was not completed by its last step`).toBe(last)
+      expect(produced.has(last), `${t.id}: nothing sets the completing flag ${last}`).toBe(true)
+      expect(path.filter(isWorld).length, `${t.id}: completing it shows or sounds nothing`).toBeGreaterThan(0)
+      expect(flags[done], done).toBe(true)
+    }
   })
 })
 

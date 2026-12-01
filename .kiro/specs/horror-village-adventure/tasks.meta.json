@@ -297,6 +297,11 @@
         "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1796102714398
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796103514809
       }
     ],
     "3.1 Add a field-of-view setting": [
@@ -304,6 +309,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019375
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796103515418
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796103729586
       }
     ],
     "3.2 Add separate music and effects volume": [
@@ -311,6 +326,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019480
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796103730228
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796104311198
       }
     ],
     "3.3 Add the asset-budget check script and wire it into `check`": [
@@ -318,6 +343,21 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019599
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796104319454
+      },
+      {
+        "executionId": "2aaef0a1-c0eb-4215-b638-56c47b7105db",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796104660205
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796139713883
       }
     ],
     "3.4 Make `npm.cmd run check` the single quality command": [
@@ -325,6 +365,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019707
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796139688348
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796139875971
       }
     ],
     "3.5 Update the hooks for the budget check": [
@@ -332,6 +382,11 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019811
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796139931502
       }
     ],
     "3.6 Write the manual playthrough checklist `docs/CHECKLIST.md`": [
@@ -339,6 +394,26 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712019935
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796139951642
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796140424483
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796140434055
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141025728
       }
     ],
     "3.7 Verify the world-reaction rule": [
@@ -346,6 +421,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712020098
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141036546
+      },
+      {
+        "executionId": "cb35c9c1-2820-48a8-926c-0a666001238d",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141216822
       }
     ],
     "3.8 Checkpoint: run `npm.cmd run check`. All tests and the budget check pass.": [
@@ -353,6 +438,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712020214
+      },
+      {
+        "executionId": "816877b0-812f-403c-a950-4818502867da",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141510235
+      },
+      {
+        "executionId": "816877b0-812f-403c-a950-4818502867da",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141935288
       }
     ],
     "4.1 **[OWNER]** Replace the DRAFT text in `story.md` and the content files": [
@@ -360,6 +455,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712020380
+      },
+      {
+        "executionId": "816877b0-812f-403c-a950-4818502867da",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141948581
+      },
+      {
+        "executionId": "3b26a648-a606-4c85-8746-2a5623784cbf",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796142681793
       }
     ],
     "4.2 **[OWNER]** Add one personal \"Kiro surprised me\" sentence in `KIRO.md` section 6": [
@@ -367,6 +472,11 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712020547
+      },
+      {
+        "executionId": "816877b0-812f-403c-a950-4818502867da",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141958564
       }
     ],
     "4.3 Refresh `docs/DEMO.md` so the plan matches the build after Phase 2 and 3 fixes": [
@@ -374,6 +484,16 @@
         "executionId": "036ba0cc-4d09-4842-b817-f2ee5d68b45a",
         "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
         "timestamp": 1795712020668
+      },
+      {
+        "executionId": "816877b0-812f-403c-a950-4818502867da",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796141969506
+      },
+      {
+        "executionId": "816877b0-812f-403c-a950-4818502867da",
+        "chatSessionId": "sess_14c9291b-3ac7-40c3-900b-24fd8e5f04e7",
+        "timestamp": 1796142310234
       }
     ],
     "4.4 Checkpoint: run `npm.cmd run check`. Ask the owner whether DRAFT text is final.": [

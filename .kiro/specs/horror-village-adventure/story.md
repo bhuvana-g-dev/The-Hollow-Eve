@@ -1,7 +1,23 @@
 # Story Flow (owner-supplied)
 
-> **Part A (below) is the owner's outline plus the implementation's DRAFT notes, unchanged.**
+> **Part A (below) is the owner's outline plus the implementation's DRAFT notes, unchanged except for the letter continuity edits marked `[OWNER REVIEW n]` or "Slice 14".**
 > **Part B (from "PART B: THE HOLLOW EVE") is a complete story proposal for all nine stages. It is implemented slice by slice under the owner decisions listed there; B21 records what is built.**
+
+## Owner decisions needed (letter and torn page continuity)
+
+**Status: OPEN. The story is not complete or approved while any item below is open.** Nothing on this list has been decided by the implementation. Latest owner decision in force: **B21 Slice 14** (the one-page letter, the old map in the old trunk). Where an older section still disagrees with Slice 14, Slice 14 wins. The sections that depend on each item are marked `[OWNER REVIEW n]` where they appear (n = the item number below). Old letter text was removed from the active story; it stays in git history only.
+
+1. **Who wrote the letter, and why.** The letter is unsigned and speaks of "your grandmother" in the third person. Until you decide, no player-facing text may name or imply the sender. Needed: who the sender is (Oriel/Grandmother, someone else, or never revealed in play) and what they want. Part B was written assuming Oriel wrote it (B1, B2, B5, B6, B7, B8, B9 Stage 1, B13 T1 and T9, B15 Oriel dialogue "The boy brought the letter.", the diary recap). Those places are marked, not rewritten.
+2. **How the letter and the old map came to be in the trunk.** Slice 14 puts both in the old trunk. B7 steps 4 to 6 (Tam crosses from the step jar to the desk lamp, puts the letter in the trunk and knocks) are kept as built. The retired steps 1 and 2 were where Oriel wrote the letter and gave it to Tam, so nothing now says where Tam got it. Needed: confirm Tam still delivers the letter; say who gave it to him or that it is never explained; say whether the map was already in the trunk or came with the letter.
+3. **The rusty key.** The new letter does not mention a key. B7 step 3 and B11 say Tam left it at the village entrance, and B11 said "Oriel gave it to Tam". Needed: who left the key, and how the player is meant to know to look for it (see the Task 5 hint in item 9).
+4. **The torn page: origin, author and relation to the letter.** The page is no longer the missing half of the letter, and no text may call it that. Its text is unchanged and signed "O.". Needed: who wrote it, who put it under the hearth of the Keeper's House, and whether it relates to the letter at all. Until then it is an unexplained found document.
+5. **Torn page wording that assumes a letter.** Left word for word. Needed: keep, rewrite or cut each of these lines: "...so you will have read the first half, and thought it kind. It was kind. It was also a lie of leaving out."; "I did not ask you here to see me. I asked you here because the village needs a Keeper and I am nearly out of voice."; "I hid this where you would only find it after you came in. I wanted you here more than I wanted you safe."; "Forgive me, or leave." The diary lines written from the page (task `n_read`) and B9 Stage 5's "FIRST MAJOR REVELATION" ("the letter was a lure, Grandmother is the Keeper...") depend on this.
+6. **Twist T1, "The letter is a lure by someone who loves you" (B13).** It was planted by the letter's tone, its ragged bottom edge and the map note. The new letter has no ragged edge and no key. Needed: keep T1 and say where it is planted, reword it, or drop it.
+7. **"Little lamp".** The new letter does not use the phrase. It was planted by the old letter (salutation and back), then used in B9 Stage 1's revelation, twist T10, B18, the Daybook ("I call you my little lamp in writing, and nowhere else.") and Oriel's Stage 9 dialogue and test. Needed: where the phrase is first planted now, or drop twist T10.
+8. **The map's pencil note, "Keep to the lamps. Never the short way."** The old letter echoed it ("do not take the short way"). The new letter says only "follow the lights along the road." Needed: confirm the note stays on the map, and who wrote it (or that it is unsigned).
+9. **Task 5 and Task 6 wording.** The old DRAFT wording quoted the old letter. Proposed replacements (all DRAFT) are in B21, "Continuity pass after Slice 14". Needed: approve or replace them.
+10. **Diary and recap lines that assumed the old letter.** Proposed replacements (all DRAFT) are in the same B21 section. Needed: approve or replace them.
+11. **Slice 14's own DRAFT wording** stays DRAFT: task 2 brief, hint and step, the prompt "Take the old map from the trunk", the item descriptions, the two Slice 14 diary lines, and the button labels "Trace the route" and "Follow the route". Needed: confirm or replace.
 
 Source: the owner's outline (written in Tamil, translated here). This file is the only source of story content. Text marked **DRAFT** is minimal wording written so the game is playable. The owner should replace it.
 
@@ -31,8 +47,8 @@ The owner noted the outline is a start and that the stages still need to be join
 - Task 1: Search the room. Find the suspicious letter. Read the letter.
 - Task panel hint (owner's example): "Something is hidden among the old belongings."
 
-**Scene 2, the letter.** She reads it. It asks her to come to a particular village. It seems to be from her grandmother.
-- Task 2: Inspect the letter. Find the old map. Locate the village.
+**Scene 2, the letter.** She reads it. It asks her to come to a particular village. It does not say who wrote it. *(The outline's line "It seems to be from her grandmother" is superseded by the owner's Slice 14 letter: it is unsigned and speaks of "your grandmother" in the third person. Sender: Owner decision 1. `[OWNER REVIEW 1]`)*
+- Task 2: Find the old map in the trunk. Find the village on the map. *(The outline's "Inspect the letter" is gone: the Slice 14 letter is one page with nothing on its back.)*
 
 **Scene 3, the map.** She opens the old map. The route to the village is marked. The player finds the place on the map and picks it as the destination.
 - Task 3: Examine the map. Find the marked location. Travel to the village.
@@ -67,9 +83,9 @@ Design the first 10 to 15 minutes in detail: what the player sees, where they cl
 
 These small additions were needed to make the slice playable. They are not part of the owner's outline.
 
-- The room has three searchable places and one hiding place for the letter. Searching shows the contents instead of text: the wardrobe opens on old coats and a hat box, the desk drawer slides out with papers and a pen, a photograph on the shelf falls flat. The trunk opens on old belongings with the letter on top.
-- The letter's back shows a faded mark that points to the map (needed for "Inspect the letter").
-- A rusty key lies in the village (needed for "Unlock the main door").
+- The room has three searchable places and one hiding place for the letter. Searching shows the contents instead of text: the wardrobe opens on old coats and a hat box, the desk drawer slides out with papers and a pen, a photograph on the shelf falls flat. The trunk opens on old belongings, with the letter and the old map in it (Slice 14).
+- **Removed (Slice 14):** the old note about the back of the letter. The letter has nothing on its back, and the step "Inspect the letter" no longer exists.
+- A rusty key lies in the village (needed for "Unlock the main door"). The letter no longer mentions it. `[OWNER REVIEW 3]`
 - Task-completion reactions (one per task, plus two mid-task):
   - Task 1 done: the desk lamp flickers, low sting sound
   - Task 2 done: lightning flashes outside the window, sting
@@ -109,11 +125,11 @@ Map (owner's request): it feels like a live Google map. The dot moves as she mov
 
 ## Draft content added for Stage 5, the House (owner to confirm or replace)
 The owner's outline for this stage is only "Search for clues". Everything below is the implementation's placeholder so the stage is playable.
-- Task panel: title "The House", brief "Search for clues.", hint "Something here was left behind.", steps "Enter the house", "Search the house", "Find a clue".
+- Task panel (the wording the code uses today is replaced in the B21 continuity pass, `[OWNER REVIEW 9]`): title "The House", brief "Search for clues.", hint "Something here was left behind.", steps "Enter the house", "Search the house", "Find a clue".
 - The player steps through the opened door of the abandoned house after "Unlock the main door" (the old "To be continued" now comes after this stage).
 - Interior layout (one room: table with a lamp, cabinet, hearth, bed) is the implementation's design (`WORLD.house` in src/core/content.ts, src/scene/HouseInterior.tsx).
 - Three searches, with texts: cabinet "Broken plates and dust.", table "Two chairs. One cup, still full.", hearth "The ashes are cold."
-- The clue is an item "Torn page" ("A torn page. Most of the writing is gone.") that appears on the floor after all three searches. It has no readable content yet. The owner decides what it says.
+- The clue is an item "Torn page" ("A torn page. Most of the writing is gone.") that appears on the floor after all three searches. The page's text is in B15. Its origin and its relation to the letter are unresolved: it is not the missing half of the letter. `[OWNER REVIEW 4]`
 - Reactions: house searched, the lamp goes out and a dark figure appears behind her; task done, sting, thunder, flicker, then "To be continued".
 - The end card now says "Stage 6: The Night" as the next stage.
 
@@ -137,7 +153,7 @@ The owner's outline for this stage is only "Search for clues". Everything below 
 
 **Revision 2 (continuity pass).** This revision settles the hero's identity and the 2002 timeline (B6, B8), the exact delivery of the letter (B7), the three lamps (B3 R4, B4), what the Answer and Tam are (B3), the hush ramp and the river puzzle (B10), the wording of the final choices and the ending consequences (B12, B13), and adds a continuity table (B20). It supersedes earlier wording wherever they differ.
 
-Status of everything below: the story text is the proposal; the owner decisions above approve its implementation, slice by slice (B21 is the record of what is built). Part A above (the owner's outline and the implementation's DRAFT notes) is unchanged.
+Status of everything below: the story text is the proposal; the owner decisions above approve its implementation, slice by slice (B21 is the record of what is built). Part A above (the owner's outline and the implementation's DRAFT notes) is unchanged except for the letter continuity edits listed in B21, "Continuity pass after Slice 14".
 
 ## B0. How to read Part B
 
@@ -164,11 +180,11 @@ Status of everything below: the story text is the proposal; the owner decisions 
 
 ## B1. Logline
 
-A rainy Hollow Eve. A grandchild opens a trunk and finds a letter from the grandmother who vanished twelve years ago: *Please come to the village.* The map leads down a road of dying lamps to a village that listens for every sound you make. Under it lies something that speaks in the voices of the people you love, and a grandmother who did not ask you there to save you.
+A rainy Hollow Eve. A grandchild opens an old trunk and finds an unsigned letter, and an old map, after twelve years: *Please come to our village.* The map leads down a road of dying lamps to a village that listens for every sound you make. Under it lies something that speaks in the voices of the people you love, and the thing about the hero's grandmother that the letter says they need to know. *(The earlier logline said the letter came from the grandmother who vanished and that she "did not ask you there to save you". Who sent the letter is undecided: `[OWNER REVIEW 1]`.)*
 
 ## B2. The central mystery
 
-**What is under Hollowdene, what has it done to the village, and why did Grandmother lure you into its path?**
+**What is under Hollowdene, what has it done to the village, and why was the hero called into its path?** *(The earlier wording said Grandmother lured the hero. Who sent the letter is undecided: `[OWNER REVIEW 1]`.)*
 
 Five questions run through the whole game. Each stage answers one and raises another.
 
@@ -176,7 +192,7 @@ Five questions run through the whole game. Each stage answers one and raises ano
 2. Why are some windows lit, and what happens when a lamp goes out? (Stage 3 to 6)
 3. Why does every voice know a name you do not recognise? (Stage 5 to 9)
 4. What happened to the village twenty-four years ago? (Stage 5 to 7)
-5. What does Grandmother want from you? (Stage 5 and 9)
+5. What does Grandmother want from you? (Stage 5 and 9) `[OWNER REVIEW 1, 4]`
 
 ## B3. The Hollow, its rules and its vocabulary
 
@@ -313,7 +329,7 @@ Ages are at 2026 (the story's present). Birth years are given so the arithmetic 
 | Character | Born | Who they are | Want | Role |
 | --- | --- | --- | --- | --- |
 | **The Hero** (girl or boy, unnamed) | Mar 2001 (25) | Born in the house with the green door. Taken out at 19 months. Raised by Oriel, then Greta. | To learn why Grandmother left and why the letter came. | The only person the Answer cannot hold. |
-| **Oriel Hallam, "Grandmother"** | 1946 (80) | Ninth Keeper. Loves the hero. Lied by omission. | To stop being the Keeper without losing Ines. | Letter author. Final confrontation. |
+| **Oriel Hallam, "Grandmother"** | 1946 (80) | Ninth Keeper. Loves the hero. Lied by omission. | To stop being the Keeper without losing Ines. | Final confrontation. Whether she wrote the letter is undecided. `[OWNER REVIEW 1]` |
 | **Ines Hallam** | 1976 (50) | The hero's mother. Found the Varley ledger. Claimed at 26. | Unknown. She hums the true tune. | The lamp in the green-door house. |
 | **Greta Hallam** | 1950 to 2019 | Oriel's sister. Left Hollowdene in 1975 after a quarrel about the Lot. Lived in the town house. Raised the hero from age 13 to 18. Died in 2019, leaving the hero the house. | None now. | Explains the house, the trunk and the step jar. Her voice is in the Chorus (she spoke into the well as a child). |
 | **Tam Tolliver** | 1863 to 3 Nov 1871 | The boy in the well. The oldest voice in the Answer. | To be answered truthfully. | The barefoot guide on Hollow Eve. |
@@ -339,17 +355,19 @@ Oriel Hallam was born in Hollowdene and became the ninth Keeper in 1990. She lea
 
 **2014 to 2019.** Greta raised the hero. Greta died in 2019, when the hero was eighteen. The hero has lived alone in the house since, and has kept lighting the step jar on Hollow Eve.
 
-**The past year.** Oriel's voice failed. Dunmere emptied. The Quiet Ones began to stir. Oriel learned something no Keeper had: that Tam listens only to what is true, and that every Keeper before her had lied. She tried once to tell him and lost her nerve (Daybook). She is ashamed. She also fears that if the truth ends the Answer, all the lamps may go out with it, including Ines's. So she did the one thing she could: she called the hero.
+**The past year.** Oriel's voice failed. Dunmere emptied. The Quiet Ones began to stir. Oriel learned something no Keeper had: that Tam listens only to what is true, and that every Keeper before her had lied. She tried once to tell him and lost her nerve (Daybook). She is ashamed. She also fears that if the truth ends the Answer, all the lamps may go out with it, including Ines's. *(The sentence that followed here said Oriel "called the hero" by writing the letter. It is removed: whether she sent the letter is undecided, `[OWNER REVIEW 1]`.)*
 
-**The letter.** The top half is her kindness. The bottom half, the confession, she tore off and hid in the Keeper's House, where the hero could only find it after arriving. She wanted the hero there more than she wanted them safe. She wants the hero to take her place, and she knows what that costs. That is the lie of leaving out.
+**The letter.** `[ON HOLD: OWNER REVIEW 1, 4]` The earlier paragraph here described a two-part letter written by Oriel: a kind top half, and a confession she tore off and hid in the Keeper's House. Slice 14 replaced the letter with a one-page, unsigned letter with no torn edge, so that account no longer holds and is removed. This paragraph does not say who wrote the letter or where the torn page came from.
 
 ## B7. How the letter was delivered (exactly)
 
-1. In the weeks before Hollow Eve, Oriel wrote the letter in the Keeper's cellar, in plain writing, where the Answer cannot read it. She tore the bottom half off and hid it in the house above (via the Way).
-2. She cannot walk the road. She cannot say her plan aloud: anything spoken in the Way would be repeated by the Answer. But the Answer cannot read, and **Tam is the one part of it that does not feed on speech**. Oriel wrote on the back of the top half, in block capitals: *"FOR MY LITTLE LAMP. THE HOUSE WITH THE LAMP ON THE STEP."* She showed it to him and he understood. She also gave him the rusty key.
-3. **Before he left Hollowdene** Tam put the rusty key where the road ends, in the light of the lamp post at the village entrance (`key_spot`). He then took the top half of the letter.
+**Status: partly on hold (Slice 14).** Slice 14 replaced the letter with a one-page, unsigned letter and nothing on its back. Steps 1 and 2 are retired, as Slice 14 says. They described who wrote the letter, how it was torn in two, what was written on its back, and who gave Tam the key. None of that is current. Who wrote the letter and how Tam came to have it are undecided: `[OWNER REVIEW 1, 2, 3]`. Steps 3 to 6 are kept, as built, with the marked changes.
+
+1. *(Retired by Slice 14. `[OWNER REVIEW 1, 2]`)*
+2. *(Retired by Slice 14. `[OWNER REVIEW 1, 3]`)*
+3. **Before he left Hollowdene** Tam put the rusty key where the road ends, in the light of the lamp post at the village entrance (`key_spot`). Who gave him the key is undecided: `[OWNER REVIEW 3]`. He then took the letter. Where he got it is undecided: `[OWNER REVIEW 2]`.
 4. **On Hollow Eve at dusk**, the hero lit the step jar, as the house has every Hollow Eve since 2002 (Oriel, then Greta, then the hero). The Lamp Road's jars and lamps are lit from Tallow Green onward by the same custom. Under the Eve rule (B3a) Tam can step from any lit lamp on the road to the next, whatever the distance. He stepped from lamp to lamp to the hero's step jar.
-5. He stood in the jar's light, walked the few steps to the doormat and back (his bare prints end at the jar), then **stepped from the jar into the lit desk lamp in the bedroom**. A closed door does not stop him, because he does not cross the floor between lamps. In the bedroom, within the desk lamp's light, **he put the letter on top of the belongings in the trunk and knocked three times on the lid** (three knocks and a pause). The hero heard the knocks and began searching. That is the first scene of the game.
+5. He stood in the jar's light, walked the few steps to the doormat and back (his bare prints end at the jar), then **stepped from the jar into the lit desk lamp in the bedroom**. A closed door does not stop him, because he does not cross the floor between lamps. In the bedroom, within the desk lamp's light, **he put the letter in the trunk and knocked three times on the lid** (three knocks and a pause). The old map lies in the trunk beside the letter (Slice 14). Whether Tam brought the map too is undecided: `[OWNER REVIEW 2]`. The hero heard the knocks and began searching. That is the first scene of the game.
 6. He stepped back into the lamp and was gone. He walks ahead of the hero from lamp to lamp for as long as the lamps burn.
 
 He did not "travel" in daylight and he is not a forger. The knock pattern in the bedroom is the same pattern the hero hears from the hollow tree in the forest. It is how Tam says *this way*.
@@ -373,27 +391,26 @@ He did not "travel" in daylight and he is not a forger. The knock pattern in the
 | 2002 to 2014 | Oriel raises the hero with Greta. She returns to Hollowdene to renew the names, yearly at first, then monthly, then weekly, as each naming holds for less. |
 | 2014 | Oriel "goes to visit" and does not return. Greta raises the hero (13 to 18). |
 | 2019 | Greta dies. The hero inherits the house. |
-| Past year | Oriel's voice fails. Dunmere empties. The Quiet Ones stir. She writes the letter. |
-| Tonight, Hollow Eve 2026, dusk | The hero (25) lights the step jar. Tam delivers the letter and knocks. |
+| Past year | Oriel's voice fails. Dunmere empties. The Quiet Ones stir. (The letter is written some time before tonight. Who writes it is undecided: `[OWNER REVIEW 1]`.) |
+| Tonight, Hollow Eve 2026, dusk | The hero (25) lights the step jar. Tam delivers the letter and knocks. `[OWNER REVIEW 2]` |
 | Tonight | The journey. The hero lights the gate lamp. Oriel must speak the welcome and drops Silas's name. Silas's lamp fails as the hero finishes exploring the village. The Lamplighter walks. The hero goes below. |
 
 ## B8a. How letter, map, torn page and passage connect
 
 ```
-Step jar lit on Hollow Eve -> Tam walks the road lamp to lamp -> LETTER (top half) in the trunk
-LETTER back: faded mark + ragged tear -->  OLD MAP (Lamp Road)
-  Letter says "keep to the lamps"; map back says "never the short way"
+Step jar lit on Hollow Eve -> Tam walks the road lamp to lamp -> LETTER (one page, unsigned) in the trunk, OLD MAP beside it
+  Letter says "follow the lights along the road"; the map's pencil note says "keep to the lamps, never the short way"
 OLD MAP --> TALLOW GREEN board --> DUNMERE note and photograph --> Hill overlook
   every wrong branch on the map is "the short way": the Answer's lure
 Road ends: GATE -> light gate lamp -> village dims -> RUSTY KEY (left by Tam)
 KEY -> Keeper's House (abandoned) -> three searches --> TORN PAGE slid from under the hearth by Tam
-TORN PAGE (bottom half: the confession) --> "The way is under the hearth. The stone turns for three names, in the order I cl[torn]"
+TORN PAGE (the confession; origin and relation to the letter undecided) --> "The way is under the hearth. The stone turns for three names, in the order I cl[torn]"
    -> REGISTER OF THE LOT (Schoolhouse) gives the order: Pell, Varley, Hallam
    -> HEARTH STONE turns -> KEEPER'S WAY -> the chamber under the well in the square
 WAY items: Daybook (rules), true tune (bells), lid inscription, Tam's shoe -> THE TRUTH
 ```
 
-The ragged bottom edge of the letter matches the torn top edge of the page. The letter's back says so.
+**The letter and the torn page are not linked.** The letter is complete: it has no torn edge and no writing on its back. The torn page is not its missing half and does not come from it. Where the page came from, who wrote it, who left it under the hearth, and whether it relates to the letter at all are undecided: `[OWNER REVIEW 4, 5]`. The diagram's "slid from under the hearth by Tam" and the line "FIRST MAJOR REVELATION" in B9 Stage 5 are the earlier proposal for the page's placement and are kept only until the owner decides. The key's arrival at the gate (B7 step 3, B11) is also unresolved: `[OWNER REVIEW 3]`.
 
 ---
 
@@ -404,22 +421,22 @@ Stages 1 to 5 keep their gameplay, interactables, flags, positions and order. On
 ### Stage 1: Home [IMPL gameplay, NEW-STORY meaning]
 
 - **Opening.** Rainy night, old bedroom. Rain on the window, one desk lamp. At dusk the hero lit the jar on the front step, as every Hollow Eve since Grandmother taught them ("one for the road"). Now, from the trunk, **three soft knocks and a pause**. That is why the hero starts searching. (Audio only, [NEW-SYS]. The hero does not know the knocks are a boy.)
-- **Atmosphere.** Wallpaper, floorboards, wardrobe, desk, shelf, trunk, bed. The trunk and its contents are Grandmother's, left behind twelve years ago. The house was Great-Aunt Greta's. She raised the hero from thirteen to eighteen and died in 2019. The hero has lived here alone since.
+- **Atmosphere.** Wallpaper, floorboards, wardrobe, desk, shelf, trunk, bed. The trunk and its old belongings are Grandmother's, left behind twelve years ago. The trunk looks that old. The letter and the old map lie in it (Slice 14); who put them there is undecided (`[OWNER REVIEW 2]`). The house was Great-Aunt Greta's. She raised the hero from thirteen to eighteen and died in 2019. The hero has lived here alone since.
 - **Sees.** Four searchable pieces and the trunk. A photograph on the shelf: a young woman holding a baby in front of a house with a green door and a lamp jar on the step. The young woman's face is turned away. The hero was told she was "an aunt". (Story detail only; the photo already falls flat on search.)
 - **Objective.** Find the Letter. **Tasks [IMPL].** `searched_all` (wardrobe, desk, shelf), `found_letter` (trunk, then `letter_pick`), `read_letter`.
 - **Clues.** Grandmother's coats. A hat box. The green-door photograph. An unlabelled tin of chalk stubs in the desk drawer (the same chalk Tam uses later).
-- **Revelation.** The letter exists, it is in Grandmother's hand, and it calls the hero "my little lamp" after twelve years of silence. It was not on top of the trunk this morning.
+- **Revelation.** The letter exists. It is one page and is not signed. It begins "It has been twelve years." and asks the hero to come to "our village", because there is something the hero needs to know about their grandmother. It was not in the trunk this morning. (The earlier line said the letter was in Grandmother's hand and called the hero "my little lamp". Both are removed: `[OWNER REVIEW 1, 7]`.)
 - **Horror.** The three knocks. Nothing loud. After `task1_done` (existing flicker + sting), the rain stops for two seconds (silence beat, [NEW-SYS] `silence` Fx). It resumes.
 - **Sound and light.** Rain, low drone, lamp flicker.
-- **Transition.** The letter's back shows a faded mark. That leads to Stage 2.
+- **Transition.** The old map lies in the trunk beside the letter. That leads to Stage 2.
 
 ### Stage 2: The Map [IMPL gameplay, NEW-STORY meaning]
 
-- **Opening.** The hero turns the letter over.
-- **Sees.** The back: a faded mark and a ragged bottom edge. A bedside map is found at `old_map`.
-- **Objective.** The Letter. **Tasks [IMPL].** `inspected_letter`, `found_map`, `located_village`.
-- **Map content [NEW-STORY].** Titled THE LAMP ROAD. The route is red. Three villages are named: Tallow Green, Dunmere, Hollowdene. Small lamp symbols mark the route. On the back, in pencil: *"Keep to the lamps. Never the short way."*
-- **Clues.** The short ways are every wrong branch on the map. The ragged edge of the letter will match the torn page.
+- **Opening.** The letter asks the hero to come to "our village" and does not name it. The hero looks in the trunk again.
+- **Sees.** The letter, one page, with nothing on its back. The old map lies in the trunk beside it (found at `old_map`, Slice 14).
+- **Objective.** The Letter. **Tasks [IMPL].** `found_map`, `located_village` (`inspected_letter` was removed in Slice 14).
+- **Map content [NEW-STORY].** Titled THE LAMP ROAD. The route is red. Three villages are named: Tallow Green, Dunmere, Hollowdene. Small lamp symbols mark the route. In pencil: *"Keep to the lamps. Never the short way."* (Slice 11 put the note on the face of the map; who wrote it is undecided: `[OWNER REVIEW 8]`.)
+- **Clues.** The short ways are every wrong branch on the map. The letter no longer says "never the short way": it says only to follow the lights along the road.
 - **Revelation.** The destination is a real, named place. The hero knows the name and does not know why.
 - **Horror.** Thunder and sting at `task2_done` [IMPL].
 - **Transition.** Task 3 starts. The hero picks the destination on the map.
@@ -436,9 +453,9 @@ Stages 1 to 5 keep their gameplay, interactables, flags, positions and order. On
   - `house_table`: *"Two chairs. One cup, still full. It is warm."*
   - `house_hearth`: *"The ashes are cold. The stones behind them are warm, and the floor in front is scraped in a curve."*
   - `clue_pick`: label *"Pick up the torn page"* (unchanged). Text after pickup is the page itself (B15).
-- **Clues.** The warm cup means someone was here minutes ago (Oriel, by the Way). The scraped arc means the hearth moves. Oriel left the page on the Way side of the hearth stone, and set the cup, plates and ash as a sign that the hero had come. Tam, who was told to push it through once all three are disturbed, slides it out as the lamp goes out [IMPL reaction `searched_house`].
+- **Clues.** The warm cup means someone was here minutes ago (Oriel, by the Way). The scraped arc means the hearth moves. Oriel left the page on the Way side of the hearth stone, and set the cup, plates and ash as a sign that the hero had come. Tam, who was told to push it through once all three are disturbed, slides it out as the lamp goes out [IMPL reaction `searched_house`]. *(This sentence is the earlier proposal for where the page came from and who placed it. It assumed Oriel wrote the letter and tore this page from it. The page is no longer part of the letter, so its origin and its placement are undecided and the sentence is kept only until the owner decides: `[OWNER REVIEW 1, 4]`.)*
 - **Horror [IMPL].** `searched_house`: lamp out (Tam stepped through it into the Way, B3a), shadow behind. Proposed: the shadow is the Tall One, standing behind the hero. As the hero turns, it is gone, and small fingers withdraw under the hearth stone (visual only: Tam).
-- **FIRST MAJOR REVELATION.** The torn page (B15), which is dated "eight days before the Eve", so its "Three are left" is true as of when it was written (Silas's lamp fails later, tonight): the letter was a lure, Grandmother is the Keeper, the hero was born here and was taken out before the naming, and the way down is under the hearth.
+- **FIRST MAJOR REVELATION.** The torn page (B15), which is dated "eight days before the Eve", so its "Three are left" is true as of when it was written (Silas's lamp fails later, tonight): the letter was a lure, Grandmother is the Keeper, the hero was born here and was taken out before the naming, and the way down is under the hearth. *(`[OWNER REVIEW 1, 4, 5]` "The letter was a lure" and "Grandmother is the Keeper" are what the earlier proposal drew from a page that read as the letter's second half. Nothing in the one-page letter says either. Kept unchanged until the owner decides what the page tells the player about the letter.)*
 - **Sound and light.** Lamp dies. Page scrapes across stone. A single bell far off.
 - **Transition.** Today `task6_done` plays sting, thunder, flicker, then `end` ("To be continued"). **Change needed in Stage 6:** replace the `end` Fx with `n_read` (reading the page) and the phone. See B12.
 
@@ -489,7 +506,7 @@ The further along the road, the more the Answer has taken. Because it can only r
 
 - **The unusual thing.** Bare child's prints in the mud, wet and sharp despite the rain. They start at the lamp jar on the step (the existing `home_lamp`, lit at dusk), go to the door and back, and **end at the jar** (he stepped into the lamp, B3a). A chalk arrow, drawn low on the gatepost beside the jar ≈ (-3.5, -5.5), inside the jar's light, points up the road. (This is how Tam arrived and left, B7.)
 - **Caption (prints).** *"Small. Bare. They start at the lamp I lit, go to the door, come back to the lamp, and stop. The rain has not touched them."*
-- **Clue.** `clue_prints`. Something small came out of the step lamp and left the letter. The hero thinks "a child", then "that is not possible", then walks on.
+- **Clue.** `clue_prints`. Something small came out of the step lamp and left the letter (how it came to have it: `[OWNER REVIEW 2]`). The hero thinks "a child", then "that is not possible", then walks on.
 - **Completion.** `j1_door`, `j1_prints`, `j1_map` set, then the player reaches the `j_leave` zone.
 - **Reactions.** `j1_door`: the house lamp (`home_lamp`) flickers and the windows go dark; a single far bell. `j1_prints`: sting (soft). `j1_map`: the route on the map draws once in red from the house. Existing `j_leave` has no reaction. Proposed: the rain eases for two seconds (silence beat) as the hero steps onto the road.
 - **Audio and visual.** Rain, door creak and latch, one bell, lamp flicker.
@@ -628,7 +645,7 @@ The further along the road, the more the Answer has taken. Because it can only r
 - **Sees.** Three lit houses: `lit_house_a` (a slate in the window: the schoolhouse), `lit_house_b` (a portrait on the wall: the Reeve), `lit_house_c` (a green door). A well in the square. At the north end, the abandoned house.
 - **Objective.** Explore and find a house. **Tasks [IMPL].** `explored_village` (`zone_lit`, `zone_square`, `zone_road`), `found_house`, `door_unlocked`.
 - **Interactables [IMPL].** `key_spot` (key), `house_door`.
-- **Key [DRAFT-REPLACE].** Label "Pick up the rusty key". Proposed text: *"A rusty key on a string. The tag reads: KEEPER'S HOUSE. The string is wet."* Oriel gave it to Tam, and he left it where the road ends (B7).
+- **Key [DRAFT-REPLACE].** Label "Pick up the rusty key". Proposed text: *"A rusty key on a string. The tag reads: KEEPER'S HOUSE. The string is wet."* Tam left it where the road ends (B7). Who gave it to him is undecided, and the letter no longer says it is waiting: `[OWNER REVIEW 3]`.
 - **Reactions [IMPL, re-explained].** `explored_village`: `lit_house_b` goes dark. That is Silas Varley's lamp, the seal, failing because Oriel must answer the gate and can only speak two of her three names (B4a). His claim ends. `found_house`: shadow + sting: the Tall One, first sight in the village. The Lamplighter (Marta) is not seen until Stage 6. `task5_done`: door opens, flicker, sting, `enterHouse`.
 - **Horror.** Silence and one lamp dying with no explanation. That is the point.
 - **Transition.** Door opens by itself. The hero walks in.
@@ -722,7 +739,7 @@ Panel. Title **The Underground**. Brief *Go down.* Hint *Light travels. So does 
 **The Keeper's Way is the passage that leads from the house hearth to the well chamber. It was dug for the first Keeper so she could reach the lid by night without crossing the square.**
 
 - **8.1 The stair and the cellar.** Hearth stone turns shut behind (no way back). A cellar with a cot, a table with a warm meal, a wall of 4,380 chalk tallies, a shelf of lamp jars with names: two lit (Ines's, and Dorrit's if she was saved), Silas's dead, many older ones dead, each tagged. A pile of Keeper's Daybooks. An iron key (`u_ckey`). Nobody is here. Oriel is farther down.
-  - **Daybook (B15).** Rules R1 to R7 in Oriel's hand, her confession about trying once and losing her nerve, and the line about the pet name: *"It cannot know what I never said aloud. Only the page is safe."*
+  - **Daybook (B15).** Rules R1 to R7 in Oriel's hand, her confession about trying once and losing her nerve, and the line about the pet name: *"It cannot know what I never said aloud. Only the page is safe."* `[OWNER REVIEW 7]`
 - **8.2 The memory room.** A door opens onto a replica of the hero's bedroom in the town house: rain on the glass, the same desk lamp, the trunk, the bed. It is built from twelve years of what Oriel said aloud, down here, about the hero (R1). The details are right and slightly off. A phone rings. Mother's voice (false) calls the false name from the corridor: *"Come to bed, come to bed."* The room has no door but the one behind the wardrobe. The player must leave without answering. The prompt is labelled "Answer the telephone". Answering the phone here (R3) is the **harsher** consequence, unlike Stage 6: it snuffs the lantern and sends the hero back to the stair (a soft fail). A second picture on the wall: the green-door photograph from the shelf, its faces now clear, with the hero's face where the baby's should be.
 - **8.3 The Gallery of the Quiet Ones.** A 30 m brick corridor. Eight Quiet Ones in niches, faces to the wall: villagers who followed Oriel's voice down in 2002 and never went back. They stand where they are and turn toward noise (R5). This is the same hear, approach and hush rule as everywhere else (B14), at scale ×0.4 because the corridor is narrow. The centre line is 1.8 m from the niches: **walking is heard (2 m); creeping by holding `C` (1.2 m) is not; walking with the lantern hooded (1.2 m) is not; sprinting is heard (4.8 m).** A figure that hears **approaches** by one step of at most 0.6 m and stops 1.2 m from the hero, so a hero who then hushes is not heard again. Three live strikes: the corridor "walks the hero in circles" and returns them to its start (soft fail). The jars along the wall die one by one as the hero passes, so there is no retreat.
 - **8.4 The Bell Gallery.** A sluice door with six hanging bells. From behind it, a woman's voice hums the six-note tune: wrong. A hand-lettered card: *"Say it as it was said."* The hero must strike the bells in the true order (B14). A wrong note: all jars go out for 6 s and the Quiet Ones in the previous corridor can be heard shifting. The true tune: the door unseals.
@@ -747,7 +764,7 @@ Panel. Title **The Hollow**. Brief *Do not answer them. Tell him.* Hint *Only th
 - **Opening.** The well chamber: a brick bell-shaped cistern, a column of rain falling from the open lid far above, the pit in the centre. Oriel sits in a chair at the pit's rim, a lantern at her feet, and beside it one or two jars (Ines's, and Dorrit's if she was saved). Around the pit stand the Chorus, forty Quiet Ones facing inward, mouths slightly open. Silas is among them.
 - **What the player sees.** An old woman who looks like the photograph, and like the hero. The lantern at her feet is nearly out.
 - **Horror.** The Answer does not appear. It is the Chorus. When the hero crosses toward the pit, each of them speaks in a borrowed voice: Ines, Oriel, Greta, Dorrit, Silas (everyone who ever spoke into the well). All use the false name. The prompt `E: Answer` appears on them in blood. **Pressing it is answering a borrowed voice** (R3): an immediate soft fail. It never kills: the lantern goes out and the hero is returned to the chamber door. Being **called** and **walking toward** the voices cost nothing. **Each figure of the Chorus is also an ordinary Quiet One, so it can hear the hero's noise under the same rule as the Gallery (B14): scale ×0.4, three live strikes, the same stopping distance, with no separate detection radius and no new movement.** The authored lane to the pit is at least 1.8 m from every figure, so creeping (hold `C`) or walking with the lantern hooded passes unheard. The Chorus's layered voices are voice only. They do not change who can hear the hero, and they are not one large Listener.
-- **Reading the voices (R1, R2).** Oriel's real voice is the only one that says *"little lamp"*. It is also the only one that does not move toward you.
+- **Reading the voices (R1, R2).** Oriel's real voice is the only one that says *"little lamp"*. It is also the only one that does not move toward you. `[OWNER REVIEW 7: the one-page letter no longer plants this phrase.]`
 - **Dialogue with Oriel (B15).** She tells the hero the truth about the lie of omission and asks: *"Take the chair. Tell him you are here. Every Keeper has. It is easy, and the lamps stay lit."* The hero can ask questions. She is not a villain. She is afraid.
 - **The Answer's hunger.** The hero reaches the pit. A boy's voice: *"Is somebody there?"* No name. He is not borrowing anyone.
 - **The real horror.** The Answer was never a monster. For 150 years the village has lied to a child it left to die, and fed him its own people to keep him quiet. The terrible thing is how small and ordinary the lie was.
@@ -767,7 +784,7 @@ Panel. Title **The Hollow**. Brief *Do not answer them. Tell him.* Hint *Only th
 
 | # | Twist | Planted | Revealed |
 | --- | --- | --- | --- |
-| T1 | **The letter is a lure by someone who loves you.** | Too-careful tone. Ragged bottom edge. Map note "never the short way". | The torn page (Stage 5). |
+| T1 `[ON HOLD: OWNER REVIEW 1, 6]` | **The letter is a lure by someone who loves you.** | Map note "never the short way". (The earlier plants, "too-careful tone" and "ragged bottom edge", belonged to the old letter and are removed. Whether the one-page letter plants this twist is undecided.) | The torn page (Stage 5), if the owner keeps this twist. |
 | T2 | **The route is the Answer's reach.** The red road is the Lamp Road. The wrong branches are "the short ways". | Map note. Dead-end shrines with a voice. Tallow Green board. | Journey 4 to 7: Dunmere half-taken, the valley glow. |
 | T3 | **The "follower" is a guide, and the real follower is the tall one.** | The step jar, the prints and chalk (S1 to 3). The watcher in the window light (S4). Wynne's note. | Stage 7 (Ines's sketch) and Stage 8 (the shoe): the barefoot boy is Tam. |
 | T4 | **The festival valley is a lie.** | The hill overlook (S6). | Lighting the gate lamp (S7). |
@@ -775,8 +792,8 @@ Panel. Title **The Hollow**. Brief *Do not answer them. Tell him.* Hint *Only th
 | T6 | **The lamp in the green-door house is your mother.** | The card I. HALLAM (S6). The green door in the photograph. | Stage 7. |
 | T7 | **The founding was a crime, and the Lot was rigged.** | The skipping rhyme. Oil on the ledger. | Stage 7. |
 | T8 | **The Answer does not want names. It wants a true answer.** | "Who'll answer Tam?" The hunger returns after every lie. | Stage 9. |
-| T9 | **Grandmother's call was to continue the lie.** | The page's last line. | Stage 9 dialogue. |
-| T10 | **"Little lamp" is the only true voice.** | The letter's salutation. | Stage 9. |
+| T9 `[OWNER REVIEW 1, 5]` | **Grandmother's call was to continue the lie.** | The page's last line. | Stage 9 dialogue. |
+| T10 `[ON HOLD: OWNER REVIEW 7]` | **"Little lamp" is the only true voice.** | None now. (The earlier plant, the old letter's salutation, is removed. The one-page letter has no salutation.) | Stage 9. |
 
 ### The final revelation
 
@@ -947,50 +964,31 @@ Used for three live strikes or for pressing "Answer" in Stages 8 and 9 (R3, hush
 
 All lines are written for the torn-paper panel (short lines). Replace or edit freely.
 
-### The letter, front [DRAFT-REPLACE `LETTER.front`]
+### The letter, one page (owner-approved, B21 Slice 14; `LETTER.lines`)
+
+The text below is the owner's, word for word. It replaces the earlier two-sided letter (front and back), which is removed from the active story. The letter:
+- is a single page, with no writing on the back and no torn bottom edge;
+- is not signed and does not say who sent it (`[OWNER REVIEW 1]`);
+- does not mention a key, a house, "the last house" or avoiding a short way;
+- is found in the old trunk, beside the old map.
 
 ```
-Hollow Eve
+It has been twelve years. I am sorry to write to you like this.
 
-My little lamp,
+Please come to our village. There is something you need to know about your grandmother.
 
-I have put this where you would find it.
-I am sorry to have been a stranger for twelve years.
+I know you may have many questions. You will find the answers here.
 
-Please come to the village.
-Take the road on the old map, the one with the lamps.
-Come slowly. Do not take the short way,
-even if someone offers it.
+When you come, follow the lights along the road. They will show you the way.
 
-There is something there that is yours,
-and something that is mine,
-and I cannot carry either alone any longer.
+Please come before it gets too late.
 
-The key will be waiting where the road ends.
-The house is the last one.
-I will tell you the rest when you are inside.
-
-You were always braver than you thought.
-
-                               Grandmother
-```
-
-### The letter, back [DRAFT-REPLACE `LETTER.back`]
-
-```
-A faded mark is drawn here.
-It looks like a place on a map.
-
-The bottom edge is torn.
-Something is missing.
-
-In block capitals, smudged, as if for someone
-who reads slowly:
-FOR MY LITTLE LAMP.
-THE HOUSE WITH THE LAMP ON THE STEP.
+I will be waiting.
 ```
 
 ### Back of the old map (pencil)
+
+`[OWNER REVIEW 8]` Slice 11 built this note on the face of the map, because the map in the room has no back. Who wrote it is undecided. The one-page letter does not repeat it.
 
 ```
 Keep to the lamps.
@@ -1081,6 +1079,8 @@ Hang your light so the Keeper knows you have come.
 ```
 
 ### The torn page [the first major revelation]
+
+**`[OWNER REVIEW 4, 5]` Status: the text below is unchanged, word for word, and is not approved as final.** The page is **not** the missing half of the letter and does not come from it. Where it came from, who wrote it (it is signed "O."), who left it under the hearth, and whether it relates to the letter at all are undecided. Four passages assume a letter the reader has already read, or tie the page to whoever sent the letter: "so you will have read the first half, and thought it kind. It was kind. It was also a lie of leaving out."; "I did not ask you here to see me. I asked you here because the village needs a Keeper and I am nearly out of voice."; "I hid this where you would only find it after you came in. I wanted you here more than I wanted you safe."; and "Forgive me, or leave." They are kept as written because rewriting them would mean deciding the page's origin. The opening line "(the top is torn off)" describes the page itself and does not refer to the letter.
 
 ```
 (the top is torn off)
@@ -1234,6 +1234,8 @@ page is safe. I call you my little lamp in writing,
 and nowhere else.
 ```
 
+`[OWNER REVIEW 7]` The last paragraph says "my little lamp" is written, which pointed at the old letter. The one-page letter does not use the phrase. Kept word for word until the owner decides where the phrase is first written.
+
 ### The lid, from below (`u_lid`)
 
 ```
@@ -1281,6 +1283,8 @@ HERO    [choices: "No." / "Is that all?" / "..."]
 ORIEL   (if "No") Then you are braver than I am.
         (if "Is that all?") It is all it ever was.
 ```
+
+`[OWNER REVIEW 1, 2, 7]` Oriel's replies to "The boy brought the letter." ("...he can carry what I give him...") and her "little lamp" lines assume Oriel gave Tam the letter and wrote the old one. The one-page letter does not say who sent it, and Slice 14 does not change this dialogue. Kept word for word until the owner decides who sent the letter and how Tam came to carry it.
 
 ### Voices of the Answer (captions, all use the false name smear)
 
@@ -1359,8 +1363,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 
 | Item | Current text | Proposed |
 | --- | --- | --- |
-| `LETTER.front` | "Please come to the village. - Grandmother" | The full letter in B15 |
-| `LETTER.back` | "A faded mark is drawn here. It looks like a place on a map." | Add the torn edge line (B15) |
+| `LETTER.lines` (was `LETTER.front` and `LETTER.back`) | The owner's one-page letter (Slice 14). No back. | Done in Slice 14. Text in B15, "The letter, one page". The front and back wording this row used to propose is removed. |
 | `ITEMS.key` name/description | "Rusty key" / "A rusty key." | Keep name. Description: "A rusty key on a wet string. The tag reads: KEEPER'S HOUSE." |
 | `key_spot` label | "Pick up the rusty key" | Keep |
 | `house_cabinet` text | "Broken plates and dust." | B9 |
@@ -1392,7 +1395,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 | --- | --- | --- | --- | --- | --- |
 | Green-door photograph | Bedroom shelf | 1 | no | The Dunmere photo and the I. HALLAM door card | T5, T6 |
 | Small bare prints, chalk arrow | Doorstep, gatepost | 3.1 | yes | Prints continue in the forest | T3 |
-| "Keep to the lamps. Never the short way." | Map back | 2 | no | Letter ("do not take the short way") | T2 |
+| "Keep to the lamps. Never the short way." | Map (pencil note) `[OWNER REVIEW 8]` | 2 | no | Letter says only "follow the lights along the road" (the "never the short way" half has no fallback now; the old man and the shrine in Tallow Green still teach the short ways) | T2 |
 | The Lamp Road, the Keeper's House | Tallow Green board | 3.2 | yes | Hill signpost | T2 |
 | The wind chime (true tune) | Tallow Green | 3.2 | no | Nursery music box | Bells |
 | Hood-lamp | Forest fork | 3.3 | yes | None (gate) | Hush, stealth |
@@ -1421,7 +1424,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 | Daybook (the seven rules) | Cellar | 8 | yes | Page | R1 to R7 |
 | Lid inscription | Black water | 8 | yes | Ledger | T7, truth ending |
 | Tam's shoe | Black water | 8 | yes (truth ending) | None | T3, truth ending |
-| "Little lamp" | Letter, Oriel | 1, 9 | yes | None | T10 |
+| "Little lamp" `[OWNER REVIEW 7]` | Oriel (Stage 9), the Daybook. Not the letter (Slice 14). | 8, 9 | yes | None | T10 |
 
 ---
 
@@ -1432,7 +1435,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 | Task / flag | Player does | Discovery | World reaction | Unlocks |
 | --- | --- | --- | --- | --- |
 | `task1_done` [IMPL] | Search room, trunk, read letter | The letter | Lamp flickers, sting. Proposed: rain stops 2 s | Task 2 |
-| `task2_done` [IMPL] | Flip letter, take map, locate village | Torn edge, map | Thunder, sting | Task 3 |
+| `task2_done` [IMPL] | Take the old map from the trunk, locate village | The map (Slice 14: no letter flip, no torn edge) | Thunder, sting | Task 3 |
 | `task3_done` [IMPL] | Examine map, mark, travel | The Lamp Road | Sting, fade to journey | Journey |
 | `j1_door` | Close the door | The house goes dark | Lamp flickers, far bell | Section 1 |
 | `j1_prints` | Examine prints | Something small came out of the step lamp | Soft sting | |
@@ -1485,7 +1488,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 | Hero age | Born Mar 2001. Age 25 in 2026. 19 months on 31 Oct 2002. 13 in 2014. 18 in 2019. |
 | Hero never Told | Oriel removed the child on the afternoon of 31 Oct 2002, before the Telling, and whispered a false name down the lid. The torn page, Wynne's photo and the Daybook all say this. |
 | Who raised the hero | Oriel and Greta (2002 to 2014). Greta alone (2014 to 2019). Alone since 2019. The trunk is Oriel's. The house is Greta's, then the hero's. |
-| Letter delivery | Tam, on Hollow Eve at dusk, through the step jar, by R7 (B7). |
+| Letter delivery | Tam, on Hollow Eve at dusk, through the step jar, by R7 (B7 steps 3 to 6). Who wrote the letter and how Tam had it: `[OWNER REVIEW 1, 2]`. |
 | Ines | Born 1976. Claimed at 26. Age 50. The hero's mother. |
 | Silas | Rigged the Lot. Claimed as the seal. His lamp fails at Stage 4 because the gate lamp obliges Oriel to speak a fourth name's worth of welcome and she drops his (B4a). |
 | Marta | A taken woman (45, unchanged since 2002), held in place by the Varley seal. Free when Silas's lamp fails. She is the Lamplighter. |
@@ -1761,7 +1764,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 
 **DRAFT text added in this slice (owner to confirm or replace).** All of it retells story.md; no new facts.
 - `src/core/diary.ts`: `OPENING` (four lines, title "Hollow Eve", button "Search the room"); `DIARY_LINES` (48 lines, each tagged with its source); `RECAP.lines` (six lines); `HERO_WORDS.leave`; `fates()` for the three endings (B13 table, shortened).
-- Task text in `src/core/content.ts`: task 2 brief "Grandmother wants you to come. Find out where.", hint "...Turn it over.", steps "Turn the letter over", "Find the village on the map"; task 3 brief "Follow the red road to where it ends.", hint (B9's pencil note), steps "Follow the red route", "Find the mark on the route", "Travel to Hollowdene"; task 4 brief "Walk the Lamp Road to Hollowdene.", hint "Keep to the lamps. A wrong turn is the short way. Check the map (M)."; task 5 brief "Something is wrong. Find the last house.", hint (the letter's "The key will be waiting where the road ends."); task 6 brief "...She said she would tell you the rest inside."; task 9 brief "Go down, toward the counting.".
+- Task text in `src/core/content.ts`: task 2 (**superseded by Slice 14**: its brief, hint and steps are now the Slice 14 wording below; the old wording is removed); task 3 brief "Follow the red road to where it ends.", hint (B9's pencil note), steps "Follow the red route", "Find the mark on the route", "Travel to Hollowdene"; task 4 brief "Walk the Lamp Road to Hollowdene.", hint "Keep to the lamps. A wrong turn is the short way. Check the map (M)."; task 5 and task 6 (**superseded**: the wording quoted the old letter and is replaced under "Continuity pass after Slice 14" below, `[OWNER REVIEW 9]`); task 9 brief "Go down, toward the counting.".
 - UI labels (not story): "Diary", "My diary", "The story so far", "Papers", "Voices in the dark", "Papers you have read", "(still being written)", "NOW", "What really happened", "What became of them", "AT THE PIT", the subtitles note, the opening page's "Your diary keeps everything that happens."
 
 **Deviations (owner to confirm).**
@@ -1823,8 +1826,57 @@ The old map now lies in the trunk beside the letter (it was a roll on the bed). 
 **DRAFT text added in this slice (owner to confirm or replace).** Task 2 brief "The letter asks you to come to the village. Find out where it is."; hint "The trunk may hold more than the letter."; step "Find the old map in the trunk"; prompt "Take the old map from the trunk"; item descriptions "An old letter, found in the old trunk." and "A worn, yellowed map, found in the old trunk."; diary lines "On top of her things in the trunk: a letter. It was not there this morning." and "It has been twelve years. Someone asks me to come to their village. They say there is something I need to know about Gran."
 **Follow the route (owner request, same slice).** On the map, once the mark is found, the button is now "Follow the route". Clicking it starts a short walk the hero does by herself: she crosses the bedroom to the door, reaches out, the door swings open outward, she steps out and the screen fades. The journey then begins on her doorstep and she walks a few metres up the street before the player has control. Pure staging in src/core/departure.ts; no story added. With reduce-motion on there is no walk: it fades straight to the street as before. While she walks, only Esc (pause) works. `task3_done` and its reaction are unchanged. The earlier map button, which was also called "Follow the route", is now "Trace the route".
 **DRAFT text added for the walk.** Buttons "Trace the route" and "Follow the route"; step wording "Trace the red route" (was "Follow the red route") and "Follow the route to Hollowdene" (was "Travel to Hollowdene"); the caption "The door creaks open." (the existing `creak` sound, no new audio).
-**Open for the owner (continuity, not changed).** The new letter no longer says it is from Grandmother, speaks of "your grandmother" in the third person, has no torn bottom edge and does not mention the key, the last house or "never the short way". These still assume the old letter: the Task 5 and Task 6 wording and the diary line "The missing half of her letter" (Stage 5), B7, B6 "The letter", and the Part A drafts. Tell me who writes the letter and what the torn page is now, and I will update them.
+**Open for the owner (continuity).** The new letter does not say who sent it, speaks of "your grandmother" in the third person, has no torn bottom edge and does not mention the key, the last house or "never the short way". Items that assumed the old letter were found in the continuity pass below. story.md is updated; the code is not. The open questions are in "Owner decisions needed" at the top of this file.
 **New IDs.** None added. Flag `inspected_letter` removed.
+
+### Continuity pass after Slice 14 (story.md only). Status: story.md updated; the code is NOT updated; the story is NOT complete or approved.
+
+**Why.** Slice 14 replaced the letter. Older sections still assumed the old one: a two-part letter signed by Grandmother, with writing on its back, a torn bottom edge, a key waiting where the road ends and "the last house". Slice 14 is authoritative wherever the two disagree. This pass adds no characters, dialogue, lore or explanations. It does not name a sender. It does not say what the torn page is. Each undecided point is marked `[OWNER REVIEW n]` and listed once, at the top of this file, under "Owner decisions needed".
+
+**What changed in this file (old to new).**
+- Part A, Scene 2: "It seems to be from her grandmother." became "It does not say who wrote it." plus a note that the outline line is superseded. Task 2 "Inspect the letter. Find the old map. Locate the village." became "Find the old map in the trunk. Find the village on the map."
+- Part A, first-slice drafts: the line "The letter's back shows a faded mark..." was removed. The trunk now holds the letter and the old map. The torn-page line no longer says the owner "decides what it says" and says the page is not the letter's missing half.
+- B1 logline: "a letter from the grandmother who vanished" and "a grandmother who did not ask you there to save you" became "an unsigned letter" and "the thing about the hero's grandmother that the letter says they need to know". B2: "why did Grandmother lure you" became "why was the hero called".
+- B5 Oriel: "Letter author." became "Whether she wrote the letter is undecided."
+- B6: the last sentence of "The past year" (she called the hero) and the whole "The letter" paragraph (top half, bottom half, confession torn off) were removed and replaced by on-hold notes.
+- B7: steps 1 and 2 retired (who wrote it, the tear, the block capitals on the back, who gave Tam the key). Step 3 lost "He then took the top half of the letter" and now says "the letter". Step 5 lost "on top of the belongings" and notes the map beside the letter.
+- B8: timeline rows for the letter's writing and delivery marked undecided.
+- B8a: the diagram no longer says "top half", "faded mark + ragged tear" or "bottom half". The closing sentence "The ragged bottom edge of the letter matches the torn top edge of the page. The letter's back says so." is replaced by "The letter and the torn page are not linked."
+- B9 Stage 1: the revelation (Grandmother's hand, "my little lamp", twelve years of silence) and the transition (the letter's back) were replaced. Stage 2: "turns the letter over", the back with a faded mark and ragged edge, `inspected_letter`, "A bedside map" and the matching-edge clue were replaced. Stage 5: the clue about who left the page, and the "FIRST MAJOR REVELATION" line, are kept and flagged.
+- B11: "Oriel gave it to Tam" (the key) removed.
+- B13: T1 plants (tone, ragged edge) and T10 plant (the letter's salutation) removed; T1, T9 and T10 marked on hold.
+- B15: "The letter, front" and "The letter, back" were replaced by "The letter, one page" (the owner's text). A flag note was added to the torn page, the Daybook and Oriel's dialogue. Their text is unchanged.
+- B17, B18, B19, B20 rows: the letter, key, torn-edge and "little lamp" rows were updated as described in those tables.
+- B21: Slice 11's DRAFT list (task 2, 5 and 6 wording) is marked superseded. Slice 14's "Open for the owner" paragraph now points here.
+
+**Proposed DRAFT wording to replace old text (not approved; owner decisions 9 and 10).** The "Today" column is what `src/core/content.ts` and `src/core/diary.ts` still say.
+
+| Where | Today (in code) | Proposed |
+| --- | --- | --- |
+| Task 5 brief | "Something is wrong. Find the last house." | "Something is wrong. Find the abandoned house." (Scene 4's own words) |
+| Task 5 hint | "The key will be waiting where the road ends." | "The door is locked. Look near the lamp where the road ends." (A game hint only. It does not say who left the key: decision 3.) |
+| Task 6 brief | "Search for clues. She said she would tell you the rest inside." | "Search for clues." (the owner's outline) |
+| Task 6 hint | "Something here was left behind." | No change. Still DRAFT. |
+| Diary, `task2` after `found_map` | "Her old map: THE LAMP ROAD. Tallow Green, Dunmere, Hollowdene." | "An old map: THE LAMP ROAD. Tallow Green, Dunmere, Hollowdene." ("Her" says whose map it is: decision 2.) |
+| Diary, `task3` after `examined_map` | "The road is marked in red. She wrote: come slowly, keep to the lamps, never the short way." | "The road is marked in red. In pencil on the map: keep to the lamps, never the short way." (decision 8) |
+| Diary, `task3` after `traveled` | "The key will be waiting where the road ends. I took the road with the lamps." | "The letter said to follow the lights along the road. I took the road with the lamps." |
+| Diary, `task5` after `door_unlocked` | "The rusty key said KEEPER'S HOUSE. It opened the last house." | "The rusty key said KEEPER'S HOUSE. It opened the abandoned house." |
+| Diary, `task6` after `found_clue` | "A torn page slid out from under the hearth. The missing half of her letter." | "A torn page slid out from under the hearth." (nothing says where it is from: decision 4) |
+| Recap, third line | "...left her letter in the trunk, and knocked three times." | "...left the letter in the trunk, and knocked three times." (decisions 1 and 2) |
+
+**Text that stays as it is, and is flagged.**
+- The three diary lines after `n_read` ("Gran is the Keeper. She did not ask me here to see her...", "Under the square there is a hollow...", "I was born here...") retell the torn page, so they depend on decisions 4 and 5.
+- Oriel's Stage 9 dialogue, the Daybook's "my little lamp in writing" and the Stage 9 `ORIEL_TALK` test depend on decisions 1, 2 and 7.
+- Ending B's and the recap's "your own letter will go out on the Lamp Road" is about the hero's future, not this letter. It still implies that Keepers send letters, which depends on decision 1.
+- The Stage 5 end card ("Stage 6: The Night") has no letter content. It is historic: after the Stage 6 build, `task6_done` no longer shows an end card (B21, Slice 2).
+
+**Implementation still to update after the owner decides (listed here for the implementer; none of it was edited in this pass).**
+- `src/core/content.ts`: lines 177 and 178 (Task 5 brief and its comment; hint "The key will be waiting where the road ends." and its comment "the letter (B15)"); line 189 (Task 6 brief "She said she would tell you the rest inside." and its comment "+ the letter"). `ITEMS.letter` and `LETTER` (about lines 857 to 905) already match Slice 14. The `ITEMS.key` description is fine.
+- `src/core/diary.ts`: lines 46, 49, 50, 64 and 67 (table above), line 187 (recap). Lines 69 to 71 are flagged, not changed.
+- `src/core/documents.ts`: `torn_page` lines 248 to 292 (flagged, unchanged); `daybook` line 227 ("my little lamp in writing").
+- `src/core/dialogue.ts`: lines 44, 66 to 69 and 74 (flagged, unchanged).
+- Tests: `tests/diary.test.ts` line 119 expects "Her old map"; `tests/slice5.test.ts` lines 209 to 216 and 218 expect "little lamp" and "The boy brought the letter."
+- `docs/CHECKLIST.md` line 98 says "the locked door of the last house in the village". That is a test script's name for the abandoned house, not the letter's text.
 
 ### Stage 6 guidance fix (playtest: "the tasks were not continuous, there is no lamp"). Status: built, to be walked in a browser.
 
@@ -1845,3 +1897,17 @@ System wording, not story. All of it is plain filler written so a failure is nev
 - Crash screen: "Something went wrong" / "An error stopped {the game | the 3D scene}. Your progress is saved every few seconds." / button "Try again".
 - Start screen, a save that cannot be read: "A saved game was found, but it is damaged and cannot be loaded. Beginning a new game will erase it." (damaged or empty) and "A save from another version of the game was found. It cannot be loaded here. Beginning a new game will erase it." (another version).
 - `index.html`, shown only if the game's script never runs (blocked, failed to download, or too old a browser): "Kiroween Village could not start. It needs JavaScript and a current Chrome, Edge or Firefox with WebGL2." / "Reload the page. If it still does not start, check that scripts are not blocked." and, with JavaScript off, "Kiroween Village needs JavaScript. Turn it on for this page and reload." This is plain text on black, not Paper, because no styles or scripts have loaded at that point.
+
+### Draft content added for the field-of-view setting (task 3.1; owner to confirm or replace)
+
+System wording, not story. Marked as a DRAFT comment in `src/hud/Screens.tsx` (`SettingsPanel`).
+
+- Settings slider: label "Field of view", value read as "<n> degrees" (also the screen-reader value text). Range 60 to 100 degrees in steps of 5, default 60.
+
+### Draft content added for the music and effects volume (task 3.2; owner to confirm or replace)
+
+System wording, not story. Marked as a DRAFT comment in `src/hud/Screens.tsx` (`SettingsPanel`).
+
+- Settings slider: label "Music volume", value read as a percentage (also the screen-reader value text). Range 0 to 100% in steps of 5%, default 100%.
+- Settings slider: label "Effects volume", same format, range and default.
+- Which sounds count as music (rain, drone, dripping) is a judgement, written in `src/core/mix.ts`. The owner may move a sound between the groups.

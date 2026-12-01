@@ -119,6 +119,9 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
       <h2 className="blood title small-title">Settings</h2>
       <Toggle label="Sound" on={!muted} onChange={toggleMute} />
       <Slider id="set-volume" label="Volume" value={st.volume} min={R.volume.min} max={R.volume.max} step={0.05} show={pct} onChange={st.setVolume} />
+      {/* DRAFT: labels are filler (task 3.2), listed in story.md. */}
+      <Slider id="set-music" label="Music volume" value={st.musicVolume} min={R.musicVolume.min} max={R.musicVolume.max} step={0.05} show={pct} onChange={st.setMusicVolume} />
+      <Slider id="set-effects" label="Effects volume" value={st.effectsVolume} min={R.effectsVolume.min} max={R.effectsVolume.max} step={0.05} show={pct} onChange={st.setEffectsVolume} />
       <Toggle label="Subtitles" on={st.subtitles} onChange={() => st.setSubtitles(!st.subtitles)} />
       {!st.subtitles && (
         // Slice 11: nothing said is lost with subtitles off.
@@ -133,6 +136,17 @@ function SettingsPanel({ onBack }: { onBack: () => void }) {
         step={0.1}
         show={(v) => `x${v.toFixed(1)}`}
         onChange={st.setSensitivity}
+      />
+      {/* DRAFT: label and degree format are filler (task 3.1), listed in story.md. */}
+      <Slider
+        id="set-fov"
+        label="Field of view"
+        value={st.fov}
+        min={R.fov.min}
+        max={R.fov.max}
+        step={5}
+        show={(v) => `${Math.round(v)} degrees`}
+        onChange={st.setFov}
       />
       <Toggle label="Invert camera up/down" on={st.invertY} onChange={() => st.setInvertY(!st.invertY)} />
       <Toggle label="Motion" on={!reduce} onChange={toggleMotion} />

@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { Canvas, useThree, type RootState } from '@react-three/fiber'
+import type * as THREE from 'three'
 import { autosave, useGame } from '../state/store'
 import { useSettings } from '../state/settings'
 import { useSystem } from '../state/system'
@@ -46,6 +47,35 @@ function PauseLoop() {
   return null
 }
 
+/**
+ * Field of view (task 3.1). The camera starts at the saved value (see `camera` below); this keeps it
+ * in step with the Settings slider. Nothing runs per frame: the store tells us when the value
+ * changes, and the projection matrix is rebuilt only then. While the game is paused the frame loop
+ * is off, so the held frame is drawn once more to show the new view behind the pause menu (the
+ * game itself does not step).
+ */
+function FovSync() {
+  const camera = useThree((s) => s.camera)
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  useEffect(() => {
+    if (!(camera as THREE.PerspectiveCamera).isPerspectiveCamera) return
+    const cam = camera as THREE.PerspectiveCamera
+    const apply = (fov: number) => {
+      if (cam.fov === fov) return false
+      cam.fov = fov
+      cam.updateProjectionMatrix()
+      return true
+    }
+    apply(useSettings.getState().fov)
+    return useSettings.subscribe((s, prev) => {
+      if (s.fov === prev.fov) return
+      if (apply(s.fov) && useGame.getState().paused) gl.render(scene, cam)
+    })
+  }, [camera, gl, scene])
+  return null
+}
+
 /** If the GPU drops the WebGL context: save, pause, and show the recovery screen (req 3.8). */
 function watchContext(state: RootState) {
   const canvas = state.gl.domElement
@@ -69,15 +99,18 @@ export function GameCanvas() {
     powerPreference: 'high-performance' as const,
     toneMappingExposure: 1.35,
   }))
+  // Like anti-aliasing, the starting field of view is read once per canvas; FovSync handles later changes.
+  const [initialFov] = useState(() => useSettings.getState().fov)
   return (
     <Canvas
       className="game-canvas"
-      camera={{ fov: 60, near: 0.05, far: 120, position: [0, 2.5, 3] }}
+      camera={{ fov: initialFov, near: 0.05, far: 120, position: [0, 2.5, 3] }}
       dpr={quality === 'low' ? DPR_LOW : DPR_HIGH}
       gl={glProps}
       onCreated={watchContext}
     >
       <PauseLoop />
+      <FovSync />
       <Player />
       <Suspense fallback={null}>
         {scene === 'room' ? (

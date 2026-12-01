@@ -1,6 +1,7 @@
 import { Howl, Howler } from 'howler'
 import { isInterior, type SceneId } from '../core/content'
 import { admitVoice, type VoiceSlot } from '../core/voices'
+import { groupGain, groupVolume, mixGroupOf, type MixGroup } from '../core/mix'
 import type { CueSound } from '../core/content' // journey slice 10
 import {
   ACOUSTICS,
@@ -132,7 +133,8 @@ class AudioService {
   unlock() {
     if (this.ready) return
     try {
-      const mk = (name: SoundName, loop: boolean, volume: number) => new Howl({ src: [uriOf(name)], format: ['wav'], loop, volume })
+      this.mixed.clear()
+      const mk = (name: SoundName, loop: boolean, volume: number) => this.make(name, loop, volume)
       this.rain = mk('rain', true, 0)
       this.drone = mk('drone', true, 0)
       this.stingSound = mk('sting', false, 0.7)
@@ -161,15 +163,15 @@ class AudioService {
     const indoors = isInterior(scene)
     // On the journey the rain volume follows the weather (setRain), so only the drone is set here.
     // The village (outdoors in Hollowdene) is dry: B11 "dark and dry", B12 "dry air" (journey slice 10).
-    if (scene !== 'journey') this.rain?.fade(this.rain.volume(), scene === 'room' ? 0.28 : scene === 'hollow' ? 0.3 : indoors ? 0.12 : scene === 'village' ? 0 : 0.45, 1200)
-    this.drone?.fade(this.drone.volume(), scene === 'room' ? 0.1 : indoors ? 0.3 : 0.22, 1500)
+    if (scene !== 'journey') this.fadeTo(this.rain, scene === 'room' ? 0.28 : scene === 'hollow' ? 0.3 : indoors ? 0.12 : scene === 'village' ? 0 : 0.45, 1200)
+    this.fadeTo(this.drone, scene === 'room' ? 0.1 : indoors ? 0.3 : 0.22, 1500)
     this.applyAcoustics(scene)
   }
 
   /** Rain loudness for the place the player stands in: 0 is dry, 1 is heavy. */
   setRain(level: number) {
     if (!this.ready || this.scene !== 'journey') return
-    this.rain?.volume((0.02 + 0.5 * level) * this.quietK()) // a `silence` holds it down (journey slice 10)
+    this.setLevel(this.rain, (0.02 + 0.5 * level) * this.quietK()) // a `silence` holds it down (journey slice 10)
   }
 
   // ---- where sounds come from (src/core/soundspace.ts)
@@ -365,7 +367,7 @@ class AudioService {
     const h = this.cues[name]
     if (!h) return
     try {
-      if (volume !== undefined) h.volume(Math.max(0, Math.min(1, volume)) * CUE_VOL[name])
+      if (volume !== undefined) this.setLevel(h, Math.max(0, Math.min(1, volume)) * CUE_VOL[name])
       this.shot(name, h, name, at)
     } catch {
       /* audio must never stop the game */
@@ -387,8 +389,9 @@ class AudioService {
     this.quietUntil = Math.max(this.quietUntil, performance.now() + ms)
     this.quietTo = to
     try {
-      this.rain?.volume(this.rain.volume() * to)
-      this.drone?.volume(this.drone.volume() * to)
+      // Scales the level each loop is holding (or fading to), then applies it with the music volume.
+      this.scaleLevel(this.rain, to)
+      this.scaleLevel(this.drone, to)
     } catch {
       /* audio must never stop the game */
     }
@@ -480,25 +483,24 @@ class AudioService {
   villageQuiet(houses: number) {
     this.villageK = Math.max(0.25, 1 - 0.25 * Math.max(0, Math.min(3, houses)))
     this.applyWell()
-    if (this.ready && this.scene === 'village') this.drone?.fade(this.drone.volume(), 0.22 * this.villageK, 1500)
+    if (this.ready && this.scene === 'village') this.fadeTo(this.drone, 0.22 * this.villageK, 1500)
   }
 
   private applyWell() {
     const h = this.wellHumLoop
     if (!h) return
     const v = this.wellOn ? (this.wellAwake ? 0.3 : 0.13) * this.villageK : 0
-    h.fade(h.volume(), v, 1200)
+    this.fadeTo(h, v, 1200)
   }
 
   /** Dripping in the Keeper's Way (B12 Stage 8). */
   drips(on: boolean) {
-    const d = this.dripLoop
-    if (d) d.fade(d.volume(), on ? 0.35 : 0, 1000)
+    this.fadeTo(this.dripLoop, on ? 0.35 : 0, 1000)
   }
 
   /** The column of rain in the chamber stops at dawn (B13 ending A). */
   rainStop() {
-    if (this.ready) this.rain?.fade(this.rain.volume(), 0, 3000)
+    if (this.ready) this.fadeTo(this.rain, 0, 3000)
   }
 
   // ---- cute loading-screen sounds, synthesised with Web Audio (no files, nothing to license)
@@ -565,6 +567,82 @@ class AudioService {
     })
   }
 
+  // ---- mix groups (task 3.2, requirements 10.5 and 12.3)
+  // Music: the rain, the drone and the dripping bed (src/core/mix.ts says why). Effects: all the rest,
+  // including the telephone and the well's hum, which are loops but things in the world, and the
+  // generated tones (Bell Gallery notes, loading-screen pips).
+  // Each sound keeps its own level (`base`); what Howler is given is `groupGain(base, group volume)`.
+  // The master volume (Howler.volume) and the limiter come after, unchanged.
+  private musicK = 1
+  private effectsK = 1
+  private readonly mixed = new Map<Howl, { group: MixGroup; base: number; loop: boolean }>()
+
+  private kOf(group: MixGroup): number {
+    return group === 'music' ? this.musicK : this.effectsK
+  }
+
+  /** Make a sound at its own level, scaled by its group. Remembers it so a slider can reach it later. */
+  private make(name: SoundName, loop: boolean, volume: number): Howl {
+    const group = mixGroupOf(name)
+    const h = new Howl({ src: [uriOf(name)], format: ['wav'], loop, volume: groupGain(volume, this.kOf(group)) })
+    this.mixed.set(h, { group, base: volume, loop })
+    return h
+  }
+
+  /** Set a sound's own level now. */
+  private setLevel(h: Howl | undefined, base: number) {
+    const m = h && this.mixed.get(h)
+    if (!h || !m) return
+    m.base = base
+    h.volume(groupGain(base, this.kOf(m.group)))
+  }
+
+  /** Scale a sound's own level now (a silence). */
+  private scaleLevel(h: Howl | undefined, factor: number) {
+    const m = h && this.mixed.get(h)
+    if (m) this.setLevel(h, m.base * factor)
+  }
+
+  /** Fade a sound to its new own level. A later slider move re-aims the fade at the same level. */
+  private fadeTo(h: Howl | undefined, base: number, ms: number) {
+    const m = h && this.mixed.get(h)
+    if (!h || !m) return
+    m.base = base
+    h.fade(h.volume(), groupGain(base, this.kOf(m.group)), ms)
+  }
+
+  /** A group slider moved: bring every sound of the group, playing or not, to its level under the new volume. */
+  private applyGroup(group: MixGroup) {
+    const k = this.kOf(group)
+    for (const [h, m] of this.mixed) {
+      if (m.group !== group) continue
+      // A loop eases over a few frames so the slider does not click. A one-shot is set outright.
+      if (m.loop) h.fade(h.volume(), groupGain(m.base, k), 80)
+      else h.volume(groupGain(m.base, k))
+    }
+    if (group === 'effects' && this.toneGain) this.toneGain.gain.value = this.master * this.effectsK
+  }
+
+  /** Music volume, 0 to 1: the rain, the drone and the dripping. Applies to sounds already playing. */
+  setMusicVolume(v: number) {
+    this.musicK = groupVolume(v)
+    try {
+      this.applyGroup('music')
+    } catch {
+      /* audio must never stop the game */
+    }
+  }
+
+  /** Effects volume, 0 to 1: every sound that is not music. Applies to sounds already playing. */
+  setEffectsVolume(v: number) {
+    this.effectsK = groupVolume(v)
+    try {
+      this.applyGroup('effects')
+    } catch {
+      /* audio must never stop the game */
+    }
+  }
+
   // ---- system: master volume, pause, and the one-shot voice limit (requirements 10.5, 10.6, 10.9)
   private master = 1
   private toneGain?: GainNode
@@ -575,7 +653,7 @@ class AudioService {
   private toneOut(cx: AudioContext): AudioNode {
     if (!this.toneGain) {
       this.toneGain = cx.createGain()
-      this.toneGain.gain.value = this.master
+      this.toneGain.gain.value = this.master * this.effectsK
       this.toneGain.connect(cx.destination)
     }
     return this.toneGain
@@ -604,7 +682,7 @@ class AudioService {
     this.master = Math.max(0, Math.min(1, v))
     try {
       Howler.volume(this.master)
-      if (this.toneGain) this.toneGain.gain.value = this.master
+      if (this.toneGain) this.toneGain.gain.value = this.master * this.effectsK
     } catch {
       /* audio must never stop the game */
     }

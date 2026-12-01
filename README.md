@@ -34,10 +34,11 @@ Status: all nine stages are playable, from the bedroom to the three endings. Sto
 | Criterion | Where to look |
 | --- | --- |
 | Potential impact | [The problem it solves](#the-problem-it-solves); [Settings](#settings) |
-| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 543 tests with 45 fast-check properties, headless browser runs |
+| Technological implementation | [KIRO.md](KIRO.md): specs, steering, hooks, 566 tests with 47 fast-check properties, headless browser runs |
 | Design | The screenshots above; torn paper and blood text in `src/hud/` and `src/styles/hud.css`; sound generated in `src/audio/` |
 | Innovation | A stealth horror game where sound is the threat, the HUD is the haunting, and the rules are tested like a library (`src/core/` is pure TypeScript) |
 | Presentation | [Demo video plan](docs/DEMO.md) |
+| Manual testing | [Manual playthrough checklist](docs/CHECKLIST.md): one row per requirement, for Chrome, Edge and Firefox |
 
 ## Run
 
@@ -46,9 +47,22 @@ Requires Node 20+ and a desktop browser with WebGL2 (Chrome, Edge, Firefox).
 ```
 npm install
 npm run dev      # http://localhost:5173
-npm run check    # type check + tests (including property-based tests)
+npm run check    # type check + tests (including property-based tests) + asset budget
+npm run budget   # asset budget alone: fails if a file in public/ or src/assets/ is over 12 MB, or the total is over 35 MB
 npm run build    # production build in dist/
 ```
+
+The budget check (`scripts/check-budget.mjs`, limits in `scripts/budget-core.mjs`) prints the largest files and exits 1 when a limit is exceeded. The limits are 35 MB in total and 12 MB per file, both written in `feasibility.md` section 6. The owner raised the total from 25 MB to 35 MB so the approved 3D models pass unchanged. The 12 MB per-file limit is provisional: no requirement defines one, and it is the smallest round value that lets the shipped models pass. The current size is 26.37 MB (largest file `hero_boy.glb`, 11.32 MB).
+
+**`npm run check` is the one quality command.** It runs, in order, and stops at the first failure:
+
+1. `tsc --noEmit`: strict type check (`strict`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch` are on in `tsconfig.json`; it covers `src/`, `tests/` and `vite.config.ts`).
+2. `vitest run`: all tests, including the property-based tests and `tests/purity.test.ts`, which fails if a file in `src/core/` imports anything except its sibling core modules (so no react, three or howler). It checks imports only; it does not catch a use of a DOM global such as `window`.
+3. `npm run budget`: the asset budget above.
+
+**Current state: all three steps pass** (30 test files, 566 tests, assets 26.37 MB of 35 MB). The 3D models are unchanged; the limits were raised instead (task 3.8).
+
+**There is no lint step.** ESLint is not installed, to keep the dependency set small. The strict `tsc` flags and the purity test already cover the rules that matter most here (unused code, fallthrough, and keeping `src/core/` free of React, three and howler imports). What it does not cover is the `react-hooks` rules (`rules-of-hooks`, `exhaustive-deps`) and general style rules. A future owner who wants them would install `eslint`, `typescript-eslint` and `eslint-plugin-react-hooks`, add an `eslint.config.js`, add a `"lint": "eslint src tests"` script, and put `npm run lint &&` after `tsc --noEmit` in the `check` script (and update this section).
 
 On Windows PowerShell with script execution disabled, use `npm.cmd` instead of `npm`.
 
@@ -80,8 +94,11 @@ Open **Settings** on the start screen or in the pause menu. Settings are kept in
 | --- | --- |
 | Sound | on / off |
 | Volume | 0 to 100% (master volume for all sounds) |
+| Music volume | 0 to 100%, default 100%. The rain, the drone and the dripping in the tunnel. Applies on top of Volume |
+| Effects volume | 0 to 100%, default 100%. Every other sound: voices, knocks, the telephone, the well's hum, bells and cues. Applies on top of Volume |
 | Subtitles | on (default) / off. Off hides the caption line |
 | Mouse sensitivity | x0.3 to x2.5 |
+| Field of view | 60 to 100 degrees, default 60 (the original view) |
 | Invert camera up/down | on / off |
 | Motion | on / off. Off stops drips, the hero's bob, swaying and animated turns (reduce-motion). It follows the system "reduce motion" setting until you change it |
 | Light flicker | on / off. Off makes every flickering light and lightning flash a slow, soft change (reduce-flicker). It follows Motion until you change it |

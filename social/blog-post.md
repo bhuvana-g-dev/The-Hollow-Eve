@@ -85,7 +85,7 @@ The story hook mattered most to me. Several times a stage needed a line I had no
 
 ### 4. Property-based tests: rules proven, not hoped for
 
-The game rules are plain TypeScript, so they run in Vitest without a browser. There are more than 360 tests, 32 of them property-based tests written with fast-check. A property test generates many random inputs and checks that a rule always holds. Examples:
+The game rules are plain TypeScript, so they run in Vitest without a browser. There are 566 tests, 47 of them property-based tests written with fast-check. A property test generates many random inputs and checks that a rule always holds. Examples:
 
 - A completed task never goes back to active, whatever order the actions arrive in.
 - Every stage can be finished from start to end, in every allowed order, including each of the three endings.

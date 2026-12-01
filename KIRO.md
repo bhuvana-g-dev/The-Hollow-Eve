@@ -7,7 +7,7 @@ This file is the Kiro usage write-up for the Kiroween 2026 submission. Each sect
 | Specs | [`.kiro/specs/horror-village-adventure/`](.kiro/specs/horror-village-adventure/) | Feasibility, EARS requirements, design with correctness properties, task plan, story and implementation log |
 | Steering | [`.kiro/steering/`](.kiro/steering/) | Rules Kiro follows on every change: story boundary, pure core, blood-paper UI, performance, comfort |
 | Hooks | [`.kiro/hooks/`](.kiro/hooks/) | Runs the test suite on save, guards the story boundary, keeps the asset ledger honest |
-| Property-based testing | [`tests/`](tests/) | 32 fast-check properties inside a 361-test suite that runs in about 8 seconds |
+| Property-based testing | [`tests/`](tests/) | 47 fast-check properties inside a 566-test suite that runs in about 8 seconds |
 | Browser verification | [`docs/screenshots/`](docs/screenshots/) | Headless Chrome runs drove the real build through every stage and captured screenshots |
 | Powers | `kironomics.json` hook | The Kironomics power counts prompts, tool calls and credits per session |
 
@@ -43,7 +43,7 @@ The "pure core" rule is also enforced by a test, [`tests/purity.test.ts`](tests/
 
 | Hook | Trigger | Action |
 | --- | --- | --- |
-| [Check game rules on save](.kiro/hooks/core-check-on-save.json) | A `.ts` file in `src/core/` or `tests/` is saved | Runs `npm.cmd run check`: type check plus all 361 tests, including the property tests and the purity test |
+| [Check game rules on save](.kiro/hooks/core-check-on-save.json) | A `.ts` file in `src/core/` or `tests/` is saved | Runs `npm.cmd run check`: type check, all tests (including the property tests and the purity test) and the asset budget |
 | [Keep story text owner-supplied](.kiro/hooks/story-boundary-guard.json) | A content file with player-facing text is saved (`content.ts`, `dialogue.ts`, `documents.ts`, ...) | Reminds the agent that new text must come from `story.md` or be marked DRAFT and logged, and that new tasks need a world reaction |
 | [Log new assets in ASSETS.md](.kiro/hooks/asset-ledger-reminder.json) | A model, texture, font or sound is created under `public/` or `src/assets/` | Reminds the agent to add the asset's author, source and license to `ASSETS.md`, and never to guess a license |
 | [Kironomics](.kiro/hooks/kironomics.json) | Each prompt, each tool call, end of session | Counts usage for the Kironomics power. It sends counts only, no file names or text |
@@ -52,7 +52,7 @@ The hooks back up the steering rules that matter most for this entry: the story 
 
 ## 4. Property-based testing
 
-The game rules live in `src/core/` as pure TypeScript, so they run in Vitest without a browser. The suite has 22 files and 361 tests, and 32 of the tests are fast-check properties. These are the main ones:
+The game rules live in `src/core/` as pure TypeScript, so they run in Vitest without a browser. The suite has 30 files and 566 tests, and 47 of them are fast-check properties. These are the main ones:
 
 - **P4**: a completed task never goes back to active or hidden, whatever the order of commands.
 - **P6**: every stage can be played from its start to its end. Where the story allows a choice of order, every order is checked: the three houses of Stage 7 in any order, the Stage 6 telephone answered or left ringing, and each of the three endings of Stage 9 (`core.test.ts`, `slice1.test.ts` to `slice5.test.ts`).

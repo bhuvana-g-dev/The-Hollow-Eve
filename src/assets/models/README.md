@@ -13,7 +13,7 @@ stands on the floor. No code change needed. Remove the file to go back.
 | `bookshelf.glb` | Bedroom shelf | front toward +Z |
 
 Export from Blender: File > Export > glTF 2.0, format **glTF Binary (.glb)**,
-+Y Up, apply modifiers. Keep each file under ~10 MB (use 1K or 2K textures).
++Y Up, apply modifiers. Keep each file under 12 MB, the budget check's provisional per-file limit (use 1K or 2K textures).
 
 Note: a real model replaces the whole piece, including its built-in moving parts
 (the wardrobe doors and desk drawer stop opening). The search still works.

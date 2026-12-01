@@ -78,7 +78,8 @@ Note: the supplied video summary describes the earlier Kiroween event. The 2026 
 | Visible triangles | at most 300k |
 | Dynamic lights | at most 4 active; at most 1 casting shadows |
 | Texture size | at most 2048 px (1024 px default), KTX2 compressed |
-| Initial download | at most 25 MB; remaining assets streamed behind the loading screen |
+| Initial download | at most 35 MB (raised from 25 MB by the owner in task 3.8); remaining assets streamed behind the loading screen |
+| Largest single file | at most 12 MB (provisional: no requirement defines it; raised from 10 MB so the owner-approved models pass) |
 | JS bundle (gzip) | at most 400 KB, excluding model and audio assets |
 | Audio | compressed (OGG/MP3), streamed or sprited, ambience loops only as long as needed |
 

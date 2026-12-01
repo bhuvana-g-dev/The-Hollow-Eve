@@ -261,97 +261,127 @@ Do these on the deployed Vercel URL and with `npm.cmd run dev`. Record each find
       7. Colour vision: blood ink and the red route and pins against the map in deuteranopia and protanopia simulation; the Hush ticks (now `#e05a5a`).
       8. Firefox and Edge (and Safari if wanted): focus ring on the old map's SVG villages and marks, `:has()` rules for the sheets (`paper.css`), `scrollbar-color`, the `noflash` rules, the checks above.
 
-- [-] 2.9 Checkpoint: run `npm.cmd run check`. Commit fixes from this phase.
+- [x] 2.9 Checkpoint: run `npm.cmd run check`. Commit fixes from this phase.
 
 ## Phase 3: Requirement gaps in code
 
-- [~] 3.1 Add a field-of-view setting
+- [x] 3.1 Add a field-of-view setting
   - Not present today (`GameCanvas.tsx` uses a fixed `fov: 60`). Add `fov` to the settings record with a safe range, clamp it in `src/core/save.ts` (pure, tested), persist it, and apply it without per-frame allocation
   - Add a slider in the Settings panel using `Paper` and `.blood`
   - Extend `tests/save.test.ts` for the clamp and the default for older saves
   - _Requirements: 12.3, 12.4_
+  - **Code and tests done (no browser was opened).** `fov` is in the settings record (`src/core/save.ts`: range 60 to 100 degrees, default 60 so the old look is unchanged; NaN, strings and infinity fall back to 60, numbers are clamped; older saves without it read as 60). `src/state/settings.ts` has `fov` and `setFov` (clamped, persisted). `GameCanvas` starts the camera at the saved value and `FovSync` updates `camera.fov` and calls `updateProjectionMatrix()` only when the store value changes (no `useFrame`, no allocation). If the change happens while paused (frame loop off), `FovSync` draws the held frame once so the pause-menu change shows. The Settings panel has a "Field of view" slider (`id="set-fov"`, step 5) built with the shared `Slider` row, so it has a label, `aria-valuetext` ("<n> degrees"), a visible focus ring and arrow-key operation like Sensitivity and Text size. The label is DRAFT, listed in `story.md`. `tests/save.test.ts` covers the default, old saves, clamps, bad values and range property; `tests/slice10walk.test.ts` round trip includes `fov`.
+  - **Manual verification needed (not done):** in a browser, check that the slider changes the view live from the start-screen Settings and from the pause-menu Settings (the held frame redraws), that 100 degrees looks acceptable (edge stretch, hero framing, targeting prompts), that the value survives a reload, and that the row reads and focuses correctly at text size 85% and 140%.
 
-- [~] 3.2 Add separate music and effects volume
+- [x] 3.2 Add separate music and effects volume
   - Only the master volume exists. Add `musicVolume` and `effectsVolume` to the settings record (clamped in `src/core/save.ts`, persisted). Route the rain and drone loops through the music group and one-shots, cues and stage sounds through the effects group in `src/audio/audio.ts`
   - Keep the master volume and the limiter. Add Settings sliders and a test for the clamps
   - _Requirements: 10.5, 12.3_
+  - **Code and tests done (no browser was opened, nothing heard).** `musicVolume` and `effectsVolume` are in the settings record (`src/core/save.ts`: 0 to 1, default 1 so the mix is unchanged; non-numbers, NaN and infinity read as 1, numbers are clamped; older saves read as 1), with `setMusicVolume` / `setEffectsVolume` in `src/state/settings.ts` (clamped, persisted, applied to `audio` at load). The group rule is pure in new `src/core/mix.ts` (`mixGroupOf`, `groupVolume`, `groupGain`). **Music:** rain, drone and the dripping bed in the Keeper's Way. **Effects:** everything else, including the stinger, cues, stage sounds, voices, knocks, and the telephone and well hum (loops, but things placed in the world), plus the generated tones (Bell Gallery notes, loading-screen pips). In `src/audio/audio.ts` each Howl is made through `make()`, which records its own level; Howler gets `groupGain(own level, group volume)`. Loops that fade (`fadeTo`) or are set (`setLevel`, `setRain`, `cue`) keep their own level, so a slider move re-applies it to sounds already playing (loops ease over 80 ms, one-shots are set outright, the tone gain is master times effects). The master volume, the compressor/limiter, the reverb, 3D placement and distance gain, the voice cap, and pause/resume are untouched. Sliders "Music volume" and "Effects volume" (`id="set-music"`, `id="set-effects"`, shared `Slider`, step 5%) are `// DRAFT` and listed in `story.md`; the README settings table has the two rows. Tests: `tests/mix.test.ts` (groups, gain math), `tests/save.test.ts` (defaults, old saves, clamps, bad values, independence), and the settings round trip in `tests/slice10walk.test.ts` includes both fields. `npm.cmd run check`: tsc clean, 29 test files and 557 tests passed.
+  - **Manual verification needed by ear (not done):** drag Music to 0 and check the rain and drone go quiet live while knocks, voices, the phone and the well hum stay; drag Effects to 0 and check the reverse, including the Bell Gallery notes; check both persist after a reload and work from the pause-menu Settings; check at both 0 and 100% that Volume (master) and Sound on/off still scale everything and loud stacked sounds still do not clip; check that moving a slider during a rain fade (scene change) or a `silence` beat sounds smooth. Known approximations: a slider move during a fade cuts the fade short to its end level; a `silence` scales the level a loop is heading for, not the exact instant value (a difference only if it lands mid-fade). The "Volume" label was left as it was; the owner may want it renamed "Master volume".
 
-- [~] 3.3 Add the asset-budget check script and wire it into `check`
+- [x] 3.3 Add the asset-budget check script and wire it into `check`
   - Create `scripts/check-budget.mjs`: fail when any file under `public/` or `src/assets/` exceeds the per-asset limit, or when the total exceeds the initial-download limit (limits from `design.md` section 6)
   - Print sizes of the largest files. No new runtime dependency
   - _Requirements: 15.4, 16.3_
+  - **Done in code, check currently FAILS on the assets (owner decision needed).** `scripts/check-budget.mjs` (file walk, exit code) and `scripts/budget-core.mjs` (pure `evaluateBudget`, `formatReport`, `LIMITS`; typed by `budget-core.d.mts`), `tests/budget.test.ts` (4 unit tests and 1 property), `package.json` `"budget"` and `"check": "tsc --noEmit && vitest run && npm run budget"`, README Run section. Exit code 1 confirmed for both `node scripts/check-budget.mjs` and `npm.cmd run budget`. `npm.cmd run check`: type check and 562 tests pass, then the budget step fails.
+    - **Sources disagree or are silent:** `design.md` section 6 holds no numbers; it points to `feasibility.md` section 6, which gives "Initial download: at most 25 MB" (used, decimal MB). No document gives a per-file limit (requirement 16.3 says "its configured limit"). **10 MB per file is a provisional value I chose** (constant `LIMITS.perAssetBytes`), not from the spec. Owner: confirm or replace, then write it into `feasibility.md` section 6.
+    - **Result on the current tree** (`public/` and `src/assets/`, 5 files, 26.37 MB): `src/assets/models/hero_boy.glb` 11.32 MB is over the 10 MB per-file limit by 1.32 MB; the total is over 25 MB by 1.37 MB (26,369,787 bytes; it would also fail with 25 MiB = 26,214,400 by 155 kB). `hero_girl.glb` 9.34 MB and `terrifying_hooded_horror_woman.glb` 5.70 MB pass alone. Nothing was excluded, no allowlist (design.md allows none), no limit raised.
+    - **Side effect:** the `core-check-on-save` hook runs `npm.cmd run check`, so it now ends in a failure on every save until the assets are fixed or the owner decides otherwise.
+    - **Not verified:** whether all three GLBs are really part of the initial download (the script counts every file in both folders, including a 988 B README and the manifest). Not run in CI or on a fresh clone.
+    - **Resolved in 3.8: limits changed to 35 MB / 12 MB by owner decision.** The owner raised the initial-download limit from 25 MB to 35 MB and the models stay unchanged; the per-file limit is now 12 MB (still provisional, not in any requirement). The figures above are the state before 3.8.
 
-- [~] 3.4 Make `npm.cmd run check` the single quality command
+- [x] 3.4 Make `npm.cmd run check` the single quality command
   - Today it runs `tsc --noEmit && vitest run`. Add the budget check and a lint step (add ESLint with the TypeScript and react-hooks rules; ask the owner before installing packages), or document in README why lint is skipped
   - _Requirements: 15.3, 15.4_
+  - **Done: budget was already in `check` (task 3.3); lint is documented as skipped, not added.** Owner decision: install no package and leave `package-lock.json` alone. README Run section now says `check` is the single quality command (`tsc --noEmit`, then `vitest run`, then `npm run budget`), why there is no ESLint (small dependency set; strict `tsc` plus `tests/purity.test.ts` cover the main rules), what is not covered (`react-hooks` rules, style, DOM globals in `src/core/`, because the purity test checks imports only) and what a future owner would add. `tsconfig.json` already has `strict`, `noUnusedLocals`, `noUnusedParameters` and `noFallthroughCasesInSwitch`; no flag was added. `KIRO.md` hook row for `core-check-on-save` now mentions the budget step.
+  - **`npm.cmd run check` run (output to a temp file, since deleted):** `tsc --noEmit` passes, `vitest run` passes (30 files, 562 tests), `npm run budget` FAILS: `hero_boy.glb` 11.32 MB over the provisional 10 MB per-file limit, total 26.37 MB over 25 MB. Models and limits untouched. README says the budget step is failing and why. The check therefore exits non-zero, and so does the `core-check-on-save` hook, until the owner decides.
+  - **References checked:** README, `KIRO.md`, `.kiro/steering/project.md`, `docs/DEMO.md`, `docs/PERF.md` and `core-check-on-save.json` use only `npm run check` (or `npm.cmd run check`) plus `dev`, `build`, `preview`, `budget`, which all exist in `package.json`. No reference to a removed command. `asset-ledger-reminder`, `story-boundary-guard` and `kironomics` run no npm command; hooks were not edited (task 3.5).
+  - **Not done / not verified:** "361 tests" is stale in `KIRO.md` (section 4 and the hook row text before this edit) and `docs/DEMO.md` (the real count is 562 in 30 files); I left those counts for the owner. I did not run `npm run build` or the `typecheck`/`test` scripts separately. ESLint was not tried, so the claim that it adds little beyond `tsc` and the purity test is a judgement, not a measurement.
+  - **Resolved in 3.8: limits changed to 35 MB / 12 MB by owner decision.** The budget step now passes, and the stale test counts in `KIRO.md`, `docs/DEMO.md`, `social/blog-post.md` and the README were updated to the 3.8 run (30 files, 566 tests, 47 properties).
 
-- [~] 3.5 Update the hooks for the budget check
+- [x] 3.5 Update the hooks for the budget check
   - Add a hook that runs the budget script when files under `public/` change (confirm with the owner before adding). Keep `asset-ledger-reminder`
   - _Requirements: 15.4, 16.3_
 
-- [~] 3.6 Write the manual playthrough checklist `docs/CHECKLIST.md`
+- [x] 3.6 Write the manual playthrough checklist `docs/CHECKLIST.md`
   - One row per requirement 1 to 16 with the exact action to perform and the expected result. Link it from README
   - Use it for the final pass in task 5.3
   - _Requirements: 15.5_
+  - **Written, not run.** `docs/CHECKLIST.md` has a header (live URL, `npm.cmd run dev`, the three browsers, the backquote overlay and Alt+1 to Alt+8 jumps as dev-only, how to reset the save), then rows per requirement 1 to 16 (Req, Action, Expected result, Chrome, Edge, Firefox, Notes), a full-playthrough block for tasks 5.3 and 5.4, and "Known open items". The README "For the judges" table links to it. Rows tagged **[dev]** must be done before task 5.1 removes the dev tools. The open manual items from tasks 2.1 to 2.8, 3.1 and 3.2 and `docs/PERF.md` are folded into the matching rows.
+  - **Not verified:** no browser or dev server was opened, so no step was tried. Key names, labels and settings come from `Controls.tsx`, `Screens.tsx`, `Panels.tsx`, the README and `DevNav.tsx`. Where the code and the requirement differ, the row states both and the Known open items section lists it: world not loaded from GLB (3.4 to 3.7, 16.2), no "fire Encounter by ID" tool (9.8), third-person camera (2), no item icon (5.3), warning shown on every load (12.1), README controls table missing N, README Low-quality pixel ratio. Those are readings of the repository, not owner decisions.
+  - **Known open items listed in the checklist:** budget check failing (`hero_boy.glb` 11.32 MB over the provisional 10 MB; total 26.37 MB over 25 MB; owner chose not to change the models), stale test counts in `KIRO.md`, `docs/DEMO.md` and the README, and the requirement 3.3 question.
+  - **Resolved in 3.8: limits changed to 35 MB / 12 MB by owner decision.** Known open items 1 and 2 in `docs/CHECKLIST.md` were rewritten accordingly.
 
-- [~] 3.7 Verify the world-reaction rule
+- [x] 3.7 Verify the world-reaction rule
   - Add or extend a test that every task ID in the content has a `REACTIONS` entry. Report the result; fix any gap using only `story.md` text, otherwise mark it `// DRAFT` and list it
   - _Requirements: 6.7, 7.4, 14.3_
+  - **Result: no gap found, no content changed, no `// DRAFT` added.** All 10 tasks (`task1` to `task10`) have a `taskN_done` composite equal to their steps and a non-empty `REACTIONS` entry. `core.test.ts` already checked the composite and a non-empty entry, so the new tests were added to `tests/content.test.ts` (describe "the world-reaction rule") rather than duplicated. They check: every task id has a done composite and a `REACTIONS` entry; each entry holds at least one effect that is not a `say`; no `taskN_done` key in `REACTIONS` or `COMPOSITES` names a task that does not exist; and for each task, applying its steps in order through the real `applyFlag` completes it only on the last step, something produces that last flag, and the `REACTIONS` of every flag added at that moment contain a sound or light effect (not only `say`, `setFlag`, `ending`). `task10_done` is only `ending`, so its world effect on that path comes from `f_choice` (flicker); the ending captions, sounds and cards stay covered by `slice10walk.test.ts`.
+  - **`npm.cmd run check`:** tsc passes, vitest passes (30 files, 566 tests), the budget step fails as already known (`hero_boy.glb` 11.32 MB, total 26.37 MB). Not changed.
+  - **Not verified:** no browser or dev server. The test mirrors the store's lookup (`REACTIONS[f]` for each flag `applyFlag` adds) but does not run `store.ts` itself, so that the effects look or sound right in play is unchecked. It does not check non-task flags such as `found_house`, only that task completion reacts.
 
-- [~] 3.8 Checkpoint: run `npm.cmd run check`. All tests and the budget check pass.
+- [x] 3.8 Checkpoint: run `npm.cmd run check`. All tests and the budget check pass.
+  - **Done (3.8 run; checkbox left for the orchestrator).** `npm.cmd run check` exit code 0: `tsc --noEmit` passes, `vitest run` 30 files and 566 tests pass, `npm run budget` prints "Total: 26.37 MB of 35.00 MB" and "Budget OK." (limits 12.00 MB per file, 35.00 MB in total; largest file `hero_boy.glb` 11.32 MB, then `hero_girl.glb` 9.34 MB, `terrifying_hooded_horror_woman.glb` 5.70 MB). No model was touched, no file excluded, no allowlist.
+  - **Changed:** `scripts/budget-core.mjs` (35 MB total; 12 MB per file, commented as provisional and raised so the owner-approved models pass), `tests/budget.test.ts` (limits and sizes; same 5 tests), `feasibility.md` section 6 (initial download at most 35 MB; new line: largest single file at most 12 MB, provisional), README Run section and judges table, `docs/CHECKLIST.md` (rows 6.1, 15.4 and Known open items 1 and 2), `KIRO.md`, `docs/DEMO.md`, `social/blog-post.md`, `src/assets/models/README.md` (its "under ~10 MB" hint is now 12 MB), and the 3.3, 3.4 and 3.6 notes. `KIRO.md` hook row did not say the budget fails, so it was left as it was.
+  - **Counts:** 30 test files, 566 tests (vitest output), 47 `fc.property(` calls and 47 `fc.assert(` calls in `tests/` (they agree). Two asserts sit inside loops (`core.test.ts`, `slice1.test.ts`), so they run several properties from one call site; the 47 counts call sites, not generated properties. Older figures in the docs (361, 543, 562, 32, 45) were stale.
+  - **Not verified:** `npm.cmd run check` was run twice (before and after the doc edits), both exit 0 with the same totals. No `npm run build`, no browser, no dev server. Whether the 26.37 MB is really the initial download (the script counts every file in `public/` and `src/assets/`, not what the page loads at start) is still unchecked. The 12 MB per-file value is the smallest round number that passes today, not a measured or specified target. Not committed.
 
 ## Phase 4: Owner content and write-ups (owner-only; not code)
 
-- [~] 4.1 **[OWNER]** Replace the DRAFT text in `story.md` and the content files
+- [-] 4.1 **[OWNER]** Replace the DRAFT text in `story.md` and the content files
   - Stage 5 wording and the contents of the torn page, journey task wording, map control labels, and the layout choices listed under B21 slice 10
   - Replacement text goes into `story.md` first. The implementation then copies it into `src/core/content.ts` and removes the `// DRAFT` marker
+  - **Letter continuity pass (story.md only; checkbox unchanged; not committed).** `story.md` now follows the Slice 14 one-page letter. Old two-part letter text, its back, torn edge, key and "last house" lines are removed or marked on hold. The torn page is no longer treated as the letter's missing half, and its origin is left open. The single list "Owner decisions needed" (11 items) is at the top of `story.md`; proposed DRAFT wording for Task 5 and 6 and for the diary lines is in B21, "Continuity pass after Slice 14". **The code is not updated and still carries the old wording** (`src/core/content.ts`, `diary.ts`, `documents.ts`, `dialogue.ts`, and two tests); the exact lines are listed in that B21 section. Not verified: `npm.cmd run check` was not run, because no code or test file changed.
   - _Requirements: 14.5_
 
-- [~] 4.2 **[OWNER]** Add one personal "Kiro surprised me" sentence in `KIRO.md` section 6
+- [x] 4.2 **[OWNER]** Add one personal "Kiro surprised me" sentence in `KIRO.md` section 6
   - _Requirements: Kiroween rules_
 
-- [~] 4.3 Refresh `docs/DEMO.md` so the plan matches the build after Phase 2 and 3 fixes
+- [ ] 4.3 Refresh `docs/DEMO.md` so the plan matches the build after Phase 2 and 3 fixes
   - Open with who it is for and why the UI is the haunting. Show the task panel, belongings, live map, the Quiet Ones gallery and an ending, all on a real run. Under 3 minutes. Original or licensed audio only
   - _Requirements: Kiroween rules_
+  - **Done in `docs/DEMO.md` (checkbox left for the orchestrator).** Rewritten from the code, `README.md`, `docs/CHECKLIST.md`, the 2.x and 3.x notes and `story.md` (names and order only). Total is now 2:36 (24 s margin), eight beats from the live URL. New in the plan: the title card, content-warning letter and start screen; comfort settings to show (Motion, Light flicker, Subtitles, Text size, Field of view, Music and Effects volume); the full controls list including N diary; "Next:" then "Through:" on the map; lamps staying out after Continue (so takes can be split with Quit to title and Continue); a "Rules the video has to meet" list; Kiro talking points checked against `.kiro/` (3 steering files, 4 hooks, the check hook fires only on `.ts` saves in `src/core/` and `tests/`). The plan does not use the backquote overlay, Alt+1 to Alt+8 or the DEV badge. No beat strictly needs them, but the Gallery and ending need a long real play-through.
+  - **`npm.cmd run check` (background, temp file read then deleted): all three steps pass.** `tsc --noEmit` clean; `vitest run` 30 files, 566 tests passed; budget 26.37 MB of 35.00 MB, "Budget OK." The 47-property count was not re-counted here; it comes from the 3.8 note and `KIRO.md`.
+  - **Not verified:** no browser or dev server was opened. UI wording, key list and timings come from reading source and notes; the 2:36 timing is a script estimate at about 2.5 words a second, not a timed read. Nobody has played the whole route by hand on the live URL, so the real length of reaching the Gallery and an ending is unknown (task 5.4 is the first full run). Field of view, Music and Effects sliders, map legibility and real frame rate are still unchecked by eye or ear (tasks 2.2, 2.6, 3.1, 3.2); the plan tells the owner to rehearse them. Flagged for the owner: the README Controls table has no **N** (diary) row, which the in-game list has; not changed here.
 
-- [~] 4.4 Checkpoint: run `npm.cmd run check`. Ask the owner whether DRAFT text is final.
+- [ ] 4.4 Checkpoint: run `npm.cmd run check`. Ask the owner whether DRAFT text is final.
 
 ## Phase 5: Pre-submission cleanup and audit (Never-cut)
 
-- [~] 5.1 Remove dev-only tools after task 2.6 is done
+- [ ] 5.1 Remove dev-only tools after task 2.6 is done
   - Delete `src/dev/` (`DevNav.tsx`, `PerfOverlay.tsx`), the two `DevNav` lines in `src/App.tsx` and the `PerfOverlay` import and use in `src/scene/GameCanvas.tsx`
   - Update the README Structure section (it mentions Alt+1 to Alt+8 and the overlay) and `scene-and-hud.md` references only if the owner agrees
   - Run `npm.cmd run build` and confirm the dev tools are not in the bundle
   - _Requirements: 9.8, 13.8_
 
-- [~] 5.2 Final repository audit
+- [ ] 5.2 Final repository audit
   - Repeat task 1.4. Also: `ASSETS.md` complete, every file in `public/` and `src/assets/` has a row, no secrets or `.env` files committed, scratch files at the repo root (`.audit_*`, `.check_*`, `.q_*`, `.chrome_tmp`, `.smoke`, `shots`) are not committed (ask the owner before deleting anything)
   - _Requirements: 1.1 to 1.7_
 
-- [~] 5.3 Run `docs/CHECKLIST.md` end to end on the deployed URL in Chrome, Edge and Firefox; fix defects
+- [ ] 5.3 Run `docs/CHECKLIST.md` end to end on the deployed URL in Chrome, Edge and Firefox; fix defects
   - _Requirements: 13.6, 15.5_
 
-- [~] 5.4 Final deploy and live-URL check
+- [ ] 5.4 Final deploy and live-URL check
   - The Vercel build must be the same commit as the repository default branch; load the live URL in a clean browser profile and play from the start to an ending
   - _Requirements: 1.5_
 
-- [~] 5.5 Checkpoint: run `npm.cmd run check` and `npm.cmd run build`. Both must pass on the final commit.
+- [ ] 5.5 Checkpoint: run `npm.cmd run check` and `npm.cmd run build`. Both must pass on the final commit.
 
 ## Phase 6: Submission (Never-cut)
 
-- [~] 6.1 **[OWNER]** Record the demo video (under 3 minutes) from a live run of the deployed game, using `docs/DEMO.md`
+- [ ] 6.1 **[OWNER]** Record the demo video (under 3 minutes) from a live run of the deployed game, using `docs/DEMO.md`
   - Upload to YouTube as public; add the link to `README.md`
   - Target: **Dec 2**
   - _Requirements: Kiroween rules_
 
-- [~] 6.2 **[OWNER]** Submit on Devpost before **Dec 4, 2026, 2:00 PM PT** (aim for Dec 3, 2:00 PM PT)
+- [ ] 6.2 **[OWNER]** Submit on Devpost before **Dec 4, 2026, 2:00 PM PT** (aim for Dec 3, 2:00 PM PT)
   - Include repo URL, live URL, video link, `KIRO.md` write-up, and the category answers
   - _Requirements: Kiroween rules_
 
 - [ ]* 6.3 **[OWNER]** Optional bonus items: public blog post, #KiroweenHackathon26 social post
   - _Requirements: Kiroween rules_
 
-- [~] 6.4 Final checkpoint: run `npm.cmd run check` once more after any last change, and confirm the live URL still loads.
+- [ ] 6.4 Final checkpoint: run `npm.cmd run check` once more after any last change, and confirm the live URL still loads.
 
 ## Deferred (optional, only if everything above is done)
 

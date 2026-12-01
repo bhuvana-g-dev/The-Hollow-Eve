@@ -184,7 +184,7 @@ describe('settings (requirement 12.3, 12.4)', () => {
   })
 
   it('round-trips valid settings', () => {
-    const s = { ...DEFAULT_SETTINGS, volume: 0.4, sensitivity: 1.7, invertY: true, subtitles: false, uiScale: 1.2, quality: 'low' as const }
+    const s = { ...DEFAULT_SETTINGS, volume: 0.4, sensitivity: 1.7, fov: 85, invertY: true, subtitles: false, uiScale: 1.2, quality: 'low' as const }
     expect(parseSettings(JSON.stringify(s))).toEqual(s)
   })
 
@@ -192,7 +192,7 @@ describe('settings (requirement 12.3, 12.4)', () => {
     fc.assert(
       fc.property(fc.oneof(fc.string(), fc.json(), fc.jsonValue().map((v) => JSON.stringify(v))), (raw) => {
         const s = parseSettings(raw)
-        for (const k of ['volume', 'sensitivity', 'uiScale'] as const) {
+        for (const k of ['volume', 'musicVolume', 'effectsVolume', 'sensitivity', 'fov', 'uiScale'] as const) {
           expect(s[k]).toBeGreaterThanOrEqual(SETTING_RANGES[k].min)
           expect(s[k]).toBeLessThanOrEqual(SETTING_RANGES[k].max)
         }
@@ -211,5 +211,54 @@ describe('settings (requirement 12.3, 12.4)', () => {
   it('clampSetting keeps a changed value in range, and NaN falls back to the default', () => {
     expect(clampSetting('uiScale', 3)).toBe(SETTING_RANGES.uiScale.max)
     expect(clampSetting('volume', Number.NaN)).toBe(DEFAULT_SETTINGS.volume)
+  })
+
+  // Task 3.1, requirements 12.3 and 12.4: field of view.
+  it('field of view defaults to the shipped 60 degrees, also for older saves that have none', () => {
+    expect(DEFAULT_SETTINGS.fov).toBe(60)
+    expect(parseSettings(null).fov).toBe(60)
+    expect(parseSettings(JSON.stringify({ muted: true, reduceMotion: false, hero: 'boy' })).fov).toBe(60)
+    expect(SETTING_RANGES.fov).toEqual({ min: 60, max: 100 })
+  })
+
+  it('field of view is clamped when read and when changed, and bad values fall back to the default', () => {
+    expect(parseSettings(JSON.stringify({ fov: 200 })).fov).toBe(SETTING_RANGES.fov.max)
+    expect(parseSettings(JSON.stringify({ fov: 10 })).fov).toBe(SETTING_RANGES.fov.min)
+    expect(parseSettings(JSON.stringify({ fov: 85 })).fov).toBe(85)
+    expect(parseSettings(JSON.stringify({ fov: '90' })).fov).toBe(DEFAULT_SETTINGS.fov)
+    expect(parseSettings(JSON.stringify({ fov: null })).fov).toBe(DEFAULT_SETTINGS.fov)
+    expect(clampSetting('fov', 500)).toBe(SETTING_RANGES.fov.max)
+    expect(clampSetting('fov', -5)).toBe(SETTING_RANGES.fov.min)
+    expect(clampSetting('fov', Number.NaN)).toBe(DEFAULT_SETTINGS.fov)
+    expect(clampSetting('fov', Number.POSITIVE_INFINITY)).toBe(DEFAULT_SETTINGS.fov)
+    expect(clampSetting('fov', 75)).toBe(75)
+  })
+
+  // Task 3.2, requirements 10.5 and 12.3: music and effects volume.
+  it.each(['musicVolume', 'effectsVolume'] as const)('%s defaults to full, also for older saves that have none', (k) => {
+    expect(DEFAULT_SETTINGS[k]).toBe(1)
+    expect(parseSettings(null)[k]).toBe(1)
+    expect(parseSettings(JSON.stringify({ muted: true, volume: 0.4, hero: 'boy' }))[k]).toBe(1)
+    expect(SETTING_RANGES[k]).toEqual({ min: 0, max: 1 })
+  })
+
+  it.each(['musicVolume', 'effectsVolume'] as const)('%s is clamped when read and when changed, and bad values fall back to full', (k) => {
+    expect(parseSettings(JSON.stringify({ [k]: 7 }))[k]).toBe(1)
+    expect(parseSettings(JSON.stringify({ [k]: -3 }))[k]).toBe(0)
+    expect(parseSettings(JSON.stringify({ [k]: 0.35 }))[k]).toBe(0.35)
+    expect(parseSettings(JSON.stringify({ [k]: '0.2' }))[k]).toBe(1)
+    expect(parseSettings(JSON.stringify({ [k]: null }))[k]).toBe(1)
+    expect(clampSetting(k, 4)).toBe(1)
+    expect(clampSetting(k, -1)).toBe(0)
+    expect(clampSetting(k, Number.NaN)).toBe(1)
+    expect(clampSetting(k, Number.NEGATIVE_INFINITY)).toBe(1)
+    expect(clampSetting(k, 0.6)).toBe(0.6)
+  })
+
+  it('the music and effects volumes are independent of each other and of the master volume', () => {
+    const s = parseSettings(JSON.stringify({ volume: 0.5, musicVolume: 0.2 }))
+    expect(s.volume).toBe(0.5)
+    expect(s.musicVolume).toBe(0.2)
+    expect(s.effectsVolume).toBe(1)
   })
 })
