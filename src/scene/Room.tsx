@@ -10,6 +10,7 @@ import { thunderLevel } from '../core/fxlogic'
 import { flickerFactor } from './fx'
 import { GlowMat } from './Glow'
 import { Marker } from './Marker'
+import { canvasTexture } from './signs'
 import { tex } from './textures'
 import { Desk, Shelf, Trunk, Wardrobe } from './Furniture'
 
@@ -21,8 +22,37 @@ const WAIN = 0.95 // wainscot height
 
 const noRay = () => {}
 
-/** How far the bedroom door swings (radians) when she leaves. */
+/**
+ * How far the bedroom door swings (radians) when she leaves. Past 75 degrees the free edge
+ * clears the doorway, so she does not walk through the leaf.
+ */
 const DOOR_OPEN = 1.75
+
+/**
+ * What lies beyond the open door: the rainy night, a little lighter near the ground where
+ * wet earth catches the sky. Drawn once. It is the picture on the doorway plane, not a
+ * lit scene, so it adds no light.
+ */
+function nightDoorway() {
+  return canvasTexture('room_doorway_night', 128, 256, (c, w, h, r) => {
+    const g = c.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, '#0c1224')
+    g.addColorStop(0.7, '#1a2640')
+    g.addColorStop(1, '#2c3a52')
+    c.fillStyle = g
+    c.fillRect(0, 0, w, h)
+    c.strokeStyle = 'rgba(150, 172, 214, 0.28)'
+    c.lineWidth = 1
+    for (let i = 0; i < 34; i++) {
+      const x = r() * w
+      const y = r() * h * 0.9
+      c.beginPath()
+      c.moveTo(x, y)
+      c.lineTo(x - 4, y + 16 + r() * 12)
+      c.stroke()
+    }
+  })
+}
 
 /** The knocks come from inside the trunk (B9 Stage 1). */
 const TRUNK = soundSourceFor('trunk')
@@ -188,8 +218,19 @@ export function Room() {
       {/* The dark doorway behind the door: when it swings open she walks out into the night, not into wallpaper. */}
       <mesh position={[-1.7, 1.08, D / 2 - 0.012]} rotation={[0, Math.PI, 0]} raycast={noRay}>
         <planeGeometry args={[0.98, 2.14]} />
-        <meshBasicMaterial color="#080b14" />
+        <meshBasicMaterial map={nightDoorway()} />
       </mesh>
+      {/* a plain wooden frame, so the opened door reads as a doorway and not a hole in the wall */}
+      {[
+        [-1.7 - 0.56, 1.1, 0.1, 2.2],
+        [-1.7 + 0.56, 1.1, 0.1, 2.2],
+        [-1.7, 2.2, 1.22, 0.1],
+      ].map(([x, y, w, h], i) => (
+        <mesh key={i} position={[x, y, D / 2 - 0.045]} raycast={noRay}>
+          <boxGeometry args={[w, h, 0.09]} />
+          <meshStandardMaterial color="#2e1c10" roughness={0.85} />
+        </mesh>
+      ))}
       {/* It swings open outward on a hinge at its far edge when she leaves (live.door, Player.tsx). */}
       <group position={[-1.7, 0, D / 2 - 0.05]} rotation={[0, Math.PI, 0]}>
        <group ref={doorHinge} position={[-0.5, 0, 0]}>

@@ -376,6 +376,12 @@ kbd {
   overflow-y: auto;
 }
 
+/* The next step, above the map's buttons, while "Follow the route" is still dimmed. */
+.sheet.map-sheet p.map-next {
+  margin: 6px 0 0;
+  text-align: right;
+}
+
 /* The letter and the map from the old trunk: twelve years of yellowing, damp and dust.
    Static (no animation), so it needs no reduce-motion branch. The blood text stays readable:
    the stains stay light so the blood text keeps at least 4.5:1 on the darkest spot (about #c4ab78

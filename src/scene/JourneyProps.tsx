@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { GAP, INTERACT_POS, SOUND_PLANKS } from '../core/content'
 import { DOCUMENTS } from '../core/documents'
@@ -31,8 +31,8 @@ const HOME_DOOR = { x: HOME.x + HOME.faceX * (HOME.d / 2 - 1.5), z: HOME.z }
 const CHALK_POST = { x: -3.5, z: -5.5 }
 
 /** Small bare prints: from the jar to the door, then back to the jar a little to one side. Static. */
-const HOME_PRINTS: { x: number; y: number; z: number; yaw: number }[] = (() => {
-  const out: { x: number; y: number; z: number; yaw: number }[] = []
+const HOME_PRINTS: { x: number; y: number; z: number; yaw: number; left: boolean }[] = (() => {
+  const out: { x: number; y: number; z: number; yaw: number; left: boolean }[] = []
   const walk = (ax: number, az: number, bx: number, bz: number, side: number) => {
     const dx = bx - ax
     const dz = bz - az
@@ -46,13 +46,91 @@ const HOME_PRINTS: { x: number; y: number; z: number; yaw: number }[] = (() => {
       const z = az + uz * k * 0.5 + ux * foot
       // On the porch the prints lie on its boards (House: porch floor top at 0.24 m).
       const onPorch = HOME.faceX > 0 ? x < HOME.x + HOME.d / 2 : x > HOME.x - HOME.d / 2
-      out.push({ x, y: groundY(x, z) + (onPorch ? 0.25 : 0.015), z, yaw: Math.atan2(ux, uz) })
+      // yaw turns the print's toes (the top of the picture) to the way she walked.
+      out.push({ x, y: groundY(x, z) + (onPorch ? 0.25 : 0.02), z, yaw: Math.atan2(-ux, -uz), left: k % 2 !== 0 })
     }
   }
   walk(STEP_JAR.x, STEP_JAR.z, HOME_DOOR.x, HOME_DOOR.z, 0.12)
   walk(HOME_DOOR.x, HOME_DOOR.z, STEP_JAR.x, STEP_JAR.z, 0.12)
   return out
 })()
+
+/** One bare right foot, toes up, white on clear. The material tints it; a left foot is this, mirrored. */
+function drawFoot(c: CanvasRenderingContext2D, w: number, h: number) {
+  c.clearRect(0, 0, w, h)
+  c.fillStyle = '#fff'
+  // ball and arch, then the heel
+  c.beginPath()
+  c.ellipse(w * 0.54, h * 0.4, w * 0.3, h * 0.2, -0.08, 0, Math.PI * 2)
+  c.fill()
+  c.beginPath()
+  c.ellipse(w * 0.46, h * 0.64, w * 0.15, h * 0.14, 0.05, 0, Math.PI * 2)
+  c.fill()
+  c.beginPath()
+  c.ellipse(w * 0.45, h * 0.84, w * 0.2, h * 0.13, 0, 0, Math.PI * 2)
+  c.fill()
+  // five toes, the big one on the inside (left of the picture)
+  const toes: [number, number, number][] = [
+    [0.28, 0.12, 0.1],
+    [0.43, 0.075, 0.07],
+    [0.56, 0.07, 0.065],
+    [0.69, 0.095, 0.06],
+    [0.79, 0.135, 0.05],
+  ]
+  for (const [x, y, r] of toes) {
+    c.beginPath()
+    c.arc(w * x, h * y, w * r, 0, Math.PI * 2)
+    c.fill()
+  }
+}
+
+/** Foot size in metres: a small child's, drawn a little large so it reads from the road. */
+const PRINT_W = 0.12
+const PRINT_L = 0.26
+
+/**
+ * B10 Section 1: the wet bare prints, from the step lamp to the door and back. One instanced mesh,
+ * so they cost one draw call. Wet earth holds the lamp's light, so they are lighter than the mud.
+ */
+function HomePrints() {
+  const ref = useRef<THREE.InstancedMesh>(null)
+  const mat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: canvasTexture('home_foot', 64, 128, drawFoot),
+        color: '#9fb0c8',
+        emissive: '#1b2434',
+        roughness: 0.08,
+        metalness: 0.25,
+        alphaTest: 0.4,
+        side: THREE.DoubleSide,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    [],
+  )
+  useLayoutEffect(() => {
+    const m = ref.current
+    if (!m) return
+    const q = new THREE.Quaternion()
+    const e = new THREE.Euler()
+    const at = new THREE.Vector3()
+    const size = new THREE.Vector3()
+    const mx = new THREE.Matrix4()
+    HOME_PRINTS.forEach((p, i) => {
+      e.set(-Math.PI / 2, 0, p.yaw)
+      q.setFromEuler(e)
+      at.set(p.x, p.y, p.z)
+      size.set(p.left ? -PRINT_W : PRINT_W, PRINT_L, 1)
+      m.setMatrixAt(i, mx.compose(at, q, size))
+    })
+    m.instanceMatrix.needsUpdate = true
+    m.computeBoundingSphere()
+  }, [])
+  return <instancedMesh ref={ref} args={[undefined, mat, HOME_PRINTS.length]} raycast={noRay}>
+    <planeGeometry args={[1, 1]} />
+  </instancedMesh>
+}
 
 /** The ash line spans the final street at z -1020 (j7_ash marks it on the road's east half). */
 const ASH = (() => {
@@ -601,12 +679,7 @@ export function JourneyProps() {
       </group>
       {/* B10 Section 1 (journey slice 10): wet bare prints from the step lamp to the door and back,
           ending at the lamp, and a chalk arrow low on the gatepost beside it, pointing up the road */}
-      {HOME_PRINTS.map((p, i) => (
-        <mesh key={i} position={[p.x, p.y, p.z]} rotation={[-Math.PI / 2, 0, p.yaw]}>
-          <circleGeometry args={[0.06, 10]} />
-          <meshStandardMaterial color="#14110e" roughness={0.12} metalness={0.3} />
-        </mesh>
-      ))}
+      <HomePrints />
       <group position={[CHALK_POST.x, 0, CHALK_POST.z]}>
         <mesh position={[0, 0.5, 0]}>
           <boxGeometry args={[0.12, 1.0, 0.12]} />

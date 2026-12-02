@@ -288,6 +288,11 @@ export function ChoiceModal() {
   )
 }
 
+// DRAFT UI wording (not story): what to do before "Follow the route" works.
+const MAP_NEXT_LOCATE = 'First, find the village on the map.'
+const MAP_NEXT_TRACE = 'Next, trace the route.'
+const MAP_NEXT_MARK = 'Next, find the mark on the route.'
+
 export function MapModal() {
   const flags = useGame((s) => s.flags)
   const setFlag = useGame((s) => s.setFlag)
@@ -385,14 +390,27 @@ export function MapModal() {
           )}
         </svg>
 
+        {/* The next thing to do, in words, while "Follow the route" cannot be used yet. */}
+        {!marked && (
+          <p className="blood map-next" id="map-next">
+            {!located ? MAP_NEXT_LOCATE : !examined ? MAP_NEXT_TRACE : MAP_NEXT_MARK}
+          </p>
+        )}
         <div className="row">
           {located && !examined && (
             <button className="btn" onClick={() => setFlag('examined_map')}>Trace the route</button>
           )}
-          {/* Once the mark is found: she opens the door herself and walks out onto the street. */}
-          {marked && (
-            <button className="btn danger" onClick={leaveHome} autoFocus>Follow the route</button>
-          )}
+          {/* Always on the map, so the way out is visible at first glance. It works once the mark is
+              found: she opens the door herself and walks out onto the street. */}
+          <button
+            className="btn danger"
+            onClick={leaveHome}
+            disabled={!marked}
+            aria-describedby={marked ? undefined : 'map-next'}
+            autoFocus={marked}
+          >
+            Follow the route
+          </button>
           <button className="btn" onClick={close}>Fold it up <kbd>Esc</kbd></button>
         </div>
       </Paper>
