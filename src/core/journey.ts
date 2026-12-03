@@ -741,6 +741,22 @@ export function mulberry32(seed: number) {
 export const TREE_MIN_CLEARANCE = 1.4
 const MAX_TREES = 16000
 
+/**
+ * True when (x, z) is within `margin` metres of the garden path from the step lamp to her front door
+ * (B10 Section 1: the small prints run along it). No tree or bush grows here, so the prints can be seen.
+ */
+export function onHomePath(x: number, z: number, margin: number): boolean {
+  const lamp = LAMPS.find((l) => l.id === 'home_lamp')
+  const home = HOUSES.find((h) => h.id === 'home_house')
+  if (!lamp || !home) return false
+  const door = { x: home.x + home.faceX * (home.d / 2 - 1.5), z: home.z }
+  const dx = door.x - lamp.x
+  const dz = door.z - lamp.z
+  const len2 = dx * dx + dz * dz
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((x - lamp.x) * dx + (z - lamp.z) * dz) / len2))
+  return Math.hypot(x - (lamp.x + dx * t), z - (lamp.z + dz * t)) < margin
+}
+
 /** Trees along every road, never on a road and never inside a house. */
 export function generateTrees(seed = 7): Tree[] {
   const rand = mulberry32(seed)
@@ -772,6 +788,7 @@ export function generateTrees(seed = 7): Tree[] {
             if (out.length >= MAX_TREES) continue
             if (nearestRoad(x, z, n).clear < TREE_MIN_CLEARANCE) continue
             if (HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 1.2 && Math.abs(z - h.z) < h.d / 2 + 1.2)) continue
+            if (onHomePath(x, z, 3.5)) continue
             out.push({ x, z, s, dead })
           }
         }
@@ -823,6 +840,7 @@ export function generateUnderbrush(seed = 21): Bush[] {
         const z = pz + dx * side * off
         if (nearestRoad(x, z, n).clear < 0.35) continue
         if (HOUSES.some((h) => Math.abs(x - h.x) < h.w / 2 + 0.8 && Math.abs(z - h.z) < h.d / 2 + 0.8)) continue
+        if (onHomePath(x, z, 2.5)) continue
         out.push({ x, z, s: 0.5 + rand() * 0.9 })
       }
     })

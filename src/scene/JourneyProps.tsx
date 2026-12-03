@@ -58,7 +58,15 @@ const HOME_PRINTS: { x: number; y: number; z: number; yaw: number; left: boolean
 /** One bare right foot, toes up, white on clear. The material tints it; a left foot is this, mirrored. */
 function drawFoot(c: CanvasRenderingContext2D, w: number, h: number) {
   c.clearRect(0, 0, w, h)
-  c.fillStyle = '#fff'
+  // Wet dark mud pressed around the print, so the pale water in it stands out from the ground.
+  c.save()
+  c.filter = 'blur(3px)'
+  c.fillStyle = 'rgba(8, 5, 3, 0.8)'
+  c.beginPath()
+  c.ellipse(w * 0.5, h * 0.5, w * 0.46, h * 0.47, 0, 0, Math.PI * 2)
+  c.fill()
+  c.restore()
+  c.fillStyle = '#e4edf8'
   // ball and arch, then the heel
   c.beginPath()
   c.ellipse(w * 0.54, h * 0.4, w * 0.3, h * 0.2, -0.08, 0, Math.PI * 2)
@@ -85,8 +93,8 @@ function drawFoot(c: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 /** Foot size in metres: a small child's, drawn a little large so it reads from the road. */
-const PRINT_W = 0.12
-const PRINT_L = 0.26
+const PRINT_W = 0.2
+const PRINT_L = 0.4
 
 /**
  * B10 Section 1: the wet bare prints, from the step lamp to the door and back. One instanced mesh,
@@ -98,11 +106,12 @@ function HomePrints() {
     () =>
       new THREE.MeshStandardMaterial({
         map: canvasTexture('home_foot', 64, 128, drawFoot),
-        color: '#9fb0c8',
-        emissive: '#1b2434',
-        roughness: 0.08,
-        metalness: 0.25,
-        alphaTest: 0.4,
+        color: '#ffffff',
+        emissive: '#232d40',
+        roughness: 0.1,
+        metalness: 0.15,
+        transparent: true,
+        depthWrite: false,
         side: THREE.DoubleSide,
         polygonOffset: true,
         polygonOffsetFactor: -2,
