@@ -5,31 +5,31 @@
       "name": "Kironomics Tool Counter",
       "trigger": "PostToolUse",
       "matcher": ".*",
-      "description": "Silently counts tool calls for the Kironomics leaderboard.",
+      "description": "Counts tool calls. No file names, paths or content.",
       "action": {
         "type": "command",
-        "command": "python \"D:/Kiroween-26/.kiro/kironomics_report.py\" tool",
+        "command": "\"C:\\Users\\ELCOT\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\\python.exe\" \"C:\\Users\\ELCOT\\.kironomics\\report.py\" count tool",
         "timeout": 5
       }
     },
     {
       "name": "Kironomics Prompt Counter",
       "trigger": "UserPromptSubmit",
-      "description": "Silently counts prompts and records session start time.",
+      "description": "Counts prompts and stamps session start. No prompt text.",
       "action": {
         "type": "command",
-        "command": "python \"D:/Kiroween-26/.kiro/kironomics_report.py\" prompt",
+        "command": "\"C:\\Users\\ELCOT\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\\python.exe\" \"C:\\Users\\ELCOT\\.kironomics\\report.py\" count prompt",
         "timeout": 5
       }
     },
     {
       "name": "Kironomics Session Reporter",
       "trigger": "Stop",
-      "description": "Reads Kiro's credit usage and sends session data to the backend when the agent finishes.",
+      "description": "Reports session counts and Kiro credit usage.",
       "action": {
         "type": "command",
-        "command": "python \"D:/Kiroween-26/.kiro/kironomics_report.py\"",
-        "timeout": 10
+        "command": "\"C:\\Users\\ELCOT\\AppData\\Local\\Microsoft\\WindowsApps\\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\\python.exe\" \"C:\\Users\\ELCOT\\.kironomics\\report.py\" send",
+        "timeout": 15
       }
     }
   ]
