@@ -7,6 +7,7 @@ import {
   BOUNDS,
   BRIDGE,
   HOUSES,
+  KEEPERS_HOUSE,
   LAMPS,
   RIVER_HALF_WIDTH,
   RIVER_PTS,
@@ -514,6 +515,8 @@ const toProp = (h: (typeof HOUSES)[number]): Prop => ({
   solid: true,
 })
 
+const keeper: Prop = { id: 'keepers_house', ...KEEPERS_HOUSE, solid: true }
+const keeperY = groundY(KEEPERS_HOUSE.x, KEEPERS_HOUSE.z)
 function Houses() {
   const lightsOut = useGame((s) => s.fx.lightsOut)
   const items = useMemo(
@@ -531,6 +534,8 @@ function Houses() {
       {items.map(({ h, p, y, ry }) => (
         <CulledHouse key={h.id} p={p} y={y} ry={ry} lit={h.lit && !lightsOut.includes(h.id)} />
       ))}
+      {/* The Keeper's House shuts the end of the street. Its front faces the street (south, local +z). */}
+      <CulledHouse p={keeper} y={keeperY} ry={0} lit={false} />
     </>
   )
 }

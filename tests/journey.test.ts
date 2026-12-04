@@ -238,7 +238,7 @@ describe('terrain', () => {
 describe('distance to go', () => {
   it('starts at the full route and ends near zero', () => {
     expect(distanceToGoal(SPAWN.x, SPAWN.z)).toBeGreaterThan(ROUTE_LENGTH - 5)
-    expect(distanceToGoal(608, -1100)).toBeLessThan(5)
+    expect(distanceToGoal(608, -1152)).toBeLessThan(5)
   })
 
   it('never grows while walking forward along the route', () => {

@@ -620,6 +620,8 @@ The further along the road, the more the Answer has taken. Because it can only r
 
 ### Section 7: Arrival at the Hidden Village (`j_arrive`, zone (608, -1072))
 
+- **[IMPL] Layout, DRAFT (no story added).** The street no longer ends at the foot of a hill. Hollowdene stands on a flat floor south of the gate: the final street runs on to z -1152 between two rows of dark houses (the `hd_` houses and the `fin_` houses) and ends at the Keeper's House (north end of the village, B12). `j_arrive` is now completed at (608, -1140) at the end of that street, not at (608, -1072). The valley's festival lights are now the front windows of those houses. Three claimed windows stay lit (`CLAIMED_HOUSES` in `src/core/journey.ts`). Which houses, and every position, are the implementation's choice: owner to confirm.
+
 **Main objective.** Reach the gate, see the village for what it is, and announce yourself.
 
 | Sub-flag | Kind | What the player does | Object (ID, ≈ position) |

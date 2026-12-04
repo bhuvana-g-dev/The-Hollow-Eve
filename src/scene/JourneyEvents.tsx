@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { GATE_AT, INTERACT_POS, type Fx } from '../core/content'
 import { CHIME, ECHO, SHRINES, SHRINE_VOICE, dunmereEchoes, facing } from '../core/cues'
 import { FOREST, FOREST_LAMPS, newForestOut, stepForest, tapVolume } from '../core/forest'
-import { HOUSES, VILLAGE2_LIT, baseHeight, distanceToGoal, groundY, routeAhead, type HouseSpec } from '../core/journey'
+import { CLAIMED_HOUSES, HOUSES, VILLAGE2_LIT, baseHeight, distanceToGoal, groundY, routeAhead, type HouseSpec } from '../core/journey'
 import { BEAT, HILL, stepHill, stepsBehind, type HillPhase } from '../core/hill'
 import { BOATS, boatS, riverAt } from '../core/river'
 import { WATCHER_LIGHTS, WATCHER_PRINTS, WATCHER_SPOTS, stepWatcher } from '../core/watcher'
@@ -162,20 +162,26 @@ function HillBell() {
 /**
  * Section 6: from the hill the valley looks lit like a festival: hundreds of windows. The lights
  * die when the gate lamp is lit (Section 7). They ignore the fog so they show from the overlook.
- * Placement is the implementation's design (DRAFT).
+ * Every window of Hollowdene's houses glows like a festival, seen from the hill. Placement is the
+ * implementation's design (DRAFT): two front windows per house, on the street side. The three claimed
+ * houses keep one lit window.
  */
-const FESTIVAL = 140
+const VILLAGE_FRONTS = HOUSES.filter((h) => (h.id.startsWith('fin_') || h.id.startsWith('hd_')) && !h.lit)
+const FEST_MATS: THREE.Matrix4[] = []
+const CLAIMED_MATS: THREE.Matrix4[] = []
+for (const h of VILLAGE_FRONTS) {
+  for (const dz of [-1.5, 1.5]) {
+    // 1 m wide: from the overlook, 200 m away, a 0.5 m light was under a pixel and the valley could not be seen.
+    const m = at(h.x + h.faceX * 1.65, groundY(h.x, h.z) + 1.7, h.z + dz, 0.5, 1.1, 1.0)
+    if (dz > 0 && (CLAIMED_HOUSES as readonly string[]).includes(h.id)) CLAIMED_MATS.push(m)
+    else FEST_MATS.push(m)
+  }
+}
+const FESTIVAL = FEST_MATS.length
 const FEST_COLOR = new THREE.Color('#ffc070')
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0)
 /** How long the festival takes to die, house by house, once the gate lamp is lit (ms, DRAFT). */
 const FEST_DIE_MS = 5500
-/** The three claimed windows that stay lit (B10 Section 7). Placement DRAFT. */
-const CLAIMED = [
-  [596, -1110],
-  [622, -1118],
-  [610, -1140],
-] as const
-
 function FestivalGlow() {
   const lampLit = useGame((s) => !!s.flags.j7_lamp)
   const mesh = useRef<THREE.InstancedMesh>(null!)
@@ -185,25 +191,15 @@ function FestivalGlow() {
   const wasDark = useRef(!useGame.getState().flags.j7_lamp)
   const dieAt = useRef<number | null>(null)
   const res = useMemo(() => {
-    const mats: THREE.Matrix4[] = []
     let seed = 11
     const r = () => {
       seed = (seed * 16807) % 2147483647
       return seed / 2147483647
     }
-    for (let i = 0; i < FESTIVAL; i++) {
-      const a = r() * Math.PI * 2
-      const d = 12 + r() * 40
-      const x = 608 + Math.cos(a) * d * 1.2
-      const z = -1125 + Math.sin(a) * d
-      // 1 m wide: from the overlook, 200 m away, a 0.5 m light was under a pixel and the valley could not be seen.
-      mats.push(at(x, groundY(x, z) + 1.2 + r() * 2.5, z, 1, 1.2, 1))
-    }
     // Journey slice 10 (B10 Section 7): "house by house". Each light has its own moment to die.
     const order = new Float32Array(FESTIVAL)
     for (let i = 0; i < FESTIVAL; i++) order[i] = r() * FEST_DIE_MS
-    const claimed = CLAIMED.map(([x, z]) => at(x, groundY(x, z) + 1.6, z, 0.7, 0.8, 0.7))
-    return { mats, order, claimed, dead: new Uint8Array(FESTIVAL) }
+    return { mats: FEST_MATS, order, claimed: CLAIMED_MATS, dead: new Uint8Array(FESTIVAL) }
   }, [])
 
   useLayoutEffect(() => {

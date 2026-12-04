@@ -39,7 +39,7 @@ const ROAD_DEFS: RoadDef[] = [
   { id: 'river_road', correct: true, halfWidth: 2.2, area: 'river', ctrl: [[214, -620], [250, -640], [300, -650], [320, -650]] },
   { id: 'bridge', correct: true, halfWidth: 1.6, area: 'river', ctrl: [[320, -650], [340, -650]] },
   { id: 'hill_path', correct: true, halfWidth: 2.0, area: 'hill', ctrl: [[340, -650], [372, -690], [402, -742], [388, -790], [418, -832], [468, -850], [478, -902], [520, -932], [560, -950], [598, -962]] },
-  { id: 'final_street', correct: true, halfWidth: 3.8, area: 'final', ctrl: [[598, -962], [604, -1000], [608, -1040], [608, -1080], [608, -1100]] },
+  { id: 'final_street', correct: true, halfWidth: 3.8, area: 'final', ctrl: [[598, -962], [604, -1000], [608, -1040], [608, -1080], [608, -1152]] },
 
   { id: 'w_town_west', correct: false, halfWidth: 2.0, area: 'village1', ctrl: [[30, -190], [-6, -196], [-44, -204], [-80, -198]] },
   { id: 'w_town_east', correct: false, halfWidth: 2.0, area: 'village1', ctrl: [[38, -225], [76, -230], [112, -222], [140, -236]] },
@@ -338,7 +338,7 @@ export const PLACES: Place[] = [
   { id: 'village2', name: 'Second village', x: 204, z: -580, flag: 'j_village2' },
   { id: 'river', name: 'River crossing', x: 330, z: -650, flag: 'j_river' },
   { id: 'hill', name: 'Hill path', x: 418, z: -832, flag: 'j_hill' },
-  { id: 'final', name: 'Final destination', x: 608, z: -1070, flag: 'j_arrive' },
+  { id: 'final', name: 'Final destination', x: 608, z: -1140, flag: 'j_arrive' },
 ]
 
 export interface StepZone extends Pt {
@@ -354,7 +354,7 @@ export const STEP_ZONES: StepZone[] = [
   { flag: 'j_village2', x: 214, z: -616, r: 8 },
   { flag: 'j_river', x: 341, z: -650, r: 4 },
   { flag: 'j_hill', x: 598, z: -962, r: 9 },
-  { flag: 'j_arrive', x: 608, z: -1072, r: 8 },
+  { flag: 'j_arrive', x: 608, z: -1140, r: 8 },
 ]
 
 export const SPAWN = { x: 0, z: 0, yaw: 0 }
@@ -402,7 +402,7 @@ export const FOG_ZONES: FogZone[] = [
   { x: 0, z: -20, r: 40, fade: 60, far: 38 },
   { x: 130, z: -390, r: 60, fade: 120, far: 30 }, // closes in gradually along the forest road
   { x: 470, z: -880, r: 110, fade: 90, far: 20 }, // hill path
-  { x: 610, z: -1040, r: 40, fade: 60, far: 26 },
+  { x: 610, z: -1075, r: 50, fade: 90, far: 26 }, // the hollow: wide fade, so the fog never changes fast along the street
 ]
 
 export interface Weather {
@@ -454,16 +454,18 @@ interface Bump {
 /** One broad rise toward the hidden village, rolling hills in the forest, and a ring of hills around the village. */
 const BUMPS: Bump[] = [
   { x: 620, z: -980, a: 34, s: 150 },
-  { x: 690, z: -1040, a: 36, s: 30 },
-  { x: 610, z: -1160, a: 40, s: 34 },
-  { x: 530, z: -1050, a: 34, s: 28 },
+  // DRAFT: the ring of hills stands back from the village floor (plateau below), so the street can run on into it.
+  { x: 750, z: -1090, a: 36, s: 30 },
+  { x: 610, z: -1240, a: 40, s: 30 },
+  { x: 466, z: -1090, a: 34, s: 28 },
   { x: 130, z: -330, a: 7, s: 40 },
   { x: 205, z: -440, a: 6, s: 35 },
   { x: -40, z: -300, a: 8, s: 50 },
   { x: 60, z: -470, a: 7, s: 45 },
 ]
 
-const PLATEAU = { x: 606, z: -1030, r0: 55, r1: 85, y: 34 }
+/** The flat floor of the hollow where Hollowdene stands (the gate at z -1004 to the Keeper's House at z -1163). */
+const PLATEAU = { x: 606, z: -1075, r0: 85, r1: 115, y: 34 }
 
 /** The river, drawn through the bridge at (330, -650). */
 export const RIVER_PTS: Pt[] = sampleCurve(
@@ -599,6 +601,24 @@ function street(
 /** Which houses have a light on: a normal village, a nearly empty one, a quiet one. */
 export const VILLAGE2_LIT = ['v2_w_528', 'v2_e_596']
 
+/** DRAFT (layout only): the second row of Hollowdene's houses, 25 m either side of the street, facing it. */
+const VILLAGE_ROW: HouseSpec[] = [-1030, -1048, -1066, -1084, -1102, -1120, -1138].flatMap((z, i) =>
+  ([-1, 1] as const).map((side): HouseSpec => ({
+    id: `hd_${side < 0 ? 'w' : 'e'}_${Math.abs(z)}`,
+    x: 608 + side * 25,
+    z,
+    faceX: side < 0 ? 1 : -1,
+    lit: false,
+    w: HOUSE_SIZE,
+    d: HOUSE_SIZE,
+    h: 3.2,
+    color: COLORS[(i + (side < 0 ? 0 : 1)) % COLORS.length],
+  })),
+)
+/** The Keeper's House closes the street (story.md: it stands at the north end of Hollowdene). Faces south, to the street. DRAFT placement. */
+export const KEEPERS_HOUSE = { x: 608, z: -1164, w: 9, d: 8, h: 4, color: '#463e38' }
+/** The three claimed windows that stay lit when the festival dies (B10 Section 7). DRAFT: which houses. */
+export const CLAIMED_HOUSES = ['hd_w_1120', 'hd_e_1084', 'fin_w_1132'] as const
 export const HOUSES: HouseSpec[] = [
   {
     id: 'home_house',
@@ -613,7 +633,9 @@ export const HOUSES: HouseSpec[] = [
   },
   ...street('v1', 'village1_street', [-166, -178, -204, -216, -244], (_id, i) => i % 4 !== 3),
   ...street('v2', 'village2_street', [-512, -528, -556, -570, -596, -610], (id) => VILLAGE2_LIT.includes(id)),
-  ...street('fin', 'final_street', [-992, -1008, -1034, -1050, -1074, -1094, -1104], (id) => id === 'fin_e_1034'), // DRAFT: the last two pairs are the first houses of Hollowdene, where the street runs on (layout only, no story)
+  ...street('fin', 'final_street', [-992, -1008, -1034, -1050, -1074, -1096, -1114, -1132], (id) => id === 'fin_e_1034'),
+  // DRAFT (layout only, no story): a second row of dark houses either side of the street, so the hollow reads as a village.
+  ...VILLAGE_ROW,
 ]
 
 // ------------------------------------------------------------- lamps
@@ -657,7 +679,8 @@ export const LAMPS: Lamp[] = [
   { id: 'bridge_lamp_e', x: 339, z: -654, on: false, group: 'bridge', onWhen: 'j5_bridge' },
   // The street lamp stands past the gate (z -1012), clear of the gate lamp j7_lamp at z -1001
   // (it used to stand at -1000, about 1 m from it). It dies with the festival lights (j7_lamp).
-  ...lamps('final_street', [-1012, -1040], (z) => z === -1012, 'final_street'),
+  // Past the gate the street lamps stand dark, one by one down to the Keeper's House (DRAFT: placement only).
+  ...lamps('final_street', [-1012, -1040, -1070, -1100, -1130, -1148], (z) => z === -1012, 'final_street'),
 ]
 
 /** Old lamp posts at long intervals on the forest road and hill path, so there is light to walk toward. */
@@ -898,7 +921,7 @@ export interface MapView {
 }
 
 /** The whole journey, with a margin. */
-export const FULL_MAP_VIEW: MapView = { x: -170, z: -1160, w: 930, h: 1230 }
+export const FULL_MAP_VIEW: MapView = { x: -170, z: -1190, w: 930, h: 1260 }
 
 /** The window the small live map shows, centred on the player. */
 export function followView(x: number, z: number, w: number, h: number): MapView {
