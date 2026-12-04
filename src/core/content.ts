@@ -9,6 +9,7 @@ import {
   BOUNDS as JOURNEY_BOUNDS,
   HOUSES as JOURNEY_HOUSES,
   LAMPS as JOURNEY_LAMPS,
+  LEG_GATES,
   SPAWN as JOURNEY_SPAWN,
   STEP_ZONES,
   groundY,
@@ -1846,6 +1847,8 @@ export const WORLD: Record<SceneId, World> = {
       { id: 'j5_deck_gap', x: GAP.x, z: -650, w: GAP.w, d: 4, h: 0.2, color: '#05070a', solid: true, until: 'j5_bridge' },
       // Section 7 (journey slice 10): the gate of Hollowdene, shut behind the hero (drawn by JourneyProps).
       { id: 'j7_gate_shut', ...GATE_AT, w: 8.4, d: 0.4, h: 2.0, color: '#2a2420', solid: true, after: 'j7_through' },
+      // The end of each leg holds the hero until the leg is done (journey.ts LEG_GATES). Invisible.
+      ...LEG_GATES.map((g) => ({ id: g.id, x: g.x, z: g.z, w: g.size, d: g.size, h: 2, color: '#000000', solid: true, until: g.until })),
     ],
   },
 }

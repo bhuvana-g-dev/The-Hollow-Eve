@@ -621,6 +621,7 @@ The further along the road, the more the Answer has taken. Because it can only r
 ### Section 7: Arrival at the Hidden Village (`j_arrive`, zone (608, -1072))
 
 - **[IMPL] Layout, DRAFT (no story added).** The street no longer ends at the foot of a hill. Hollowdene stands on a flat floor south of the gate: the final street runs on to z -1152 between two rows of dark houses (the `hd_` houses and the `fin_` houses) and ends at the Keeper's House (north end of the village, B12). `j_arrive` is now completed at (608, -1140) at the end of that street, not at (608, -1072). The valley's festival lights are now the front windows of those houses. Three claimed windows stay lit (`CLAIMED_HOUSES` in `src/core/journey.ts`). Which houses, and every position, are the implementation's choice: owner to confirm.
+- **[IMPL] Soft gates, DRAFT (no story added).** So the hero cannot walk past a leg and end at "0 m to go" with a mandatory sub-objective still undone, an invisible gate holds her at the end of each of the first five legs (and just inside the gate of Hollowdene until the gate lamp is lit). It opens when the leg's step is complete, and the existing caption "Not yet: ..." names what is missing. No fail, no damage. See `LEG_GATES` in `src/core/journey.ts`.
 
 **Main objective.** Reach the gate, see the village for what it is, and announce yourself.
 

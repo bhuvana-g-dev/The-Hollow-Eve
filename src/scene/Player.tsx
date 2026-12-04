@@ -12,7 +12,7 @@ import { findInteractable, isAvailable, missingSubText, zoneReady } from '../cor
 import { candidatesFor, pickTarget } from '../core/targeting'
 import { HeroAvatar, type Motion, type Rig } from './Hero'
 import { flickerFactor } from './fx'
-import { constrainToRoads, groundY } from '../core/journey'
+import { LEG_GATES, constrainToRoads, groundY } from '../core/journey'
 import { live, trackTrail } from '../state/live'
 import { encounter } from '../state/encounter'
 import { LAMPLIGHTER } from '../core/walker'
@@ -393,6 +393,19 @@ export function Player() {
             const missing = missingSubText(z.flag, g.flags)
                   // Only the first letter is lowered: a key name in the text, such as "(press M)", keeps its capital.
             if (missing) g.say(`Not yet: ${missing.charAt(0).toLowerCase()}${missing.slice(1)}.`) // DRAFT wording
+          }
+        }
+      }
+      // A leg gate with no step zone beside it (the gate of Hollowdene) holds her too: say what is missing, once.
+      if (blockedIn === null && sceneId === 'journey') {
+        for (let i = 0; i < LEG_GATES.length; i++) {
+          const lg = LEG_GATES[i]
+          if (g.flags[lg.until] || Math.hypot(b.x - lg.x, b.z - lg.z) >= lg.size / 2 + 2.5) continue
+          blockedIn = lg.id
+          if (nagged.current !== lg.id) {
+            nagged.current = lg.id
+            const missing = missingSubText(lg.step, g.flags)
+            if (missing) g.say(`Not yet: ${missing.charAt(0).toLowerCase()}${missing.slice(1)}.`) // DRAFT wording (same as the step zones')
           }
         }
       }

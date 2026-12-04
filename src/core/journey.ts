@@ -357,6 +357,33 @@ export const STEP_ZONES: StepZone[] = [
   { flag: 'j_arrive', x: 608, z: -1140, r: 8 },
 ]
 
+/**
+ * A soft gate across the marked route at the end of a leg. It is solid until `until` is set, so the hero
+ * cannot walk on past what the leg still needs from her (its mandatory sub-objectives) and end up at "0 m to
+ * go" with the step undone and the missing thing far behind her. No fail and no damage: she is just held,
+ * and the game says what is missing (`missingSubText(step, flags)`). Invisible. DRAFT: placement only.
+ */
+export interface LegGate extends Pt {
+  id: string
+  /** The journey step whose mandatory sub-objectives are named when the hero stands at the gate. */
+  step: string
+  /** The gate opens when this flag is set. */
+  until: string
+  /** Side of the square blocker in metres: wider than the road, so it cannot be walked around. */
+  size: number
+}
+/** Legs that end in a gate. The bridge (j_river) is already shut by its missing planks. j_arrive ends at the Keeper's House. */
+const GATED_STEPS = ['j_leave', 'j_village1', 'j_forest', 'j_village2', 'j_hill']
+export const LEG_GATES: LegGate[] = [
+  ...STEP_ZONES.filter((z) => GATED_STEPS.includes(z.flag)).map((z): LegGate => {
+    const size = 2 * (ROADS[nearestRoad(z.x, z.z, newNearest()).road].halfWidth + 1.2)
+    // Just past the step's zone, so the hero standing at the gate is still inside the zone (which says what is missing).
+    const p = routeAhead(z.x, z.z, size / 2 + 0.4, { x: 0, z: 0 })
+    return { id: `gate_${z.flag}`, step: z.flag, until: z.flag, x: p.x, z: p.z, size }
+  }),
+  // Hollowdene: held at the gate until the gate board is read and the gate lamp is lit (B10 Section 7).
+  { id: 'gate_hollowdene', step: 'j_arrive', until: 'j7_lamp', ...roadside('final_street', -1010, 1, -3.8), size: 10 },
+]
 export const SPAWN = { x: 0, z: 0, yaw: 0 }
 export const BOUNDS = { minX: -260, maxX: 860, minZ: -1240, maxZ: 120 }
 

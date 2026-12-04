@@ -7,6 +7,7 @@ import {
   FULL_MAP_VIEW,
   HOUSES,
   LAMPS,
+  LEG_GATES,
   PLACES,
   RIVER_PTS,
   ROADS,
@@ -78,8 +79,10 @@ function lane(pts: readonly Pt[], off: number): Pt[] {
   })
 }
 
-// Planks laid: the one blocker on the route that is meant to hold the hero until a task is done.
-const OPEN = { j5_bridge: true } as const
+// The blockers on the route that hold the hero until a task is done: the planks, and the soft gate at the end of each leg.
+const GATES_OPEN: Record<string, true> = Object.fromEntries(LEG_GATES.map((g) => [g.until, true]))
+// Planks laid and every leg done: nothing holds her.
+const OPEN: Record<string, true> = { j5_bridge: true, ...GATES_OPEN }
 
 describe('walking every road with the real movement code', () => {
   const boxes = boxesFor({ ...OPEN })
@@ -131,7 +134,7 @@ describe('walking every road with the real movement code', () => {
   })
 
   it('without the planks the hero is held at the gap, with all the road before it open', () => {
-    const shut = boxesFor({})
+    const shut = boxesFor({ ...GATES_OPEN })
     const path: Pt[] = []
     for (const r of ROADS.filter((q) => q.correct)) path.push(...r.pts.slice(path.length ? 1 : 0))
     const out = walkPath({ x: SPAWN.x, z: SPAWN.z }, path, shut)
