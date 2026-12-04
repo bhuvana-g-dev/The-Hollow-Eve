@@ -74,6 +74,7 @@ describe('captions stay long enough to read, and queue instead of overwriting', 
   it('the diary log keeps story lines, skips nags and pickups, and stays bounded', () => {
     expect(isWorthKeeping('Not yet: take the matches.')).toBe(false)
     expect(isWorthKeeping('Matches added')).toBe(false)
+  expect(isWorthKeeping('Old map added (press M)')).toBe(false) // a pickup notice with a key hint is still not story
     expect(isWorthKeeping('The river goes still.')).toBe(true)
     expect(logHeard(['a'], 'a')).toEqual(['a'])
     let log: string[] = []

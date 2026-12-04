@@ -47,6 +47,7 @@ const CUE_VOL: Record<CueSound, number> = {
   breath: 0.5,
   lateStep2: 0.45,
   shrineVoice: 0.16, // faint (B10)
+  bats: 0.38, // a soft flutter overhead, never loud
 }
 
 const FX_VOL: Record<FxName, number> = {

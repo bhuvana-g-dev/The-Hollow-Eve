@@ -196,7 +196,8 @@ function FestivalGlow() {
       const d = 12 + r() * 40
       const x = 608 + Math.cos(a) * d * 1.2
       const z = -1125 + Math.sin(a) * d
-      mats.push(at(x, groundY(x, z) + 1.2 + r() * 2.5, z, 0.5, 0.6, 0.5))
+      // 1 m wide: from the overlook, 200 m away, a 0.5 m light was under a pixel and the valley could not be seen.
+      mats.push(at(x, groundY(x, z) + 1.2 + r() * 2.5, z, 1, 1.2, 1))
     }
     // Journey slice 10 (B10 Section 7): "house by house". Each light has its own moment to die.
     const order = new Float32Array(FESTIVAL)

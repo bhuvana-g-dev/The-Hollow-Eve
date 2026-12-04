@@ -317,7 +317,8 @@ describe('content integrity', () => {
     expect(Object.keys(LETTER)).toEqual(['lines']) // no back side
     const map = INTERACTABLES.find((i) => i.id === 'old_map')!
     expect(resolveInteraction(map, {}, []).ok).toBe(false) // shut trunk
-    expect(resolveInteraction(map, { trunk_open: true }, []).ok).toBe(true)
+    expect(resolveInteraction(map, { trunk_open: true }, []).ok).toBe(false) // the letter comes first
+    expect(resolveInteraction(map, { trunk_open: true, found_letter: true }, []).ok).toBe(true)
     const trunk = WORLD.room.props.find((p) => p.id === 'trunk')!
     for (const id of ['letter_pick', 'old_map']) {
       const at = INTERACT_POS[id]

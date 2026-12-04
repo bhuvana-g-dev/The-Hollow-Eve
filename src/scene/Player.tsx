@@ -19,6 +19,23 @@ import { LAMPLIGHTER } from '../core/walker'
 import { cues } from '../state/cues' // journey slice 10: the lantern warms
 import { audio } from '../audio/audio'
 import { newPose, roomLeave, streetWalk } from '../core/departure'
+import { VALLEY, gesturePose, headingTo, hollowHeading, newGesturePose, type GestureId } from '../core/gestures'
+import { INTERACT_POS } from '../core/content'
+
+/** The staged-moment pose, written every frame and never reallocated. */
+const GP = newGesturePose()
+/** How far her body tips forward at the hollow oak (radians), and how far the crouch lowers her hips (m). */
+const LEAN_MAX = 1.15
+const CROUCH_DROP = 0.12
+/** Hip height: the body bends about this point. */
+const HIP = 0.9
+/** How high the camera rises above the ground while she looks out over the valley (m). */
+const OVERLOOK_EYE = 4
+/** The camera swings this far (radians) round to her side while she holds the slate up, so it can be seen. */
+const HOLD_ORBIT = 0.95
+/** The camera's far plane while she looks out over the valley (about 200 m away), and normally. */
+const FAR_WIDE = 460
+const FAR_NORMAL = 120
 
 /** The cutscene's pose, written every frame and never reallocated. */
 const POSE = newPose()
@@ -80,6 +97,12 @@ export function Player() {
   const nagged = useRef<string | null>(null)
   /** "Follow the route": which part is running, its clock, where she began, and what has been done. */
   const cut = useRef({ part: null as 'room' | 'street' | null, t: 0, fromX: 0, fromZ: 0, creaked: false, faded: false })
+  /** A staged moment (src/core/gestures.ts): which one, its clock, where she began, and the sound done. */
+  const ges = useRef({ id: null as GestureId | null, t: 0, fromX: 0, fromZ: 0, sound: false })
+  /** The body bends about her hip (the oak's hollow), the slate she holds up, and the wide far plane. */
+  const bend = useRef<THREE.Group>(null!)
+  const held = useRef<THREE.Group>(null!)
+  const farWide = useRef(false)
 
   const world = WORLD[sceneId]
   // Doors that open by flag (N4) stop blocking once their flag is set, so the boxes follow the flags.
@@ -112,7 +135,7 @@ export function Player() {
       // The pause menu has the keyboard (its own Esc and Tab handling).
       if (g().paused) return
       // She is walking herself out ("Follow the route"): only Esc (pause) works until she stops.
-      if (g().leaving) {
+      if (g().leaving || g().acting) {
         if (e.code === 'Escape') g().pause()
         return
       }
@@ -150,7 +173,7 @@ export function Player() {
     }
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
     const onMouseMove = (e: MouseEvent) => {
-      if (document.pointerLockElement !== el || g().paused) return
+      if (document.pointerLockElement !== el || g().paused || g().acting) return
       const b = body.current
       // Sensitivity and invert-Y from the settings (read on the event, not through React state).
       const st = useSettings.getState()
@@ -208,7 +231,7 @@ export function Player() {
     if (g.phase !== 'playing' || g.paused) return
     const b = body.current
     const dt = Math.min(rawDt, 0.05)
-    const canMove = g.modal === 'none' && !g.fade && !g.leaving
+    const canMove = g.modal === 'none' && !g.fade && !g.leaving && !g.acting
     const cam = CAM[sceneId]
     let moving = false
     let running = false
@@ -257,6 +280,59 @@ export function Player() {
       }
       if (part === 'street' && pose.done) g.endLeaving()
     }
+
+    // A staged moment (src/core/gestures.ts): at the hollow oak she steps up, crouches and puts her
+    // head and hand into the hollow, and draws the slate out; at the overlook she faces the valley
+    // and the camera swings out over her shoulder. The store ends it and then runs the interaction.
+    const gs = ges.current
+    const gid = g.acting ? g.acting.id : null
+    if (gid !== gs.id) {
+      gs.id = gid
+      gs.t = 0
+      gs.fromX = b.x
+      gs.fromZ = b.z
+      gs.sound = false
+    }
+    let bendLean = 0
+    let bendDrop = 0
+    let gHold = 0
+    let gLook = 0
+    if (gid) {
+      // Real elapsed time, not the capped `dt` (0.05 s): the store ends the moment on a wall-clock timer
+      // that also stops while paused, and frames stop while paused too, so the two stay in step even at a
+      // low frame rate. Only a stall of over a second is clipped.
+      gs.t += Math.min(rawDt, 1)
+      const gp = gesturePose(gid, gs.t, GP)
+      let want = b.heading
+      if (gid === 'hollow') {
+        // The trunk stands behind the prompt, away from the road. She walks to the spot in front of it
+        // in the first 0.6 s, then steps in (gp.step).
+        want = hollowHeading()
+        const p = INTERACT_POS.j3_hollow
+        const sx = Math.sin(want)
+        const sz = Math.cos(want)
+        const k = Math.min(1, gs.t / 0.6)
+        const ease = k * k * (3 - 2 * k)
+        b.x = gs.fromX + (p.x + sx * 0.2 - gs.fromX) * ease - sx * gp.step * 0.35
+        b.z = gs.fromZ + (p.z + sz * 0.2 - gs.fromZ) * ease - sz * gp.step * 0.35
+        // The slate drags out of the hollow: the same dry scrape the torn page makes.
+        if (gs.t > 2.3 && !gs.sound) {
+          gs.sound = true
+          audio.cue('pageScrape', 0.7)
+        }
+      } else {
+        want = headingTo(b.x, b.z, VALLEY.x, VALLEY.z)
+      }
+      b.heading += angleDelta(b.heading, want) * Math.min(1, dt * 8)
+      b.yaw += angleDelta(b.yaw, b.heading) * Math.min(1, dt * 3) // the camera settles behind her
+      moving = false
+      reach = gp.reach
+      bendLean = gp.lean
+      bendDrop = gp.crouch
+      gHold = gp.hold
+      gLook = gp.look
+    }
+    live.gHold = gHold
 
     if (canMove) {
       const k = keys.current
@@ -315,7 +391,8 @@ export function Player() {
           if (nagged.current !== z.flag) {
             nagged.current = z.flag
             const missing = missingSubText(z.flag, g.flags)
-            if (missing) g.say(`Not yet: ${missing.toLowerCase()}.`) // DRAFT wording
+                  // Only the first letter is lowered: a key name in the text, such as "(press M)", keeps its capital.
+            if (missing) g.say(`Not yet: ${missing.charAt(0).toLowerCase()}${missing.slice(1)}.`) // DRAFT wording
           }
         }
       }
@@ -356,6 +433,16 @@ export function Player() {
     if (sceneId === 'journey') trackTrail(b.x, b.z)
     root.current.position.set(b.x, gy + (g.reduceMotion ? 0 : Math.abs(swing) * 0.03), b.z)
     root.current.rotation.y = b.heading
+    // Bend at the hip (head first into the hollow), and hold the slate up once it is out.
+    bend.current.rotation.x = -bendLean * LEAN_MAX
+    bend.current.position.y = HIP - bendDrop * CROUCH_DROP
+    // First person at the overlook: her body is not drawn while the camera is at her head.
+    bend.current.visible = gLook < 0.5
+    held.current.visible = gHold > 0.01
+    if (gHold > 0.01) {
+      held.current.position.set(0.04, 0.7 + gHold * 0.55, -0.7 + gHold * 0.32)
+      held.current.rotation.x = -0.3 - gHold * 0.7
+    }
 
     // lantern light, flickers with the room lamp during reactions
     // Out: no light until relit. Hooded: a dim glow (Q, with the hooded lamp).
@@ -368,8 +455,10 @@ export function Player() {
 
     // follow camera, pulled in when a wall or tall object is in the way
     const horiz = cam.dist * Math.cos(b.pitch)
-    let cx = b.x + Math.sin(b.yaw) * horiz
-    let cz = b.z + Math.cos(b.yaw) * horiz
+    // While she holds the slate up, the camera swings round to her side: from behind, her body hides it.
+    const camYaw = b.yaw + gHold * HOLD_ORBIT
+    let cx = b.x + Math.sin(camYaw) * horiz
+    let cz = b.z + Math.cos(camYaw) * horiz
     let cy = cam.look + cam.dist * Math.sin(b.pitch)
     let t = 1
     for (const box of camBlockers) t = Math.min(t, segmentEnter(b.x, b.z, cx, cz, box))
@@ -390,8 +479,33 @@ export function Player() {
     cy = Math.min(cam.ceiling, Math.max(0.4, cy)) + gy
     // Keep the camera above rising ground behind the hero.
     if (sceneId === 'journey') cy = Math.max(cy, groundY(cx, cz) + 0.5)
+    let lx = b.x
+    let ly = cam.look + gy
+    let lz = b.z
+    if (gLook > 0.001) {
+      // The overlook: the camera slides to her head and looks out over the valley, a little downhill.
+      const dx = VALLEY.x - b.x
+      const dz = VALLEY.z - b.z
+      const len = Math.hypot(dx, dz) || 1
+      // About 4 m up, as if she stood on the ledge: low brush and rocks at the overlook would block a view from her head.
+      const hy = gy + OVERLOOK_EYE
+      cx += (b.x - (dx / len) * 0.3 - cx) * gLook
+      cy += (hy - cy) * gLook
+      cz += (b.z - (dz / len) * 0.3 - cz) * gLook
+      lx += (b.x + (dx / len) * 90 - lx) * gLook
+      ly += (hy - 8 - ly) * gLook
+      lz += (b.z + (dz / len) * 90 - lz) * gLook
+    }
+    // The valley is beyond the normal draw distance, so the far plane widens only while she looks.
+    const wide = gLook > 0.001
+    if (wide !== farWide.current) {
+      farWide.current = wide
+      const pc = camera as THREE.PerspectiveCamera
+      pc.far = wide ? FAR_WIDE : FAR_NORMAL
+      pc.updateProjectionMatrix()
+    }
     camera.position.set(cx, cy, cz)
-    camera.lookAt(b.x, cam.look + gy, b.z)
+    camera.lookAt(lx, ly, lz)
 
     // nearest thing in front of the hero
     let id: string | null = null
@@ -406,7 +520,23 @@ export function Player() {
 
   return (
     <group ref={root}>
-      <HeroAvatar kind={heroKind} rig={rig} motion={motion} />
+      {/* She bends about the hip: the pivot sits at hip height and the figure hangs below it. */}
+      <group ref={bend} position={[0, HIP, 0]}>
+        <group position={[0, -HIP, 0]}>
+          <HeroAvatar kind={heroKind} rig={rig} motion={motion} />
+        </group>
+      </group>
+      {/* Tam's slate, drawn out of the hollow and held up to read (the hollow oak, staged moment). */}
+      <group ref={held} visible={false} scale={1.5} raycast={() => {}}>
+        <mesh raycast={() => {}}>
+          <boxGeometry args={[0.26, 0.2, 0.02]} />
+          <meshStandardMaterial color="#6a4e30" roughness={1} />
+        </mesh>
+        <mesh position={[0, 0, 0.011]} raycast={() => {}}>
+          <planeGeometry args={[0.22, 0.16]} />
+          <meshStandardMaterial color="#2a2e32" roughness={0.9} />
+        </mesh>
+      </group>
       <pointLight ref={lantern} position={[0.3, 1.1, -0.25]} color="#ffb765" intensity={6} distance={10} decay={1.6} />
     </group>
   )

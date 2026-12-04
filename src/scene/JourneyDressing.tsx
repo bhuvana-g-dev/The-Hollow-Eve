@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { live } from '../state/live'
 import { INTERACT_POS } from '../core/content'
 import { HOUSES, groundY, nearestRoad, newNearest, routeAhead, type HouseSpec } from '../core/journey'
 import { useGame } from '../state/store'
@@ -405,6 +407,11 @@ function ForestPrints() {
 /** The hollow oak where the knocking comes from (j3_tree), its hollow toward the road, Tam's slate inside (j3_hollow). */
 function HollowOak() {
   const searched = useGame((s) => !!s.flags.j3_slate)
+  // The slate leaves the hollow the moment she draws it out (the staged moment), before the flag is set.
+  const slate = useRef<THREE.Group>(null)
+  useFrame(() => {
+    if (slate.current) slate.current.visible = live.gHold < 0.05
+  })
   const p = INTERACT_POS.j3_tree
   const ry = useMemo(() => faceRoad(p.x, p.z), [p.x, p.z])
   const R = 1.0 // trunk radius at the hollow (the trunk tapers from 1.05 at the ground)
@@ -446,7 +453,7 @@ function HollowOak() {
           <meshStandardMaterial color="#3a3026" roughness={1} />
         </mesh>
         {!searched && (
-          <group position={[0.02, 0.86, R + 0.06]} rotation={[0.25, 0.2, 0.08]}>
+          <group ref={slate} position={[0.02, 0.86, R + 0.06]} rotation={[0.25, 0.2, 0.08]}>
             {/* Tam's slate, its wooden frame just showing in the hollow, and the chalk stub on it */}
             <mesh>
               <boxGeometry args={[0.26, 0.2, 0.02]} />

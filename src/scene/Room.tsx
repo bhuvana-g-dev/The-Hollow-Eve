@@ -290,19 +290,20 @@ export function Room() {
       {/* In the old trunk, once it is open: faded belongings, the letter (left) and the map (right). */}
       {open && (
         <>
+          {/* a folded cloth gone grey, and a small tarnished box, thick with dust */}
           <mesh position={[0.4, 0.585, 2.3]} rotation={[0, 0.1, 0]} raycast={noRay}>
             <boxGeometry args={[0.34, 0.07, 0.12]} />
-            <meshStandardMaterial color="#6a5a4a" roughness={1} />
+            <meshStandardMaterial map={tex('oldcloth', 1, 1)} color="#7a7068" roughness={1} />
           </mesh>
           <mesh position={[0.4, 0.58, 1.93]} rotation={[0, -0.2, 0]} raycast={noRay}>
             <boxGeometry args={[0.13, 0.06, 0.1]} />
-            <meshStandardMaterial color="#4a3a36" metalness={0.3} roughness={0.9} />
+            <meshStandardMaterial color="#2e2622" metalness={0.2} roughness={1} />
           </mesh>
-          {/* the letter: one yellowed sheet, folded once */}
+          {/* the letter: one yellowed, stained sheet, folded once. A soft glow only, so it can be found but never looks new. */}
           {!flags.found_letter && (
             <mesh position={[letterPos.x, letterPos.y, letterPos.z]} rotation={[0, -0.15, 0]}>
               <boxGeometry args={[0.26, 0.012, 0.18]} />
-              <GlowMat color="#cdb98a" glow="#8a6a30" strength={0.7} map={tex('oldpaper', 1, 1)} />
+              <GlowMat color="#a8946a" glow="#6a4a20" strength={0.4} map={tex('oldletter', 1, 1)} />
             </mesh>
           )}
           {/* the map: a brittle roll tied with a faded cord, lying along the trunk */}
@@ -310,15 +311,15 @@ export function Room() {
             <group position={[mapPos.x, mapPos.y + 0.017, mapPos.z]} rotation={[0, 0.12, 0]}>
               <mesh rotation={[Math.PI / 2, 0, 0]}>
                 <cylinderGeometry args={[0.05, 0.05, 0.4, 14]} />
-                <GlowMat color="#c2a870" glow="#8a6a30" strength={0.7} map={tex('oldpaper', 1, 1)} />
+                <GlowMat color="#9a845c" glow="#6a4a20" strength={0.4} map={tex('oldpaper', 1, 1)} />
               </mesh>
               <mesh position={[0, 0, 0.1]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
                 <cylinderGeometry args={[0.054, 0.054, 0.025, 14]} />
-                <meshStandardMaterial color="#5a2a1e" roughness={1} />
+                <meshStandardMaterial color="#3e2218" roughness={1} />
               </mesh>
               <mesh position={[0, 0, -0.1]} rotation={[Math.PI / 2, 0, 0]} raycast={noRay}>
                 <cylinderGeometry args={[0.054, 0.054, 0.025, 14]} />
-                <meshStandardMaterial color="#5a2a1e" roughness={1} />
+                <meshStandardMaterial color="#3e2218" roughness={1} />
               </mesh>
             </group>
           )}

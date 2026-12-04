@@ -407,6 +407,40 @@ function makePageScrape(): Float32Array {
   return out
 }
 
+/**
+ * A swarm of bats crossing overhead: many fast wing-beats (a soft flutter of filtered noise, about
+ * 15 to 22 beats a second) that swell in, pass and fade, with a few thin squeaks. Atmosphere only.
+ */
+function makeBats(): Float32Array {
+  const dur = 5
+  const n = Math.floor(RATE * dur)
+  const out = new Float32Array(n)
+  const band = resonator(1700, 1500)
+  // Many wings at slightly different rates, so it reads as a crowd and not one machine.
+  const rates = [15.5, 17.3, 19, 21.4, 16.2, 20.1]
+  const phases = rates.map(() => Math.random() * 6.28)
+  for (let i = 0; i < n; i++) {
+    const t = i / RATE
+    let beat = 0
+    for (let k = 0; k < rates.length; k++) beat += Math.max(0, Math.sin(2 * Math.PI * rates[k] * t + phases[k]))
+    beat /= rates.length
+    const swell = Math.pow(Math.sin((Math.PI * t) / dur), 1.6)
+    out[i] = band(Math.random() * 2 - 1) * (0.05 + 0.2 * beat) * swell
+  }
+  // thin squeaks: a short fast sweep, quiet, at uneven times
+  const squeaks = 9
+  for (let s = 0; s < squeaks; s++) {
+    const at = Math.floor(RATE * (0.5 + Math.random() * (dur - 1.2)))
+    const len = Math.floor(RATE * (0.03 + Math.random() * 0.04))
+    const f0 = 4200 + Math.random() * 1800
+    for (let i = 0; i < len && at + i < n; i++) {
+      const t = i / RATE
+      out[at + i] += Math.sin(2 * Math.PI * (f0 - 9000 * t) * t) * Math.sin((Math.PI * i) / len) * 0.07
+    }
+  }
+  return out
+}
+
 /** Three soft knocks and a pause (B9 Stage 1, B10 Section 3). */
 function makeTap(): Float32Array {
   const out = new Float32Array(Math.floor(RATE * 1.6))
@@ -715,6 +749,7 @@ const MAKERS: Record<SoundName, () => Float32Array> = {
   falseHum: () => makeHum(LAMP_SONG.false),
   bark: makeBark,
   pageScrape: makePageScrape,
+  bats: makeBats,
   tap: makeTap,
   breath: makeBreath,
   lateStep2: makeLateStep2,

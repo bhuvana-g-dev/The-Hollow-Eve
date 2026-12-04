@@ -8,6 +8,7 @@ import { EPILOGUES, endingOf, type EndingId } from '../core/dialogue'
 import { applyFlag, findInteractable, resolveInteraction, type Flags } from '../core/flags'
 import { SAVE_VERSION, effectiveReduceFlicker, resumePlan, type SaveData, type SaveStatus } from '../core/save'
 import { shouldPause } from '../core/pause'
+import { GESTURES, GESTURE_OF, type GestureId } from '../core/gestures'
 import { WATCHER_SPOTS } from '../core/watcher'
 import { startForest } from '../core/forest'
 import { cues, curtainKey, flareLight, flickerLight, quietRain, resetCues } from './cues'
@@ -79,6 +80,11 @@ interface GameState {
    * 'street' is the first steps up the road. Input is off while it runs.
    */
   leaving: 'room' | 'street' | null
+  /**
+   * A staged moment is playing (src/core/gestures.ts): she is at the hollow oak or looking out over
+   * the valley. Input is off until it ends, like `leaving`. `target` is the interactable that began it.
+   */
+  acting: { id: GestureId; target: string } | null
   locked: boolean
   target: string | null
   caption: { id: number; text: string } | null
@@ -458,6 +464,32 @@ export const useGame = create<GameState>((set, get) => {
   /** Stage 7 hearth stone (slice 10): which lantern death may relight on its own. */
   let lanternDieToken = 0
 
+  /** What an interaction does in the world: the pickup, its caption, the flag and the reaction. */
+  const applyInteraction = (id: string, r: ReturnType<typeof resolveInteraction>) => {
+    if (r.give) {
+      set((s) => (s.inventory.includes(r.give!) ? s : { inventory: [...s.inventory, r.give!] }))
+      // A pickup with its own words says them (the planks, slice 6); otherwise it names the item.
+      get().say(r.text ?? `${ITEMS[r.give].name} added`)
+    } else if (r.text) {
+      get().say(r.text)
+    }
+    if (r.consume) set((s) => ({ inventory: s.inventory.filter((i) => i !== r.consume) }))
+    // Any interaction is a one-off noise a nearby Listener can hear (story.md B14).
+    if (encounter.active) encounter.burst = true
+    if (get().scene === 'way') gallery.burst = true
+    if (get().scene === 'hollow') chorus.burst = true
+    // What this action sets off is heard from the thing she used (src/core/soundspace.ts).
+    audio.withSource(soundSourceFor(id), () => {
+      if (r.setFlag) get().setFlag(r.setFlag)
+      if (r.fx) runFx(r.fx)
+    })
+  }
+  /** The panel an interaction opens, if any (a document, the map). */
+  const openInteraction = (r: ReturnType<typeof resolveInteraction>) => {
+    if (r.opens) get().openModal(r.opens)
+    else if (r.doc) get().openDoc(r.doc)
+  }
+
   /** Slice 11: put a caption on screen, log it for the diary, and time how long it stays. */
   const showCaption = (text: string) => {
     const id = ++captionId
@@ -493,6 +525,7 @@ export const useGame = create<GameState>((set, get) => {
     modal: 'none',
     docId: null,
     leaving: null,
+    acting: null,
     locked: false,
     target: null,
     caption: null,
@@ -532,7 +565,7 @@ export const useGame = create<GameState>((set, get) => {
       audio.setScene('room')
       clearCaptions()
       // Slice 11: a new game opens on its first page (who you are, and why you start searching).
-      set({ phase: 'playing', scene: 'room', hasSave: false, saveStatus: 'none', modal: 'intro', modalBack: null, leaving: null, heard: [], diarySeen: 0, caption: null })
+      set({ phase: 'playing', scene: 'room', hasSave: false, saveStatus: 'none', modal: 'intro', modalBack: null, leaving: null, acting: null, heard: [], diarySeen: 0, caption: null })
     },
 
     continueGame: () => {
@@ -568,6 +601,7 @@ export const useGame = create<GameState>((set, get) => {
         modal: 'none',
         modalBack: null,
         leaving: null,
+        acting: null,
         docId: null,
         target: null,
         caption: null,
@@ -649,25 +683,30 @@ export const useGame = create<GameState>((set, get) => {
         if (r.text) get().say(r.text) // e.g. "It is locked."
         return
       }
-      if (r.give) {
-        set((s) => (s.inventory.includes(r.give!) ? s : { inventory: [...s.inventory, r.give!] }))
-        // A pickup with its own words says them (the planks, slice 6); otherwise it names the item.
-        get().say(r.text ?? `${ITEMS[r.give].name} added`)
-      } else if (r.text) {
-        get().say(r.text)
+      // A staged moment (src/core/gestures.ts): she does it by herself first, and the result
+      // follows. Not while she is already doing one, and never with reduce-motion on.
+      const gid = GESTURE_OF[id]
+      if (gid && !get().acting && !get().reduceMotion && get().phase === 'playing' && !get().paused) {
+        const def = GESTURES[gid]
+        let applied = false
+        const apply = () => {
+          if (applied || get().acting?.target !== id) return
+          applied = true
+          applyInteraction(id, r)
+        }
+        set({ acting: { id: gid, target: id }, target: null })
+        later(def.applyAtS * 1000, apply)
+        later(def.openAtS * 1000, () => {
+          apply()
+          if (get().acting?.target === id) openInteraction(r)
+        })
+        later(def.totalS * 1000, () => {
+          if (get().acting?.target === id) set({ acting: null })
+        })
+        return
       }
-      if (r.consume) set((s) => ({ inventory: s.inventory.filter((i) => i !== r.consume) }))
-      // Any interaction is a one-off noise a nearby Listener can hear (story.md B14).
-      if (encounter.active) encounter.burst = true
-      if (get().scene === 'way') gallery.burst = true
-      if (get().scene === 'hollow') chorus.burst = true
-      // What this action sets off is heard from the thing she used (src/core/soundspace.ts).
-      audio.withSource(soundSourceFor(id), () => {
-        if (r.setFlag) get().setFlag(r.setFlag)
-        if (r.fx) runFx(r.fx)
-      })
-      if (r.opens) get().openModal(r.opens)
-      else if (r.doc) get().openDoc(r.doc)
+      applyInteraction(id, r)
+      openInteraction(r)
     },
 
     openModal: (m, back) => {
@@ -961,6 +1000,7 @@ export const useGame = create<GameState>((set, get) => {
         inventory: [],
         modal: 'none',
         modalBack: null,
+        acting: null,
         heard: [],
         diarySeen: 0,
         docId: null,

@@ -35,6 +35,7 @@ import { tex } from './textures'
 import { Shadow } from './Shadow'
 import { JourneyProps } from './JourneyProps'
 import { JourneyEvents } from './JourneyEvents'
+import { Atmosphere } from './Bats'
 import { Marker } from './Marker'
 import { useSettings } from '../state/settings'
 import { Batch, House, at, deadTree, noRay, rng, seg } from './Village'
@@ -883,6 +884,7 @@ export function Journey() {
       <Shadow />
       <JourneyProps />
       <JourneyEvents />
+      <Atmosphere />
       <Marker />
     </>
   )

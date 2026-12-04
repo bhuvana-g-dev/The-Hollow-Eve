@@ -258,8 +258,10 @@ export function Trunk({ p }: { p: Prop }) {
   const lid = useRef<THREE.Group>(null!)
   const { w, h, d } = p
   const hingeZ = p.z + d / 2
-  const iron = { color: '#3b302a', metalness: 0.55, roughness: 0.85 }
-  const rust = { color: '#5c3524', metalness: 0.35, roughness: 0.95 }
+  // Old iron: dull, dark and pitted, with a brown rust bloom. Never shiny, so no lamp makes it look new.
+  const iron = { color: '#2e2622', metalness: 0.3, roughness: 0.97 }
+  const rust = { color: '#55301f', metalness: 0.15, roughness: 1 }
+  const wood = '#7c6c5e' // the wood texture is multiplied by this: darker, greyer, dusty
 
   useFrame((_, dt) => {
     const s = useGame.getState()
@@ -272,12 +274,12 @@ export function Trunk({ p }: { p: Prop }) {
       {/* body */}
       <mesh position={[p.x, h / 2, p.z]}>
         <boxGeometry args={[w, h, d]} />
-        <meshStandardMaterial map={tex('oldwood', 2, 1)} color="#9a8878" roughness={1} />
+        <meshStandardMaterial map={tex('oldwood', 2, 1)} color={wood} roughness={1} />
       </mesh>
-      {/* faded cloth lining, seen when the lid is up */}
+      {/* cloth lining gone grey with mildew and moth holes, seen when the lid is up */}
       <mesh position={[p.x, h + 0.002, p.z]} rotation={[-Math.PI / 2, 0, 0]} raycast={noRay}>
         <planeGeometry args={[w - 0.1, d - 0.1]} />
-        <meshStandardMaterial color="#4a3438" roughness={1} />
+        <meshStandardMaterial map={tex('oldcloth', 1.5, 1)} color="#9a8c84" roughness={1} />
       </mesh>
       {/* two iron bands round the body, a rusted lock plate and its keyhole */}
       {[-0.3, 0.3].map((dx) => (
@@ -299,11 +301,11 @@ export function Trunk({ p }: { p: Prop }) {
       <group ref={lid} position={[p.x, h, hingeZ]}>
         <mesh position={[0, 0.025, -d / 2]}>
           <boxGeometry args={[w + 0.03, 0.05, d + 0.03]} />
-          <meshStandardMaterial map={tex('oldwood', 2, 1)} color="#8a7a6a" roughness={1} />
+          <meshStandardMaterial map={tex('oldwood', 2, 1)} color={wood} roughness={1} />
         </mesh>
         <mesh position={[0, 0.05, -d / 2]} rotation={[0, 0, Math.PI / 2]} scale={[0.4, 1, 1]} raycast={noRay}>
           <cylinderGeometry args={[d / 2 + 0.015, d / 2 + 0.015, w + 0.03, 14, 1, false, 0, Math.PI]} />
-          <meshStandardMaterial map={tex('oldwood', 2, 1)} color="#8a7a6a" roughness={1} />
+          <meshStandardMaterial map={tex('oldwood', 2, 1)} color={wood} roughness={1} />
         </mesh>
         {[-0.3, 0.3].map((dx) => (
           <mesh key={dx} position={[dx, 0.05, -d / 2]} rotation={[0, 0, Math.PI / 2]} scale={[0.4, 1, 1]} raycast={noRay}>

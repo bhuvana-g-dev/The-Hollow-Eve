@@ -29,6 +29,8 @@ export const live = {
   fogCap: Infinity,
   /** How far her bedroom door has swung open, 0..1, while she walks herself out (src/core/departure.ts). */
   door: 0,
+  /** 0..1: the slate is out of the hollow oak and in her hands (src/core/gestures.ts). Hides the one in the tree. */
+  gHold: 0,
 }
 
 // Dev-only handle for automated smoke checks (the hero's position). Not present in production builds.
@@ -54,6 +56,7 @@ export function resetLive(x = 0, z = 0) {
   live.fogFar = 55
   live.fogCap = Infinity
   live.door = 0
+  live.gHold = 0
   live.trail = []
   live.trailVersion++
 }

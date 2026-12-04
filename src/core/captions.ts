@@ -60,7 +60,8 @@ export function isWorthKeeping(text: string): boolean {
   const t = text.trim()
   if (!t) return false
   if (t.startsWith('Not yet:')) return false
-  if (/ added$/.test(t)) return false
+  // A pickup notice, with or without a key hint after it ("Old map added (press M)").
+  if (/ added( \([^)]*\))?$/.test(t)) return false
   return true
 }
 

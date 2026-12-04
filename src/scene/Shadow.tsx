@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { Suspense, useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
+import { useGLTF } from '@react-three/drei'
 import * as THREE from 'three'
+import { GHOST_URL } from './GhostModel'
+import { Fallback, fitObject, type Fit } from './ModelSlot'
 import { useGame } from '../state/store'
 import { groundY } from '../core/journey'
 import { WORLD, blockingProps, isInterior } from '../core/content'
@@ -59,6 +62,22 @@ export function Shadow() {
 
   return (
     <group ref={group} visible={false} raycast={() => {}}>
+      <Fallback fallback={<StandIn />}>
+        <Suspense fallback={<StandIn />}>
+          <TallOneModel />
+        </Suspense>
+      </Fallback>
+    </group>
+  )
+}
+
+/** The Tall One's height: taller than the hero (1.7 m). */
+const TALL: Fit = { w: 1.7, h: 2.6, d: 1.7 }
+
+/** Built in code: shown while the model loads, or if it fails to load. The old black figure. */
+function StandIn() {
+  return (
+    <>
       <mesh position={[0, 0.9, 0]} raycast={() => {}}>
         <capsuleGeometry args={[0.26, 1.1, 4, 8]} />
         <meshBasicMaterial color="#000" />
@@ -67,6 +86,34 @@ export function Shadow() {
         <sphereGeometry args={[0.17, 12, 10]} />
         <meshBasicMaterial color="#000" />
       </mesh>
-    </group>
+    </>
   )
+}
+
+/**
+ * The hooded woman from the title card (the same model, ASSETS.md). Darkened, with a faint cold
+ * self-light so the figure can be read in a black room or a foggy road: it is a shape, not a person.
+ * The model faces +z, and the group is turned to face the camera when it appears.
+ */
+function TallOneModel() {
+  const { scene } = useGLTF(GHOST_URL)
+  const obj = useMemo(() => {
+    const o = scene.clone(true)
+    o.traverse((m) => {
+      const mesh = m as THREE.Mesh
+      if (!mesh.isMesh) return
+      mesh.raycast = () => {}
+      const mat = (mesh.material as THREE.MeshStandardMaterial).clone()
+      mat.color.multiplyScalar(0.4)
+      mat.emissive = new THREE.Color('#8aa0d8')
+      mat.emissiveMap = mat.map ?? null
+      mat.emissiveIntensity = 0.22
+      mesh.material = mat
+    })
+    const wrap = new THREE.Group()
+    wrap.add(o)
+    fitObject(o, TALL)
+    return wrap
+  }, [scene])
+  return <primitive object={obj} />
 }

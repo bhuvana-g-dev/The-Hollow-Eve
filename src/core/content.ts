@@ -93,7 +93,7 @@ export const TASKS: Task[] = [
     id: 'task4',
     title: 'The Journey', // DRAFT title
     brief: 'Walk the Lamp Road to Hollowdene.', // DRAFT (slice 11, B4)
-    hint: 'Keep to the lamps. A wrong turn is the short way. Check the map (M).', // DRAFT (slice 11)
+    hint: 'Keep to the lamps. A wrong turn is the short way. Check the map (press M).', // DRAFT (slice 11; "(press M)" owner request)
     // Stages and their descriptions are the owner's outline (story.md, Journey).
     // Sub-objectives are story.md Part B10 (approved). Sections 4 to 6 were completed in slice 6.
     steps: [
@@ -103,7 +103,7 @@ export const TASKS: Task[] = [
         subs: [
           { text: 'Shut the garden gate', flag: 'j1_door' }, // B10 Section 1 (gate: the door is out of reach of the road)
           { text: 'Look at the small footprints', flag: 'j1_prints' }, // B10 Section 1
-          { text: 'Check the route on the map', flag: 'j1_map' }, // B10 Section 1
+          { text: 'Check the route on the map (press M)', flag: 'j1_map' }, // B10 Section 1; "(press M)" is DRAFT (owner request)
         ],
       },
       {
@@ -466,10 +466,11 @@ export type CueSound =
   | 'breath' // the hero's own breathing in the silent wood (B10 Section 3)
   | 'lateStep2' // two steps, one and two beats late (Dunmere, B10 Section 4)
   | 'shrineVoice' // a faint voice at a roadside shrine (B10, "a faint voice calling the false name")
+  | 'bats' // a swarm of bats crossing overhead on the Lamp Road (atmosphere, owner request; not in B10)
 
 /** Every CueSound, for checks (audio.ts must build each one: its volume table is keyed by CueSound). */
 export const CUE_SOUNDS: readonly CueSound[] = [
-  'latch', 'creak', 'chime', 'falseHum', 'bark', 'pageScrape', 'tap', 'breath', 'lateStep2', 'shrineVoice',
+  'latch', 'creak', 'chime', 'falseHum', 'bark', 'pageScrape', 'tap', 'breath', 'lateStep2', 'shrineVoice', 'bats',
 ]
 
 /**
@@ -974,9 +975,11 @@ export const INTERACTABLES: InteractDef[] = [
     id: 'old_map',
     scene: 'room',
     label: 'Take the old map from the trunk', // DRAFT wording (the map lies in the trunk beside the letter)
+    text: 'Old map added (press M)', // DRAFT (owner request: the pickup caption names the key; the default was "Old map added")
     setFlag: 'found_map',
     give: 'map',
-    shownWhen: 'trunk_open',
+    // Owner request: the letter is taken first, then the map beneath it.
+    shownWhen: 'found_letter',
     hiddenWhen: 'found_map',
     opens: 'map',
   },
@@ -1476,7 +1479,7 @@ export const INTERACTABLES: InteractDef[] = [
   {
     id: 'j4_window',
     scene: 'journey',
-    label: 'Read the note in the window',
+    label: 'Read the note on the wall', // DRAFT (owner: the note lies on the garden wall, not in a window; was "in the window")
     setFlag: 'j4_note',
     doc: 'wynne_note',
   },

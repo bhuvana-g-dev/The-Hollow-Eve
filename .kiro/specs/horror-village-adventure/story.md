@@ -1821,7 +1821,7 @@ Needs the owner's approval first: requirement 9.7 says *pursuit behaviour is not
 The old map now lies in the trunk beside the letter (it was a roll on the bed). The letter, the map and the trunk all look old.
 **Built.**
 - `LETTER` in src/core/content.ts is one page (`LETTER.lines`). The "Turn it over" button, the store's `letterSide` and `flipLetter`, and the flag `inspected_letter` are removed. Task 2 now has two steps ("Find the old map in the trunk", "Find the village on the map"), and `task2_done` keeps its reaction (thunder, sting).
-- `old_map` can be taken once the trunk is open (`shownWhen: 'trunk_open'`). `letter_pick` and `old_map` have new positions inside the trunk (`INTERACT_POS`).
+- `old_map` can be taken once the letter has been taken (`shownWhen: 'found_letter'`; owner request, it was `'trunk_open'`). `letter_pick` and `old_map` have new positions inside the trunk (`INTERACT_POS`).
 - The trunk is drawn aged (src/scene/Room.tsx, `Trunk`): weathered wood, tarnished bands, a rusted lock, dust, a faded lining. The letter and map sheets in the trunk are yellowed. The letter and map panels use the `old-paper` class (src/styles/hud.css).
 **DRAFT text added in this slice (owner to confirm or replace).** Task 2 brief "The letter asks you to come to the village. Find out where it is."; hint "The trunk may hold more than the letter."; step "Find the old map in the trunk"; prompt "Take the old map from the trunk"; item descriptions "An old letter, found in the old trunk." and "A worn, yellowed map, found in the old trunk."; diary lines "On top of her things in the trunk: a letter. It was not there this morning." and "It has been twelve years. Someone asks me to come to their village. They say there is something I need to know about Gran."
 **Follow the route (owner request, same slice).** On the map, once the mark is found, the button is now "Follow the route". Clicking it starts a short walk the hero does by herself: she crosses the bedroom to the door, reaches out, the door swings open outward, she steps out and the screen fades. The journey then begins on her doorstep and she walks a few metres up the street before the player has control. Pure staging in src/core/departure.ts; no story added. With reduce-motion on there is no walk: it fades straight to the street as before. While she walks, only Esc (pause) works. `task3_done` and its reaction are unchanged. The earlier map button, which was also called "Follow the route", is now "Trace the route".
@@ -1887,6 +1887,31 @@ The old map now lies in the trunk beside the letter (it was a roll on the bed). 
 **DRAFT text added (owner to confirm or replace).**
 - Hint while "Look in the lit windows" is next: "Two windows still glow. One by the green door, one far to the south."
 - Hint while "Keep the lamps lit" is next: "She listens. Keep still, or ring the bell at the well."
+
+### Draft content added for the map key hint (owner request; owner to confirm or replace)
+
+The owner asked for the map key to be named in brackets. UI wording, not story. Marked `// DRAFT` in `src/core/content.ts`.
+
+- Task 4, step "Leave the house", sub-step: "Check the route on the map (press M)" (B10 Section 1 wording plus the bracket).
+- Task 4 hint: "Keep to the lamps. A wrong turn is the short way. Check the map (press M)." (was "(M)").
+- Caption when the old map is taken from the trunk: "Old map added (press M)" (was the default "Old map added").
+- The "Not yet: ..." caption in `src/scene/Player.tsx` now lowers only the first letter of the missing step, so the line reads "Not yet: check the route on the map (press M)." and the key keeps its capital.
+
+### Draft content added for the staged moments and the note's prompt (owner request; owner to confirm or replace)
+
+The owner asked for the hollow oak and the overlook to be acted out, and pointed out that the note in Dunmere does not lie in a window. UI and staging, not story. Marked `// DRAFT` in `src/core/content.ts`.
+
+- Prompt for `j4_window`: "Read the note on the wall" (was "Read the note in the window"). The note lies on the cap of Wynne's low garden wall, where the hero can reach it from the road. **The B10 step text "Read the note in the lit window" (`j4_note`) is unchanged and now disagrees with the prompt. The owner decides whether to reword the step or move the note into the window.**
+- The hollow oak (`j3_hollow`, "Search the hollow"): staging only (src/core/gestures.ts). She steps up, crouches, puts her head and hand into the hollow, draws Tam's slate out and holds it up, and then the slate's reader opens. No new text. Skipped with reduce-motion.
+- The overlook (`j6_view`, "Look down on the valley"): staging only. She turns to face the lit valley and the camera swings over her shoulder to look at it, then the map opens as before. No new text. Skipped with reduce-motion.
+
+### Draft content added for dread on the Lamp Road (owner request; owner to confirm or replace)
+
+The owner asked for spooky elements on the path "like a thriller horror movie". This is atmosphere only: nothing here is a strike, a hazard, a task or a story event. None of it happens with reduce-motion on. Code: `src/core/atmosphere.ts`, `src/scene/Bats.tsx`.
+
+- **Bats.** Now and then (every 55 to 120 s of play on the road, the first after 40 s) a swarm of 24 bats crosses the sky in front of her. A generated sound (`bats`, `src/audio/synth.ts`, no file) and a caption: "Wings, a great many, overhead." (DRAFT; `BATS_CAPTION`). Bats are not in B10, so the owner may cut or move them.
+- **The Tall One behind her.** After Wynne's note is read (`j4_note`) and until the gate is passed (`j7_through`), every 70 to 140 s the existing `Shadow` appears behind her, with the usual rules (gone after 6 s or when she turns). No sound, no caption. The story already says a tall one follows her after Wynne's note (B10 Section 4, "Two followers"); the **owner decides whether it may be seen this often**.
+- **The Tall One's look.** The figure is now the hooded woman from the title card (`public/models/terrifying_hooded_horror_woman.glb`, ASSETS.md), darkened with a faint cold glow, 2.6 m tall. It was a black capsule. If the model fails to load, the black capsule is used.
 
 ### Draft content added for the error paths (task 2.7; owner to confirm or replace)
 

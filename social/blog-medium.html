@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Medium paste version</title>
+<style>body{font-family:Georgia,serif;font-size:19px;line-height:1.6;max-width:720px;margin:40px auto;padding:0 16px;color:#222}code{font-family:Consolas,monospace;background:#f2f2f2;padding:1px 4px}</style>
+</head><body>
+
+<p><em>This post is written as part of the Kiroween 2026 hackathon.</em> #KiroweenHackathon26</p>
+
+<p><strong>[IMAGE: click + in Medium and upload social/banner.png or your purple image]</strong></p>
+
+<p>I made <strong>The Hollow Eve</strong>, a horror adventure that runs in your browser. You follow a torn, blood-written note from your bedroom, along a rain-soaked journey to a hidden village, and down into a place called the Hollow. At the end you choose one of three endings.</p>
+
+<ul>
+<li><strong>Play it:</strong> <a href="https://the-hollow-eve.vercel.app/">https://the-hollow-eve.vercel.app/</a></li>
+<li><strong>Code:</strong> <a href="https://github.com/bhuvana-g-dev/The-Hollow-Eve">https://github.com/bhuvana-g-dev/The-Hollow-Eve</a></li>
+<li><strong>Demo video:</strong> [PASTE YOUTUBE LINK AFTER UPLOAD]</li>
+</ul>
+
+<p>This post covers two things: why I made the game this way, and how Kiro's specs, steering files, hooks and tests let me build a fairly large project without it falling apart.</p>
+
+<hr>
+
+<h2>Why a horror game with no way to lose</h2>
+
+<p>Horror games are usually built on combat, reflexes, flashing light and a game-over screen. That locks out a lot of people: players with photosensitivity or motion sickness, players who dislike action games, and players who only have a few minutes and a browser.</p>
+
+<p>I wanted the dread without those barriers, so I wrote five design pillars and used them to settle every trade-off:</p>
+
+<ol>
+<li><strong>The UI is the haunting.</strong> Objectives, letters, maps and menus are torn paper written in blood. A spooky effect must also make the game easier to read, never harder.</li>
+<li><strong>Quiet, not combat.</strong> Danger comes from being heard. There are no attacks and no game over. A failure restarts you a short way back with your progress kept.</li>
+<li><strong>Every action changes the world.</strong> Each finished task triggers something you can see or hear.</li>
+<li><strong>Comfort is built in.</strong> Reduce-motion, reduce-flicker, subtitles, text size, volume and invert-Y are real settings from day one.</li>
+<li><strong>Small and finished beats big and broken.</strong></li>
+</ol>
+
+<p><strong>[IMAGE: upload docs/screenshots/02-journey-map.png]</strong></p>
+
+<p>The game has nine stages. Sound is the threat: creeping, hooding your lamp or standing still keeps you unheard. In the Gallery of the Quiet Ones, you have to pass listening figures without being heard.</p>
+
+<p><strong>[IMAGE: upload docs/screenshots/03-quiet-ones.png]</strong></p>
+
+<hr>
+
+<h2>How I used Kiro</h2>
+
+<p>First, who did what. I supplied the title, the 3D models and a description of how the game should look and feel. <strong>Kiro built the rest</strong>: the code, the game rules, the tests, the interface and all of the audio, which is generated in code, so there are no sound files and no copyright worries. I have used Kiro for about three months, and I have used it for more than code: presentations, videos, voiceovers and images.</p>
+
+<p>The game took about three weeks. My first commit is on Nov 15, and I committed on 15 separate days up to Dec 3. Here is the short version of how I used Kiro, then the detail.</p>
+
+<ul>
+<li><strong>Specs:</strong> feasibility study, requirements, design, task plan</li>
+<li><strong>Steering:</strong> rules Kiro follows on every change</li>
+<li><strong>Hooks:</strong> run the tests on save, guard the story, keep the asset ledger honest</li>
+<li><strong>Property-based tests:</strong> prove the game rules hold for any input</li>
+<li><strong>Headless browser runs:</strong> check the real build, not just the code</li>
+<li><strong>Voiceover:</strong> Kiro created the voiceover for my demo video</li>
+</ul>
+
+<h2>1. Specs: plan first, then build in slices</h2>
+
+<p>The <code>.kiro/specs/horror-village-adventure/</code> folder holds five documents:</p>
+
+<ul>
+<li><strong>feasibility.md</strong> came first. Kiro read the Kiroween rules and turned each one into a build constraint: an open-source license, <code>.kiro</code> never ignored, no copyrighted music, a public URL. It also listed risks and set performance budgets (at most 150 draw calls, 300k triangles and 4 dynamic lights).</li>
+<li><strong>requirements.md</strong> has 16 requirements written in EARS form ("WHEN … THE Game SHALL …"). It also sets a <strong>content boundary</strong>: the spec defines systems only, and all story comes from me.</li>
+<li><strong>design.md</strong> fixes the architecture: pure game rules in the middle, with the 3D scene, HTML interface and audio reading from them. It lists 15 correctness properties that the tests have to prove.</li>
+<li><strong>tasks.md</strong> is the plan, with a cut list for what to drop if time ran out.</li>
+<li><strong>story.md</strong> is my story, about 1,800 lines. At the bottom is an implementation log where Kiro records what it built in each slice and every place it deviated from my story.</li>
+</ul>
+
+<p><strong>The plan did not survive contact with the game, and that was fine.</strong> My first plan had nine phases. As soon as I wanted to play something, I switched to vertical slices: stages 1 to 4 first, then one stage or system at a time. The specs stayed useful in a new role. <code>requirements.md</code> and <code>design.md</code> became the contract each slice had to meet, and <code>story.md</code> became the one source of truth for the story.</p>
+
+<h2>2. Steering: rules that apply on every change</h2>
+
+<p>I wrote my rules down once, in three steering files:</p>
+
+<ul>
+<li><strong>project.md (always on):</strong> Story comes only from <code>story.md</code>. Game rules stay in a pure TypeScript folder. Every finished task needs a world reaction. All UI is blood on torn paper. Respect reduce-motion. Audio is generated or logged. Run the checks before finishing.</li>
+<li><strong>product.md (always on):</strong> Who the game is for, and the five pillars above.</li>
+<li><strong>scene-and-hud.md (only when editing scene, interface, style or audio files):</strong> Frame budgets, no allocation in per-frame code, text contrast, keyboard focus, flicker limits, captions.</li>
+</ul>
+
+<p>The third file is the useful trick. It loads only when Kiro touches rendering code, so the rendering rules don't clutter its context while it works on game logic.</p>
+
+<p>The "pure core" rule is also a test. <code>tests/purity.test.ts</code> fails if any file in <code>src/core/</code> imports React, three.js, Howler or the DOM. A rule that a test enforces is a rule that doesn't drift.</p>
+
+<h2>3. Hooks: guardrails for things I would forget</h2>
+
+<ul>
+<li><strong>Check game rules on save:</strong> when a <code>.ts</code> file in <code>src/core/</code> or <code>tests/</code> is saved, it runs the type check and the whole test suite.</li>
+<li><strong>Keep story text owner-supplied:</strong> when a file with player-facing text is saved, it reminds Kiro that new text must come from <code>story.md</code> or be marked DRAFT and logged.</li>
+<li><strong>Log new assets:</strong> when a model, texture, font or sound is added, it reminds Kiro to record the author, source and license in <code>ASSETS.md</code>.</li>
+</ul>
+
+<p>The story hook mattered most to me. Several times a stage needed a line I had not written. Kiro wrote a short placeholder, marked it <code>// DRAFT</code>, and listed it for my approval instead of quietly inventing story.</p>
+
+<p>The asset hook did the same for licenses. One 3D model I had used came without a clear license. My rule says never guess a license, so Kiro listed it as "unknown" in <code>ASSETS.md</code> and put it on my task list as a blocker for submission. I had to confirm the source or replace the model. Without that rule, it would probably have shipped with a made-up credit.</p>
+
+<h2>4. Property-based tests: rules proven, not hoped for</h2>
+
+<p>The game rules are plain TypeScript, so they run in Vitest without a browser. There are more than 360 tests, 32 of them property-based tests written with fast-check. A property test generates many random inputs and checks that a rule always holds. Examples:</p>
+
+<ul>
+<li>A completed task never goes back to active, whatever order the actions arrive in.</li>
+<li>Every stage can be finished from start to end, in every allowed order, including each of the three endings.</li>
+<li>For any position and movement, the player never ends up inside a wall or a prop.</li>
+<li>Saving and then loading gives back the same state, and a damaged save falls back to a new game.</li>
+<li><strong>Stealth geometry:</strong> random walks use the same collision code as the player. They check that a listening figure can never hear a creeping player, wherever the player goes.</li>
+</ul>
+
+<p>The whole suite runs in about 8 seconds, so running it on every save of a core file costs nothing.</p>
+
+<h2>5. Testing in a real browser: the shadow bug</h2>
+
+<p>Unit tests can't tell you whether a scene looks right, so I had Kiro drive the real build in headless Chrome. It started the dev build, stepped through each stage, took screenshots and captured console errors.</p>
+
+<p>That found real problems that no unit test would have caught. In the house stage, a Shadow figure is supposed to appear behind you. When the camera stood near a wall, the figure was pushed to the front of the room and could even end up inside furniture. Kiro moved the placement into a small pure function (<code>src/core/shadow.ts</code>) that keeps the figure on the line behind the camera, stops it at walls and props, and has tests of its own. The same pass fixed a camera that looked straight down at the player's head on arrival, and a white browser scrollbar on the torn-paper letters.</p>
+
+<p>Kiro also wrote down what it could not check. Headless Chrome ran at about 2 frames per second on software rendering, so it says nothing about real speed, and it can't judge whether something is frightening. It listed those items for me to check by eye on a real screen. I trust a tool more when it says what it didn't verify.</p>
+
+<h2>6. Other things Kiro did for me</h2>
+
+<ul>
+<li><strong>Git and GitHub:</strong> commits, branches and pushes without leaving the editor.</li>
+<li><strong>Sessions:</strong> I could stop and come back to a long project, with the specs and the implementation log as shared memory.</li>
+<li><strong>Choosing models:</strong> I switched between Claude Sonnet, Claude Opus and Auto during the project, depending on the task. Being able to change the model without changing the workflow is one of my favorite things about Kiro.</li>
+<li><strong>Voiceover:</strong> Kiro created the voiceover for my demo video, so I did not need a separate recording setup.</li>
+<li><strong>Everything around the code:</strong> over three months, I have also used Kiro to make presentations, videos, voiceovers and images. For this hackathon, the same tool built the game and the material to present it.</li>
+</ul>
+
+<hr>
+
+<h2>What went wrong</h2>
+
+<ul>
+<li><strong>My phase plan was bypassed.</strong> The checkboxes in <code>tasks.md</code> don't match the real progress, because I switched to slices. Next time I would write the slice plan from the start.</li>
+<li><strong>The hooks came late.</strong> The test-on-save hook would have saved many manual test runs if I had added it on day one.</li>
+<li><strong>Some things need human eyes.</strong> Kiro could test the logic and drive a headless browser, but it could not tell whether the house was scary or whether the camera felt right. After the shadow fix, the camera still looked steeply down at the player when she stood close to a wall with her back to it. Kiro flagged that as a task for me to tune by playing.</li>
+<li><strong>Licenses need a human too.</strong> Kiro would not guess the license of a model I had used, and I had to track it down myself.</li>
+</ul>
+
+<h2>What I would tell another builder</h2>
+
+<ol>
+<li>Write your rules in steering files once. Kiro follows them in every session, so you stop repeating yourself.</li>
+<li>Turn important rules into tests or hooks, so they are checked by a machine.</li>
+<li>Keep one source of truth for anything that must not be invented. For me it was the story.</li>
+<li>Make the agent log its deviations. A short implementation log kept me in control of a large project.</li>
+<li>Verify in the real product, not just in the code.</li>
+</ol>
+
+<p>Before Kiro, my approach was "prompt and hope". Now it is "decide the rules, write them down, then build." That change made the project smaller to think about, and it let me spend my time on the game itself.</p>
+
+<h2>Try it</h2>
+
+<p>Play <strong>The Hollow Eve</strong>: <a href="https://the-hollow-eve.vercel.app/">https://the-hollow-eve.vercel.app/</a></p>
+
+<p>Source, with the full Kiro setup (specs, steering, hooks, tests): <a href="https://github.com/bhuvana-g-dev/The-Hollow-Eve">https://github.com/bhuvana-g-dev/The-Hollow-Eve</a></p>
+
+<p>Headphones help. Happy Kiroween. 👻</p>
+
+<p><em>#KiroweenHackathon26</em></p>
+
+</body></html>

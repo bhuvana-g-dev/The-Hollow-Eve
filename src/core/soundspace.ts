@@ -68,6 +68,7 @@ export const PLACEMENT: Record<SoundName, Placement> = {
   scrape: 'head',
   shift: 'head',
   humFalse: 'head',
+  bats: 'head', // overhead, all across the sky
   // made by the thing she touched
   knock: 'source', // she knocks on the hollow oak
   latch: 'source',

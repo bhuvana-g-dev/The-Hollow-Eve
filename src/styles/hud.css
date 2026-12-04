@@ -387,7 +387,25 @@ kbd {
    the stains stay light so the blood text keeps at least 4.5:1 on the darkest spot (about #c4ab78
    against #7a0a0a). */
 .old-paper .paper {
+  /* Everything added to look older sits in the 28 to 34 px padding round the text (spots, tide-lines
+     and an inner burn about 30 px deep), so no text is ever drawn over it and the contrast is unchanged. */
+  box-shadow:
+    inset 0 0 0 1.5px rgba(214, 192, 140, 0.5),
+    inset 0 0 30px rgba(58, 30, 8, 0.55),
+    inset 0 0 6px rgba(40, 20, 6, 0.4);
   background:
+    /* a tide-line along the bottom and the top, and brown along the sides, where damp crept in */
+    linear-gradient(0deg, rgba(74, 42, 12, 0.34) 0, rgba(74, 42, 12, 0.16) 10px, transparent 24px),
+    linear-gradient(180deg, rgba(74, 42, 12, 0.24) 0, transparent 18px),
+    linear-gradient(90deg, rgba(74, 42, 12, 0.22) 0, transparent 14px),
+    linear-gradient(270deg, rgba(74, 42, 12, 0.22) 0, transparent 14px),
+    /* foxing: old brown spots in the margins */
+    radial-gradient(circle at 3% 3%, rgba(92, 52, 18, 0.5) 0, transparent 14px),
+    radial-gradient(circle at 96% 3%, rgba(92, 52, 18, 0.4) 0, transparent 11px),
+    radial-gradient(circle at 4% 97%, rgba(92, 52, 18, 0.45) 0, transparent 13px),
+    radial-gradient(circle at 97% 96%, rgba(92, 52, 18, 0.5) 0, transparent 16px),
+    radial-gradient(circle at 2.5% 48%, rgba(92, 52, 18, 0.35) 0, transparent 9px),
+    radial-gradient(circle at 97.5% 38%, rgba(92, 52, 18, 0.35) 0, transparent 10px),
     radial-gradient(ellipse at 50% 50%, transparent 60%, rgba(70, 38, 10, 0.26) 100%),
     radial-gradient(circle at 14% 18%, rgba(110, 70, 25, 0.16) 0, transparent 20%),
     radial-gradient(circle at 82% 78%, rgba(95, 60, 20, 0.15) 0, transparent 24%),

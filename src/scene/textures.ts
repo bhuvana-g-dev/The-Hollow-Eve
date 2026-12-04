@@ -5,7 +5,9 @@ import * as THREE from 'three'
  * is nothing to license. Each texture tiles (RepeatWrapping).
  */
 
-export type TexName = 'clapboard' | 'shingles' | 'mud' | 'boards' | 'floor' | 'wallpaper' | 'panel' | 'stone' | 'oldwood' | 'oldpaper'
+export type TexName =
+  | 'clapboard' | 'shingles' | 'mud' | 'boards' | 'floor' | 'wallpaper' | 'panel' | 'stone'
+  | 'oldwood' | 'oldpaper' | 'oldletter' | 'oldcloth'
 
 type Rnd = () => number
 type Draw = (c: CanvasRenderingContext2D, w: number, h: number, r: Rnd) => void
@@ -265,40 +267,104 @@ const oldwood: Draw = (c, w, h, r) => {
   const planks = 4
   const pw = w / planks
   for (let i = 0; i < planks; i++) {
-    const v = 52 + r() * 22
-    c.fillStyle = rgb(v + 14, v * 0.72, v * 0.46)
+    // Darker and greyer than fresh wood: the colour has gone out of it.
+    const v = 40 + r() * 18
+    c.fillStyle = rgb(v + 12, v * 0.76, v * 0.55)
     c.fillRect(i * pw, 0, pw, h)
-    grain(c, i * pw, 0, pw, h, r, false, 22)
-    // a dry crack along the grain
-    c.strokeStyle = 'rgba(8,4,2,0.75)'
-    c.lineWidth = 1 + r() * 1.2
-    c.beginPath()
-    const cx = i * pw + pw * (0.2 + r() * 0.6)
-    const cy = r() * h * 0.5
-    c.moveTo(cx, cy)
-    c.lineTo(cx + (r() - 0.5) * 6, cy + h * (0.2 + r() * 0.3))
-    c.stroke()
-    c.fillStyle = 'rgba(0,0,0,0.6)'
+    grain(c, i * pw, 0, pw, h, r, false, 28)
+    // dry cracks along the grain, two or three to a plank
+    for (let k = 0; k < 2 + Math.floor(r() * 2); k++) {
+      c.strokeStyle = 'rgba(6,3,1,0.8)'
+      c.lineWidth = 1 + r() * 1.4
+      c.beginPath()
+      const cx = i * pw + pw * (0.12 + r() * 0.76)
+      const cy = r() * h * 0.6
+      c.moveTo(cx, cy)
+      c.lineTo(cx + (r() - 0.5) * 7, cy + h * (0.15 + r() * 0.3))
+      c.stroke()
+    }
+    c.fillStyle = 'rgba(0,0,0,0.65)'
     c.fillRect(i * pw, 0, 2, h)
   }
-  for (let i = 0; i < 10; i++) blot(c, w, h, r() * w, r() * h, 20 + r() * 34, 'rgba(150,135,110,0.16)') // dust
-  for (let i = 0; i < 5; i++) blot(c, w, h, r() * w, r() * h, 16 + r() * 24, 'rgba(10,6,3,0.34)') // damp
-  speckle(c, w, h, r, 700, 14, 150)
+  // grime that has run down the wood over the years
+  for (let i = 0; i < 16; i++) {
+    const x = r() * w
+    const len = h * (0.25 + r() * 0.55)
+    const g = c.createLinearGradient(0, 0, 0, len)
+    g.addColorStop(0, 'rgba(6,4,2,0.55)')
+    g.addColorStop(1, 'rgba(6,4,2,0)')
+    c.fillStyle = g
+    c.fillRect(x, 0, 2 + r() * 8, len)
+  }
+  // worn pale scuffs along the grain, where hands and boots have been
+  c.lineWidth = 1
+  for (let i = 0; i < 34; i++) {
+    c.strokeStyle = rgb(176, 156, 124, 0.1 + r() * 0.1)
+    const x = r() * w
+    const y = r() * h
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(x + (r() - 0.5) * 3, y + 6 + r() * 22)
+    c.stroke()
+  }
+  for (let i = 0; i < 16; i++) blot(c, w, h, r() * w, r() * h, 20 + r() * 34, 'rgba(150,135,110,0.2)') // dust
+  for (let i = 0; i < 7; i++) blot(c, w, h, r() * w, r() * h, 16 + r() * 28, 'rgba(8,5,2,0.4)') // damp
+  speckle(c, w, h, r, 800, 14, 150)
+}
+
+/** The trunk's lining: faded cloth gone grey-brown, mildew, stains and a few moth holes. */
+const oldcloth: Draw = (c, w, h, r) => {
+  c.fillStyle = rgb(70, 60, 54)
+  c.fillRect(0, 0, w, h)
+  // the weave
+  c.lineWidth = 1
+  for (let y = 0; y < h; y += 3) {
+    c.strokeStyle = `rgba(20,14,10,${0.07 + r() * 0.07})`
+    c.beginPath()
+    c.moveTo(0, y)
+    c.lineTo(w, y)
+    c.stroke()
+  }
+  for (let x = 0; x < w; x += 3) {
+    c.strokeStyle = `rgba(150,136,118,${0.03 + r() * 0.05})`
+    c.beginPath()
+    c.moveTo(x, 0)
+    c.lineTo(x, h)
+    c.stroke()
+  }
+  for (let i = 0; i < 9; i++) blot(c, w, h, r() * w, r() * h, 20 + r() * 40, 'rgba(18,12,8,0.4)') // damp
+  for (let i = 0; i < 7; i++) blot(c, w, h, r() * w, r() * h, 12 + r() * 28, 'rgba(120,128,108,0.2)') // mildew
+  for (let i = 0; i < 5; i++) blot(c, w, h, r() * w, r() * h, 18 + r() * 26, 'rgba(110,84,50,0.22)') // old stain
+  c.fillStyle = 'rgba(8,5,3,0.9)' // moth holes
+  for (let i = 0; i < 12; i++) {
+    c.beginPath()
+    c.ellipse(r() * w, r() * h, 1 + r() * 3.5, 1 + r() * 2.5, r() * 3, 0, Math.PI * 2)
+    c.fill()
+  }
+  speckle(c, w, h, r, 700, 14, 140)
 }
 
 /** Yellowed paper: brown at the edges, foxing spots, water stains. For a sheet shown once (repeat 1). */
 const oldpaper: Draw = (c, w, h, r) => {
-  c.fillStyle = rgb(208, 184, 132)
+  c.fillStyle = rgb(190, 164, 112) // browner than before: twelve years of damp
   c.fillRect(0, 0, w, h)
-  for (let i = 0; i < 9; i++) blot(c, w, h, r() * w, r() * h, 24 + r() * 50, 'rgba(120,80,30,0.22)')
-  for (let i = 0; i < 3; i++) blot(c, w, h, r() * w, r() * h, 30 + r() * 30, 'rgba(90,60,25,0.28)')
-  const g = c.createRadialGradient(w / 2, h / 2, w * 0.25, w / 2, h / 2, w * 0.75)
+  for (let i = 0; i < 12; i++) blot(c, w, h, r() * w, r() * h, 24 + r() * 50, 'rgba(120,80,30,0.26)')
+  for (let i = 0; i < 5; i++) blot(c, w, h, r() * w, r() * h, 30 + r() * 30, 'rgba(90,60,25,0.34)')
+  // tide-lines: the thin dark ring a water stain leaves where it dried
+  c.lineWidth = 1.6
+  for (let i = 0; i < 3; i++) {
+    c.strokeStyle = 'rgba(86,52,20,0.3)'
+    c.beginPath()
+    c.ellipse(r() * w, r() * h, 22 + r() * 40, 16 + r() * 30, r() * 3, 0, Math.PI * 2)
+    c.stroke()
+  }
+  const g = c.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.72)
   g.addColorStop(0, 'rgba(0,0,0,0)')
-  g.addColorStop(1, 'rgba(70,40,12,0.55)')
+  g.addColorStop(1, 'rgba(62,34,10,0.7)')
   c.fillStyle = g
   c.fillRect(0, 0, w, h)
-  c.fillStyle = 'rgba(80,45,15,0.5)'
-  for (let i = 0; i < 40; i++) c.fillRect(r() * w, r() * h, 1 + r() * 2.2, 1 + r() * 2.2) // foxing
+  c.fillStyle = 'rgba(80,45,15,0.55)'
+  for (let i = 0; i < 70; i++) c.fillRect(r() * w, r() * h, 1 + r() * 2.6, 1 + r() * 2.6) // foxing
   c.strokeStyle = 'rgba(70,40,15,0.22)'
   c.lineWidth = 1
   c.beginPath() // a fold crease
@@ -308,9 +374,33 @@ const oldpaper: Draw = (c, w, h, r) => {
   speckle(c, w, h, r, 600, 40, 170)
 }
 
+/** The letter lying in the trunk: old paper with faint faded lines of handwriting (strokes, not words). */
+const oldletter: Draw = (c, w, h, r) => {
+  oldpaper(c, w, h, r)
+  c.strokeStyle = 'rgba(66,34,18,0.38)'
+  c.lineWidth = 1.2
+  for (let row = 0; row < 10; row++) {
+    const y = h * (0.2 + row * 0.07)
+    const end = w * (row === 9 ? 0.45 : 0.84)
+    let x = w * 0.16
+    c.beginPath()
+    c.moveTo(x, y)
+    while (x < end) {
+      const seg = 3 + r() * 8
+      c.lineTo(x + seg * 0.5, y - 1.5 - r() * 2.5)
+      c.lineTo(x + seg, y + (r() - 0.5) * 1.5)
+      x += seg + (r() < 0.15 ? 6 : 1.2) // a gap between words now and then
+      if (r() < 0.15) c.moveTo(x, y)
+    }
+    c.stroke()
+  }
+}
+
 const DRAW: Record<TexName, [size: number, draw: Draw, seed: number]> = {
   oldwood: [256, oldwood, 21],
   oldpaper: [256, oldpaper, 22],
+  oldletter: [256, oldletter, 23],
+  oldcloth: [256, oldcloth, 24],
   clapboard: [256, clapboard, 11],
   shingles: [256, shingles, 12],
   mud: [512, mud, 13],

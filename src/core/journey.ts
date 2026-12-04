@@ -39,7 +39,7 @@ const ROAD_DEFS: RoadDef[] = [
   { id: 'river_road', correct: true, halfWidth: 2.2, area: 'river', ctrl: [[214, -620], [250, -640], [300, -650], [320, -650]] },
   { id: 'bridge', correct: true, halfWidth: 1.6, area: 'river', ctrl: [[320, -650], [340, -650]] },
   { id: 'hill_path', correct: true, halfWidth: 2.0, area: 'hill', ctrl: [[340, -650], [372, -690], [402, -742], [388, -790], [418, -832], [468, -850], [478, -902], [520, -932], [560, -950], [598, -962]] },
-  { id: 'final_street', correct: true, halfWidth: 3.8, area: 'final', ctrl: [[598, -962], [604, -1000], [608, -1040], [608, -1080]] },
+  { id: 'final_street', correct: true, halfWidth: 3.8, area: 'final', ctrl: [[598, -962], [604, -1000], [608, -1040], [608, -1080], [608, -1100]] },
 
   { id: 'w_town_west', correct: false, halfWidth: 2.0, area: 'village1', ctrl: [[30, -190], [-6, -196], [-44, -204], [-80, -198]] },
   { id: 'w_town_east', correct: false, halfWidth: 2.0, area: 'village1', ctrl: [[38, -225], [76, -230], [112, -222], [140, -236]] },
@@ -613,7 +613,7 @@ export const HOUSES: HouseSpec[] = [
   },
   ...street('v1', 'village1_street', [-166, -178, -204, -216, -244], (_id, i) => i % 4 !== 3),
   ...street('v2', 'village2_street', [-512, -528, -556, -570, -596, -610], (id) => VILLAGE2_LIT.includes(id)),
-  ...street('fin', 'final_street', [-992, -1008, -1034, -1050, -1074], (id) => id === 'fin_e_1034'),
+  ...street('fin', 'final_street', [-992, -1008, -1034, -1050, -1074, -1094, -1104], (id) => id === 'fin_e_1034'), // DRAFT: the last two pairs are the first houses of Hollowdene, where the street runs on (layout only, no story)
 ]
 
 // ------------------------------------------------------------- lamps
